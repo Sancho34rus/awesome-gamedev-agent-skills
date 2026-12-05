@@ -77,6 +77,8 @@ func setup(ui: Node, p_world: Node) -> void:
 	EventBus.area_discovered.connect(_on_area)
 	EventBus.quest_updated.connect(func(_q: StringName) -> void: _refresh_quests())
 	EventBus.quest_completed.connect(func(_q: StringName) -> void: _refresh_quests())
+	EventBus.quest_updated.connect(func(_q: StringName) -> void: _refresh_menu_dots())
+	EventBus.quest_completed.connect(func(_q: StringName) -> void: _refresh_menu_dots())
 	EventBus.equipment_changed.connect(_refresh_frame)
 	EventBus.stats_changed.connect(_refresh_frame)
 	Settings.changed.connect(_apply_settings)
@@ -113,132 +115,248 @@ func _build() -> void:
 
 
 func _build_hero_frame() -> void:
-	var frame := _panel()
+	# reference layout: big round portrait with a level badge, HP / MP pills
+	# with heart and drop icons, quest card underneath
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hero_frame = frame
-	frame.position = Vector2(16, 14)
-	frame.custom_minimum_size = Vector2(430, 0)
+	frame.position = Vector2(16, 12)
+	frame.custom_minimum_size = Vector2(440, 0)
 	add_child(frame)
-	var h := UiTheme.hbox(12)
+	var h := UiTheme.hbox(10)
 	frame.add_child(h)
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(116, 132)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(holder)
 	var portrait_bg := PanelContainer.new()
-	portrait_bg.custom_minimum_size = Vector2(84, 84)
-	portrait_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.09, 0.2), UiTheme.GOLD, 3, 42, 0, 4))
+	portrait_bg.position = Vector2(2, 0)
+	portrait_bg.size = Vector2(112, 112)
+	portrait_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.07, 0.26, 0.92), Color(0.86, 0.76, 1.0), 3, 56, 8, 3))
 	portrait_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(portrait_bg)
+	holder.add_child(portrait_bg)
 	_portrait = IconView.new()
 	portrait_bg.add_child(_portrait)
 	var art := Portraits.view(GameState.class_id, String(GameState.appearance.get("gender", "female")), true)
 	if art:   # painted portrait when the class has one, the class icon otherwise
-		portrait_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.09, 0.2), UiTheme.GOLD, 3, 42, 0, 1))
 		_portrait.visible = false
 		portrait_bg.add_child(art)
-	var v := UiTheme.vbox(4)
+	var badge := PanelContainer.new()
+	badge.add_theme_stylebox_override("panel", UiTheme.box(Color(0.10, 0.06, 0.22, 0.95), Color(0.86, 0.76, 1.0), 2, 14, 2, 10))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.position = Vector2(14, 98)
+	badge.custom_minimum_size = Vector2(88, 32)
+	holder.add_child(badge)
+	_level_label = UiTheme.label("", 19, UiTheme.TEXT, &"bold")
+	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_child(_level_label)
+	var v := UiTheme.vbox(6)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN
 	h.add_child(v)
-	var top := UiTheme.hbox(8)
-	v.add_child(top)
-	_name_label = UiTheme.label("", 22, UiTheme.TEXT, &"title")
-	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(_name_label)
-	_level_label = UiTheme.label("", 20, UiTheme.GOLD, &"bold")
-	top.add_child(_level_label)
+	_name_label = UiTheme.label("", 20, UiTheme.TEXT, &"title")
+	_name_label.add_theme_constant_override("outline_size", 6)
+	_name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.03, 0.16, 0.9))
+	_name_label.clip_text = true
+	v.add_child(_name_label)
+	var hp_row := UiTheme.hbox(6)
+	v.add_child(hp_row)
+	hp_row.add_child(UiIcon.make(&"heart", 30, Color(1.0, 0.28, 0.34)))
 	var hp_stack := Control.new()
-	hp_stack.custom_minimum_size = Vector2(0, 26)
-	v.add_child(hp_stack)
-	_hp_chip = UiTheme.bar(Color(1, 0.85, 0.6, 0.85), 26)
-	_hp_chip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hp_stack.custom_minimum_size = Vector2(0, 32)
+	hp_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_row.add_child(hp_stack)
+	var hp_bg := Panel.new()
+	hp_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hp_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.10, 0.04, 0.10, 0.82), Color(1, 1, 1, 0.35), 2, 16, 2, 0))
+	hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_stack.add_child(hp_bg)
+	_hp_chip = _pill_bar(Color(1, 0.85, 0.6, 0.85))
 	hp_stack.add_child(_hp_chip)
-	_hp_bar = UiTheme.bar(UiTheme.HP, 26)
-	_hp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hp_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	_hp_bar = _pill_bar(Color(0.88, 0.16, 0.24))
 	hp_stack.add_child(_hp_bar)
-	_hp_text = UiTheme.label("", 16, Color.WHITE, &"bold")
-	_hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hp_text = _bar_text(17)
 	hp_stack.add_child(_hp_text)
+	var mp_row := UiTheme.hbox(6)
+	v.add_child(mp_row)
+	mp_row.add_child(UiIcon.make(&"drop", 30, Color(0.36, 0.66, 1.0)))
 	var mp_stack := Control.new()
-	mp_stack.custom_minimum_size = Vector2(0, 20)
-	v.add_child(mp_stack)
-	_mp_bar = UiTheme.bar(UiTheme.MP, 20)
-	_mp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mp_stack.custom_minimum_size = Vector2(0, 30)
+	mp_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mp_row.add_child(mp_stack)
+	var mp_bg := Panel.new()
+	mp_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mp_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.04, 0.06, 0.14, 0.82), Color(1, 1, 1, 0.35), 2, 15, 2, 0))
+	mp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mp_stack.add_child(mp_bg)
+	_mp_bar = _pill_bar(Color(0.20, 0.52, 0.96))
 	mp_stack.add_child(_mp_bar)
-	_mp_text = UiTheme.label("", 14, Color.WHITE, &"bold")
-	_mp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_mp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_mp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mp_text = _bar_text(16)
 	mp_stack.add_child(_mp_text)
 	_buffs = UiTheme.hbox(4)
-	_buffs.position = Vector2(16, 130)
+	_buffs.position = Vector2(16, 150)
 	add_child(_buffs)
-	# quest tracker
+	# quest tracker: glass card like the reference ("Главный квест")
+	_quest_card = PanelContainer.new()
+	_quest_card.add_theme_stylebox_override("panel", UiTheme.glass(14, 12, 0.62))
+	_quest_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quest_card.position = Vector2(16, 190)
+	_quest_card.custom_minimum_size = Vector2(380, 0)
+	add_child(_quest_card)
 	_quest_box = UiTheme.vbox(4)
-	_quest_box.position = Vector2(18, 178)
-	_quest_box.custom_minimum_size = Vector2(380, 0)
 	_quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_quest_box)
+	_quest_card.add_child(_quest_box)
+
+
+func _pill_bar(col: Color) -> ProgressBar:
+	var p := ProgressBar.new()
+	p.show_percentage = false
+	p.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	p.offset_left = 3
+	p.offset_top = 3
+	p.offset_right = -3
+	p.offset_bottom = -3
+	var fill := UiTheme.box(col, col.lightened(0.35), 0, 13, 0, 0)
+	fill.border_width_top = 2
+	p.add_theme_stylebox_override("fill", fill)
+	p.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+func _bar_text(fs: int) -> Label:
+	var l := UiTheme.label("", fs, Color.WHITE, &"bold")
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.offset_left = 12
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("outline_size", 5)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.08, 0.9))
+	return l
 
 
 func _build_top_right() -> void:
-	var col := UiTheme.vbox(8)
-	_top_right_col = col
-	col.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	col.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	col.offset_right = -16
-	col.offset_top = 14
-	col.alignment = BoxContainer.ALIGNMENT_BEGIN
+	# reference layout: round menu buttons in a row left of the round
+	# minimap, the region name above the map, quests / map buttons and gold
+	# under it
+	var row := UiTheme.hbox(10)
+	_top_right_col = row
+	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.offset_right = -14
+	row.offset_top = 10
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	_menu_row = UiTheme.hbox(4)
+	_menu_row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_menu_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_menu_row)
+	var col := UiTheme.vbox(6)
+	_map_col = col
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(col)
+	row.add_child(col)
+	var region := PanelContainer.new()
+	region.add_theme_stylebox_override("panel", UiTheme.pill(Color(0.10, 0.07, 0.24, 0.85)))
+	region.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(region)
+	_region_label = UiTheme.label(_region_title(), 18, UiTheme.TEXT, &"bold")
+	_region_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_region_label.clip_text = true
+	_region_label.custom_minimum_size.x = 180
+	region.add_child(_region_label)
 	var mm_holder := Control.new()
-	mm_holder.custom_minimum_size = Vector2(220, 220)
+	mm_holder.custom_minimum_size = Vector2(204, 204)
 	mm_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(mm_holder)
 	var mm_bg := Panel.new()
 	mm_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mm_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.05, 0.05, 0.6), Color(0, 0, 0, 0), 0, 110, 6, 0))
+	mm_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.04, 0.12, 0.7), Color(0.86, 0.76, 1.0, 0.9), 4, 102, 8, 0))
 	mm_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mm_holder.add_child(mm_bg)
 	_minimap = Minimap.new()
 	_minimap.world = world
 	_minimap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_minimap.offset_left = 4
+	_minimap.offset_top = 4
+	_minimap.offset_right = -4
+	_minimap.offset_bottom = -4
 	mm_holder.add_child(_minimap)
+	var north := UiTheme.label("N", 16, UiTheme.TEXT, &"bold")
+	north.add_theme_constant_override("outline_size", 5)
+	north.add_theme_color_override("font_outline_color", Color(0.08, 0.03, 0.16))
+	north.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	north.offset_left = -8
+	north.offset_right = 8
+	north.offset_top = 2
+	north.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	north.visible = false   # the minimap rotates with the camera; the "N" is drawn by the map itself
+	mm_holder.add_child(north)
 	var map_btn := Button.new()
 	map_btn.flat = true
 	map_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	map_btn.focus_mode = Control.FOCUS_NONE
 	map_btn.tooltip_text = "Карта (M)"
+	map_btn.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	map_btn.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	map_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	map_btn.pressed.connect(func() -> void: game_ui.call("open_window", &"map", null))
 	mm_holder.add_child(map_btn)
-	var gold_panel := _panel()
+	var gold_panel := PanelContainer.new()
+	gold_panel.add_theme_stylebox_override("panel", UiTheme.pill(Color(0.10, 0.07, 0.24, 0.85)))
+	gold_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gold_panel)
 	var gh := UiTheme.hbox(8)
 	gold_panel.add_child(gh)
-	var coin := IconView.new()
-	coin.icon_id = &"ring"
-	coin.tint = UiTheme.GOLD
-	coin.custom_minimum_size = Vector2(28, 28)
-	gh.add_child(coin)
-	_gold_label = UiTheme.label(_fmt_gold(GameState.gold), 22, UiTheme.GOLD, &"bold")
+	gh.add_child(UiIcon.make(&"coin", 26))
+	_gold_label = UiTheme.label(_fmt_gold(GameState.gold), 20, UiTheme.GOLD, &"bold")
 	_gold_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gh.add_child(_gold_label)
-	var menu := GridContainer.new()
-	menu.columns = 3
-	menu.add_theme_constant_override("h_separation", 6)
-	menu.add_theme_constant_override("v_separation", 6)
-	col.add_child(menu)
-	for entry: Array in [["Сумка", &"inventory", &"menu_inventory"], ["Навыки", &"skills", &"menu_skills"], ["Задания", &"quests", &"menu_quests"],
-			["Герой", &"character", &"menu_character"], ["Карта", &"map", &"menu_map"], ["Меню", &"pause", &""]]:
-		var b := UiTheme.button(String(entry[0]), Callable(), Vector2(70, 44), 16)
+	var side := UiTheme.hbox(4)
+	side.alignment = BoxContainer.ALIGNMENT_END
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(side)
+	# top row (left of the map): skills, bag, hero, settings;  under the map: quests, map, menu
+	for entry: Array in [["Умения", &"skills", &"menu_skills", &"sparkle", 0], ["Инвентарь", &"inventory", &"menu_inventory", &"bag", 0],
+			["Персонаж", &"character", &"menu_character", &"person", 0], ["Настройки", &"settings", &"", &"gear", 0],
+			["Задания", &"quests", &"menu_quests", &"scroll", 1], ["Карта", &"map", &"menu_map", &"pin", 1], ["Меню", &"pause", &"", &"exit", 1]]:
+		var b := RoundMenuButton.new(entry[3], entry[0], 56.0 if int(entry[4]) == 0 else 50.0)
 		var id: StringName = entry[1]
+		b.name = "Menu_" + String(id)
 		b.set_meta(&"label", entry[0])
 		b.set_meta(&"action", entry[2])
 		_menu_buttons.append(b)
 		b.tooltip_text = "%s (%s)" % [entry[0], Settings.key_label(entry[2]) if entry[2] != &"" else "Esc"]
 		b.pressed.connect(func() -> void: game_ui.call("open_window", id, null))
-		menu.add_child(b)
+		if int(entry[4]) == 0:
+			_menu_row.add_child(b)
+		else:
+			b.custom_minimum_size.x = 66
+			side.add_child(b)
 	_fps = UiTheme.label("", 16, UiTheme.TEXT_DIM)
+	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	col.add_child(_fps)
+
+
+func _region_title() -> String:
+	if world and world.get("map_title") != null:
+		return str(world.get("map_title"))
+	var rd := GameDB.get_region(GameState.current_region)
+	return rd.display_name if rd else "Этерия"
+
+
+## Red dots on the quest / skills buttons (ready quests, spare talent points).
+func _refresh_menu_dots() -> void:
+	for b in _menu_buttons:
+		var rb := b as RoundMenuButton
+		if rb == null:
+			continue
+		match String(rb.name):
+			"Menu_quests":
+				rb.dot = UiWindow._any_quest_ready()
+			"Menu_skills":
+				rb.dot = GameState.talent_points > 0
 
 
 func _build_center_top() -> void:
@@ -348,6 +466,10 @@ var _hero_frame: Control
 var _center_top: Control
 var _auto_btn: ActionButton
 var _top_right_col: Control
+var _menu_row: HBoxContainer
+var _map_col: VBoxContainer
+var _region_label: Label
+var _quest_card: PanelContainer
 
 
 func _build_actions() -> void:
@@ -467,7 +589,8 @@ func _process(delta: float) -> void:
 	# touch, keyboard use); keep the touch-only controls in sync with it
 	if _touch_shown != (1 if InputState.touch_mode else 0):
 		_update_touch_visibility()
-	_loot_box.position.y = _quest_box.position.y + _quest_box.size.y + 12.0
+	_quest_card.visible = _quest_box.get_child_count() > 0
+	_loot_box.position.y = _quest_card.position.y + (_quest_card.size.y + 12.0 if _quest_card.visible else 0.0)
 	if player == null or not is_instance_valid(player):
 		return
 	# HP chip lag
@@ -553,6 +676,7 @@ func _refresh_frame() -> void:
 	var cd := GameState.class_data()
 	_name_label.text = GameState.hero_name
 	_level_label.text = "Ур. %d" % GameState.level
+	_refresh_menu_dots()
 	if cd:
 		_portrait.icon_id = cd.icon
 		_portrait.tint = cd.color
@@ -563,14 +687,14 @@ func _refresh_frame() -> void:
 func _on_hp(hp: float, max_hp: float) -> void:
 	_hp_bar.max_value = maxf(1.0, max_hp)
 	_hp_bar.value = maxf(0.0, hp)
-	_hp_text.text = HudFormat.pair(hp, max_hp)
+	_hp_text.text = "HP   " + HudFormat.pair(hp, max_hp)
 
 
 func _on_mp(mp: float, max_mp: float) -> void:
 	_mp_bar.max_value = maxf(1.0, max_mp)
 	_mp_bar.value = maxf(0.0, mp)
 	var cd := GameState.class_data()
-	_mp_text.text = "%s %s" % [cd.resource_label if cd else "Мана", HudFormat.pair(mp, max_mp)]
+	_mp_text.text = "%s   %s" % ["MP" if cd == null or cd.resource_label == "Мана" else cd.resource_label, HudFormat.pair(mp, max_mp)]
 
 
 func _refresh_xp() -> void:
@@ -589,7 +713,7 @@ func _refresh_quests() -> void:
 		c.queue_free()
 	var qs := Quests.active_quests()
 	if qs.is_empty():
-		var hint := UiTheme.rich(380)
+		var hint := UiTheme.rich(360)
 		hint.add_theme_font_size_override("normal_font_size", UiTheme.fs(17))
 		hint.add_theme_constant_override("outline_size", 4)
 		hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -608,7 +732,10 @@ func _refresh_quests() -> void:
 			return
 		_quest_box.add_child(hint)
 		return
-	var head := UiTheme.label("Задания", 20, UiTheme.GOLD, &"title")
+	var head := UiTheme.hbox(8)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(UiIcon.make(&"events", 26, UiTheme.GOLD))
+	head.add_child(UiTheme.label("Главный квест" if qs[0].story else "Задания", 20, UiTheme.GOLD, &"title"))
 	_quest_box.add_child(head)
 	var shown := 0
 	for q in qs:
@@ -616,7 +743,7 @@ func _refresh_quests() -> void:
 			break
 		shown += 1
 		var st := Quests.state(q.id)
-		var r := UiTheme.rich(380)
+		var r := UiTheme.rich(360)
 		r.add_theme_font_size_override("normal_font_size", UiTheme.fs(17))
 		r.add_theme_font_size_override("bold_font_size", UiTheme.fs(18))
 		r.add_theme_constant_override("outline_size", 4)
@@ -762,39 +889,51 @@ func _apply_settings() -> void:
 var _touch_shown := -1
 
 
-## Puts the HP/MP panel where the player wants it (Settings.hud_frame_pos);
-## the buffs, quest tracker and target/boss bars make room around it.
+## Puts the HP/MP panel where the player wants it (Settings.hud_frame_pos):
+## 0 top-left (reference layout), 1 top centre, 2 right, under the menu row
+## next to the minimap. The buffs, quest card and target/boss bars make room.
 func _place_hero_frame() -> void:
 	if _hero_frame == null or _top_right_col == null:
 		return
 	var w := maxf(_hero_frame.size.x, _hero_frame.get_combined_minimum_size().x)
 	var h := maxf(_hero_frame.size.y, _hero_frame.get_combined_minimum_size().y)
 	var col_w := _top_right_col.get_combined_minimum_size().x
-	var pos := Vector2(16, 14)
+	var map_w := _map_col.get_combined_minimum_size().x
+	var row_h := _menu_row.get_combined_minimum_size().y + 10.0
+	var row_left := size.x - 14.0 - col_w            # left edge of the menu buttons
+	var map_left := size.x - 14.0 - map_w - 10.0     # left edge of the minimap column
+	var pos := Vector2(16, 12)
 	match Settings.hud_frame_pos:
 		1:
-			pos = Vector2((size.x - w) * 0.5, 14)
+			pos = Vector2((size.x - w) * 0.5, 12)
+			if pos.x + w > row_left - 10.0:
+				pos.y = row_h + 14.0
 		2:
-			pos = Vector2(size.x - 16.0 - col_w - 14.0 - w, 14)
+			pos = Vector2(map_left - 14.0 - w, row_h + 14.0)
 	pos.x = maxf(16.0, pos.x)
 	_hero_frame.position = pos
-	_buffs.position = Vector2(pos.x, pos.y + h + 6.0)
+	_buffs.position = Vector2(pos.x + 4.0, pos.y + h + 4.0)
 	var left_free := Settings.hud_frame_pos != 0
-	_quest_box.position = Vector2(18, 14 if left_free else pos.y + h + 50.0)
-	# target / boss bars: centred in the free strip next to the hero panel
-	var lo := 410.0 if left_free else 16.0          # right edge of the quest tracker
-	var hi := size.x - 16.0 - col_w - 14.0           # left edge of the map column
-	if Settings.hud_frame_pos == 2:
-		hi = pos.x - 14.0
-	elif Settings.hud_frame_pos == 0:
-		lo = maxf(lo, pos.x + w + 14.0)
+	_quest_card.position = Vector2(16, 12 if left_free else pos.y + h + 40.0)
+	# target / boss bars: in the free strip at the top, or under the menu row
+	var lo := 16.0 + 380.0 + 14.0 if left_free else pos.x + w + 14.0
+	var hi := row_left - 14.0
+	var top := 14.0
 	if Settings.hud_frame_pos == 1:
-		lo = 410.0
+		top = pos.y + h + 40.0
+		hi = map_left - 14.0
+	elif hi - lo < 360.0:
+		hi = map_left - 14.0
+		top = row_h + 14.0
+		if Settings.hud_frame_pos == 2:
+			hi = pos.x - 14.0
 	var half := clampf((hi - lo) * 0.5, 180.0, 330.0)
 	var cx := clampf(size.x * 0.5, lo + half, maxf(lo + half, hi - half))
-	_center_top.offset_top = 14 if Settings.hud_frame_pos != 1 else pos.y + h + 40.0
+	_center_top.offset_top = top
 	_center_top.offset_left = cx - size.x * 0.5 - half
 	_center_top.offset_right = cx - size.x * 0.5 + half
+	if _region_label:
+		_region_label.text = _region_title()
 
 
 func _update_touch_visibility() -> void:

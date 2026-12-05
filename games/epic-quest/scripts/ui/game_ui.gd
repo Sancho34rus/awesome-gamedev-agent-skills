@@ -75,6 +75,7 @@ func open_window(id: StringName, ctx: Variant = null) -> void:
 	if script == null:
 		return
 	var w := script.new() as UiWindow
+	w.window_id = id
 	if id == &"character":
 		w.set("start_tab", 1)
 	_root().add_child(w)

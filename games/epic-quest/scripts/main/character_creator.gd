@@ -52,7 +52,7 @@ func _ready() -> void:
 # =================================================================== UI
 func _side_panel(left: bool) -> VBoxContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.04, 0.055, 0.13, 0.88), UiTheme.FRAME, 2, 14, 16, 16))
+	p.add_theme_stylebox_override("panel", UiTheme.glass(20, 16))
 	if left:
 		p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 		p.offset_left = 20

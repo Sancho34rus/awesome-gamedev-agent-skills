@@ -10,6 +10,8 @@ func _init() -> void:
 	super._init()
 	window_title = "Карта"
 	panel_size = Vector2(1440, 840)
+	full_screen = true
+	uses_nav = true
 
 
 func _build(_ctx: Variant) -> void:
@@ -18,12 +20,13 @@ func _build(_ctx: Variant) -> void:
 	var w: Node = game_ui.get("world")
 	if w and w.get("map_title") != null:
 		title_label.text = "Карта: " + str(w.get("map_title"))
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var h := UiTheme.hbox(14)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(h)
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.045, 0.1), UiTheme.FRAME, 2, 10, 6, 4))
+	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.04, 0.03, 0.10), UiTheme.FRAME, 2, 16, 6, 6))
 	h.add_child(frame)
 	_map = Minimap.new()
 	_map.full_map = true
@@ -31,9 +34,11 @@ func _build(_ctx: Variant) -> void:
 	_map.process_mode = Node.PROCESS_MODE_ALWAYS
 	frame.add_child(_map)
 	# side column scrolls so the window fits short (phone) screens
+	var side_panel := UiWindow.glass_panel(14)
+	h.add_child(side_panel)
 	var side_outer := UiTheme.vbox(8)
-	side_outer.custom_minimum_size.x = 400
-	h.add_child(side_outer)
+	side_outer.custom_minimum_size.x = 380
+	side_panel.add_child(side_outer)
 	var side_sc := ScrollContainer.new()
 	side_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	side_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL

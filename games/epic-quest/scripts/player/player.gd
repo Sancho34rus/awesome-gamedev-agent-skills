@@ -450,7 +450,7 @@ func take_damage(info: DamageInfo) -> void:
 		Vfx.damage_number(global_position + Vector3.UP * 2.0, "Уклонение", Color(0.8, 0.9, 1.0))
 		return
 	var stats := GameState.get_stats()
-	var amount := CombatMath.mitigate(info.amount, info.type, float(stats.get(Stats.ARMOR, 0.0)), CombatMath.player_resist(info.type, stats))
+	var amount := CombatMath.mitigate(info.amount * Settings.enemy_damage_mult(), info.type, float(stats.get(Stats.ARMOR, 0.0)), CombatMath.player_resist(info.type, stats))
 	if combat.is_blocking():
 		amount *= 0.35
 	amount = maxf(1.0, round(amount))
@@ -468,6 +468,8 @@ func take_damage(info: DamageInfo) -> void:
 			var kb := info.direction
 			kb.y = 0.0
 			velocity += kb.normalized() * info.knockback + Vector3.UP * minf(info.knockback * 0.4, 4.0)
+		if amount > GameState.get_stat(Stats.MAX_HP) * 0.08:
+			Settings.vibrate(40)
 		if amount > GameState.get_stat(Stats.MAX_HP) * 0.12 and not combat.is_attacking() and state == State.NORMAL:
 			model.play_action(&"Hit_A" if randf() < 0.5 else &"Hit_B", 1.4)
 	_emit_resources()

@@ -89,7 +89,7 @@ func _secs(s: float) -> void:
 func _button(text: String, from: Node) -> Button:
 	for b in from.find_children("*", "Button", true, false):
 		var btn := b as Button
-		if btn.text.begins_with(text) and btn.is_visible_in_tree() and not btn.disabled and not btn.is_queued_for_deletion():
+		if (btn.text.begins_with(text) or String(btn.get_meta(&"label", "")).begins_with(text)) and btn.is_visible_in_tree() and not btn.disabled and not btn.is_queued_for_deletion():
 			return btn
 	return null
 
@@ -1105,6 +1105,39 @@ func _talents() -> void:
 	GameState.talent_points = 40
 	GameState.gold = 10000
 	var cd := GameState.class_data()
+	# the skills window: Активные / Пассивные / Особые, learning through the detail pane
+	ui.call("open_window", &"skills", null)
+	await _frames(3)
+	var sw: Node = ui.get("current")
+	var tabs := sw.get("_tabs") as TabBar
+	_check(tabs.tab_count == 3 and tabs.current_tab == 1, "skills window: 3 tabs, opens on talents with spare points")
+	var first: TalentData = cd.talents.filter(func(t: TalentData) -> bool: return t.tier == 0)[0]
+	var node := sw.find_child("Talent_" + String(first.id), true, false) as Button
+	_check(node != null, "talent tree node for %s" % first.id)
+	if node:
+		node.pressed.emit()
+		await _frames(2)
+		var learn := sw.find_child("LearnTalent", true, false) as Button
+		var pts0 := GameState.talent_points
+		_check(learn != null and not learn.disabled, "detail pane offers 'Изучить'")
+		if learn:
+			learn.pressed.emit()
+			await _frames(2)
+		_check(GameState.talent_points == pts0 - 1 and int(GameState.talents.get(first.id, 0)) == 1, "learning from the detail pane spends a point")
+	tabs.current_tab = 0
+	await _frames(2)
+	var sk_nodes := sw.find_children("Skill_*", "Button", true, false)
+	_check(sk_nodes.size() >= 7, "skill tree shows attacks + skills (%d)" % sk_nodes.size())
+	if not sk_nodes.is_empty():
+		(sk_nodes[sk_nodes.size() - 1] as Button).pressed.emit()
+		await _frames(2)
+		var rich := sw.find_child("DetailPanel", true, false).find_children("*", "Label", true, false)
+		_check(rich.any(func(l: Node) -> bool: return (l as Label).text.begins_with("Перезарядка")), "skill details show the cooldown")
+	ui.call("close_window")
+	await _frames(2)
+	GameState.reset_talents()
+	GameState.talent_points = 40
+	GameState.gold = 10000
 	var ranked := 0
 	for t in cd.talents:
 		while GameState.can_rank_talent(t):

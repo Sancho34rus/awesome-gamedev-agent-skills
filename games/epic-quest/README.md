@@ -89,7 +89,19 @@ gamepad covers combat, pause and closing windows.
   and sell or salvage them at once.
 - **Loot** favours gear the hero's class can use (55% of equipment drops), so
   druids find staves, wands, tomes and shields.
-- **HUD**: the hero's HP/MP frame sits top right by the minimap by default; Settings → "Здоровье и мана" moves it top left or top centre.
+- **HUD** follows `docs/ui_reference/hud.png`: a round portrait with the level
+  badge and HP/MP pills top left, the quest card under it, round menu buttons
+  (Умения, Инвентарь, Персонаж, Настройки) left of the round minimap with the
+  location name, Задания / Карта / Меню and gold under the map. Settings →
+  "Здоровье и мана" moves the HP/MP panel to the top centre or to the right.
+- **Menus** follow the reference screens in `docs/ui_reference/`: violet glass
+  windows with a navigation column (Персонаж, Инвентарь, Умения, Задания,
+  Карта, Настройки). The character screen shows the painted hero (or the live
+  3D model) on a rune circle between the gear slots, with key stats, filters
+  and a large bag grid. Умения has Активные (skill tree with details:
+  damage, radius, cooldown, cost), Пассивные (talent tree with "Изучить") and
+  Особые (auto-battle switches). Настройки has categories, sliders with
+  percentages, difficulty, autosave and vibration options.
 
 ## Layout
 
@@ -117,7 +129,7 @@ godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cos
 ```
 
 `smoke_test.gd` plays the whole slice through the real scenes and buttons, like
-a player would. It runs 171 checks on desktop and 176 on mobile:
+a player would. It runs 172 checks on desktop and 177 on mobile:
 
 - **Main menu.** The menu without a save. Every setting, which must apply live
   and persist. The "About" screen with its licenses.
@@ -139,7 +151,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 355 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 361 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits

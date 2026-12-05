@@ -29,7 +29,14 @@ var ui_scale := 1.0
 ## Multiplies every font size in menus and windows (phones default larger:
 ## the screen is small and held further from the eyes than it seems).
 var text_scale := 1.0
-var hud_frame_pos := 2      ## hero HP/MP panel: 0 top-left, 1 top-centre, 2 top-right (by the map)
+var hud_frame_pos := 0      ## hero HP/MP panel: 0 top-left, 1 top-centre, 2 top-right (by the map)
+## Enemy strength: 0 easy, 1 normal, 2 hard (see enemy_damage_mult & co.).
+var difficulty := 1
+var autosave := true
+var vibration := true        ## short vibration on heavy hits (phones)
+## Bumped when a default layout changes so old settings files pick it up.
+const LAYOUT_VERSION := 2
+const DIFFICULTY_NAMES := ["Лёгкая", "Обычная", "Сложная"]
 const TEXT_SCALE_MIN := 0.9
 const TEXT_SCALE_MAX := 1.4
 
@@ -149,8 +156,10 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for key in ["quality", "render_scale", "shadows", "vegetation_density", "particle_density", "view_distance",
 			"post_effects", "fps_limit", "master_volume", "sfx_volume", "music_volume", "camera_sensitivity",
-			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale", "text_scale", "hud_frame_pos"]:
+			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale", "text_scale", "hud_frame_pos",
+			"difficulty", "autosave", "vibration"]:
 		cfg.set_value("settings", key, get(key))
+	cfg.set_value("settings", "layout_version", LAYOUT_VERSION)
 	for action: StringName in key_binds:
 		cfg.set_value("keys", String(action), int(key_binds[action]))
 	cfg.save(path)
@@ -173,7 +182,10 @@ func reset_defaults() -> void:
 	ui_scale = 1.15 if is_mobile() else 1.0
 	text_scale = 1.2 if is_mobile() else 1.0
 	fps_limit = 60
-	hud_frame_pos = 2
+	hud_frame_pos = 0
+	difficulty = 1
+	autosave = true
+	vibration = true
 	apply_preset(1 if is_mobile() else 2, false)
 	apply()
 	save_settings()
@@ -195,6 +207,30 @@ func load_settings() -> void:
 				key_binds[StringName(action)] = k
 	text_scale = clampf(text_scale, TEXT_SCALE_MIN, TEXT_SCALE_MAX)
 	hud_frame_pos = clampi(int(hud_frame_pos), 0, 2)
+	difficulty = clampi(int(difficulty), 0, 2)
+	autosave = autosave == true
+	vibration = vibration == true
+	# the HUD layout of version 2 follows the reference art: hero panel top-left
+	if int(cfg.get_value("settings", "layout_version", 1)) < LAYOUT_VERSION:
+		hud_frame_pos = 0
+
+
+func enemy_damage_mult() -> float:
+	return [0.7, 1.0, 1.35][clampi(difficulty, 0, 2)]
+
+
+func enemy_hp_mult() -> float:
+	return [0.8, 1.0, 1.3][clampi(difficulty, 0, 2)]
+
+
+func xp_mult() -> float:
+	return [1.0, 1.0, 1.25][clampi(difficulty, 0, 2)]
+
+
+## Short haptic pulse on phones (when enabled).
+func vibrate(ms: int) -> void:
+	if vibration and (OS.has_feature("android") or OS.has_feature("ios")):
+		Input.vibrate_handheld(ms)
 
 
 # ------------------------------------------------------------------ key bindings

@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 ## Scales are absolute (rest scale × factor) so they never accumulate.
 
 var bone_scales: Dictionary = {}   ## bone name -> Vector3
+const HEAD_SCALE := 0.84
 var _indices: Dictionary = {}
 
 
@@ -23,8 +24,13 @@ func configure(body: String, face: int) -> Vector3:
 			bone_scales["hips"] = Vector3(1.12, 1.0, 1.08)
 			bone_scales["spine"] = Vector3(1.0 / 1.12, 1.0, 1.0 / 1.08)
 			bone_scales["chest"] = Vector3(1.04, 1.0, 1.06)
+	# anime-realistic proportions instead of the chibi rig: a smaller head
+	# and a slightly taller, slimmer figure (feet stay on the ground: only the
+	# root height and the upper body change)
+	root *= Vector3(0.97, 1.06, 0.97)
+	bone_scales["chest"] = (bone_scales.get("chest", Vector3.ONE) as Vector3) * Vector3(0.96, 1.04, 0.95)
 	var chest: Vector3 = bone_scales.get("chest", Vector3.ONE)
-	var head := Vector3.ONE / (root * chest)
+	var head := Vector3.ONE / (root * chest) * HEAD_SCALE
 	match face:
 		1: head *= Vector3(1.06, 0.96, 1.03)
 		2: head *= Vector3(0.95, 1.05, 0.97)

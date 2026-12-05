@@ -61,7 +61,7 @@ func _button(text: String, from: Node = null) -> Button:
 	var base: Node = from if from else get_tree().root
 	for b in base.find_children("*", "Button", true, false):
 		var btn := b as Button
-		if btn.text.begins_with(text) and btn.is_visible_in_tree() and not btn.disabled and not btn.is_queued_for_deletion():
+		if (btn.text.begins_with(text) or String(btn.get_meta(&"label", "")).begins_with(text)) and btn.is_visible_in_tree() and not btn.disabled and not btn.is_queued_for_deletion():
 			return btn
 	return null
 
@@ -231,7 +231,9 @@ func _settings_window(w: Node) -> void:
 	var options := w.find_children("*", "OptionButton", true, false)
 	_check(checks.size() >= 7, "settings has %d toggles" % checks.size())
 	_check(sliders.size() >= 8, "settings has %d sliders" % sliders.size())
-	_check(options.size() == 3, "quality, FPS and HP-frame position dropdowns (%d)" % options.size())
+	_check(options.size() == 4 and w.find_child("Quality", true, false) is OptionButton and w.find_child("FpsLimit", true, false) is OptionButton \
+		and w.find_child("HudFramePos", true, false) is OptionButton and w.find_child("Difficulty", true, false) is OptionButton, "difficulty, HP-frame, quality and FPS dropdowns (%d)" % options.size())
+	_check(w.find_child("Categories", true, false) != null and w.find_children("Nav_*", "Button", true, false).size() >= 5, "settings category list")
 	var key_btns := w.find_children("Key_*", "Button", true, false).size()
 	if Settings.is_mobile():
 		_check(key_btns == 0, "no keyboard rebinding on phones")
@@ -250,11 +252,12 @@ func _settings_window(w: Node) -> void:
 	for c in checks:
 		(c as CheckButton).button_pressed = not (c as CheckButton).button_pressed
 	_check(settings.invert_y == true and settings.show_fps == true, "toggles change Settings")
-	(options[1] as OptionButton).select(3)
-	(options[1] as OptionButton).item_selected.emit(3)
+	var fps_opt := w.find_child("FpsLimit", true, false) as OptionButton
+	fps_opt.select(3)
+	fps_opt.item_selected.emit(3)
 	_check(settings.fps_limit == 120 and Engine.max_fps == 120, "FPS limit applied")
 	for q in [0, 3, 1]:
-		var opt := w.find_children("*", "OptionButton", true, false).filter(func(o: Node) -> bool: return not o.is_queued_for_deletion())[0] as OptionButton
+		var opt := w.find_children("Quality", "OptionButton", true, false).filter(func(o: Node) -> bool: return not o.is_queued_for_deletion())[0] as OptionButton
 		opt.select(q)
 		opt.item_selected.emit(q)
 		await _frames(2)
@@ -268,7 +271,7 @@ func _settings_window(w: Node) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(settings.path)
 	_check(cfg.get_value("settings", "invert_y", false) == true and cfg.get_value("settings", "quality", -1) == 1, "saved values are correct")
-	_check(_press("Сбросить по умолчанию", w), "press 'Reset to defaults'")
+	_check(_press("Сбросить настройки", w), "press 'Reset to defaults'")
 	await _frames(2)
 	var def_q := 1 if Settings.is_mobile() else 2
 	var def_scale := 1.15 if Settings.is_mobile() else 1.0
@@ -276,7 +279,7 @@ func _settings_window(w: Node) -> void:
 	settings.load_settings()
 	_check(settings.invert_y == false and settings.quality == def_q, "defaults persisted")
 	w = _ui_window()
-	_check(_press("Готово", w), "press 'Done'")
+	_check(_press("Применить", w), "press 'Apply'")
 	await _frames(3)
 
 
@@ -647,6 +650,8 @@ func _touch_and_settings(world: Node) -> void:
 	await _frames(30)
 	InputState.joy = Vector2.ZERO
 	_check(player.global_position.distance_to(p0) > 0.5, "virtual joystick moves the hero")
+	if player.global_position.distance_to(p0) <= 0.5:
+		print("       (debug: paused %s, window %s, state %s, dead %s)" % [get_tree().paused, world.get("ui").get("current"), player.get("state"), player.call("is_dead")])
 	# on a phone every touch is also emulated as a left click; steering or
 	# dragging the camera must never swing the weapon
 	var combat: Node = player.get("combat")
@@ -714,7 +719,7 @@ func _attack_tap_toggle(hud: Node, combat: Node) -> void:
 	Input.parse_input_event(up)
 	await _frames(3)
 	_check(attacked and GameState.auto_hunt == was, "holding the attack button attacks without toggling auto-battle")
-	# the hero frame sits next to the minimap by default and can be moved
+	# the hero frame sits top-left by default (reference layout) and can be moved
 	var frame: Control = hud.get("_hero_frame")
 	if frame:
 		for pos_i in [2, 0, 1]:
@@ -724,7 +729,7 @@ func _attack_tap_toggle(hud: Node, combat: Node) -> void:
 			var vw := (hud as Control).size.x
 			var ok: bool = (pos_i == 2 and r.position.x > vw * 0.5) or (pos_i == 0 and r.position.x < 40.0) or (pos_i == 1 and absf(r.get_center().x - vw * 0.5) < 40.0)
 			_check(ok, "hero HP/MP frame position %d is applied (x=%.0f of %.0f)" % [pos_i, r.position.x, vw])
-		settings.hud_frame_pos = 2
+		settings.hud_frame_pos = 0
 		hud.call("_place_hero_frame")
 
 

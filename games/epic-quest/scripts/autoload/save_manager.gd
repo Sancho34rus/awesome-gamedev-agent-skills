@@ -14,7 +14,7 @@ var position_provider: Callable
 
 
 func _process(delta: float) -> void:
-	if not GameState.has_character or not autosave_enabled or position_provider.is_null():
+	if not GameState.has_character or not autosave_enabled or not Settings.autosave or position_provider.is_null():
 		return
 	_timer += delta
 	if _timer >= AUTOSAVE_INTERVAL:

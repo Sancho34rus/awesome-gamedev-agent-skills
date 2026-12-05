@@ -13,22 +13,27 @@ func _init() -> void:
 	super._init()
 	window_title = "Журнал заданий"
 	panel_size = Vector2(1300, 780)
+	full_screen = true
+	uses_nav = true
 
 
 func _build(_ctx: Variant) -> void:
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var h := UiTheme.hbox(14)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(h)
+	var lp := UiWindow.glass_panel(12)
+	lp.custom_minimum_size.x = clampf(available_width() * 0.34, 340.0, 500.0)
+	h.add_child(lp)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size.x = 470
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	h.add_child(sc)
+	lp.add_child(sc)
 	_list = UiTheme.vbox(6)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(_list)
 	var det := PanelContainer.new()
 	det.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	det.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, UiTheme.GOLD_DIM, 2, 10, 2, 16))
+	det.add_theme_stylebox_override("panel", UiTheme.glass(18, 18))
 	h.add_child(det)
 	var ds := ScrollContainer.new()
 	ds.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

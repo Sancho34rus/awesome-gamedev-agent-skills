@@ -206,6 +206,7 @@ func skill_damage_bonus(skill_id: StringName) -> float:
 func add_xp(amount: int) -> void:
 	if level >= Progression.MAX_LEVEL or amount <= 0:
 		return
+	amount = roundi(amount * Settings.xp_mult())
 	xp += amount
 	while level < Progression.MAX_LEVEL and xp >= Progression.xp_to_next(level):
 		xp -= Progression.xp_to_next(level)

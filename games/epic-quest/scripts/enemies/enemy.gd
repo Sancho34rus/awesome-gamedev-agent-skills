@@ -83,7 +83,7 @@ func _ready() -> void:
 		push_warning("Enemy without data")
 		queue_free()
 		return
-	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier]
+	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier] * Settings.enemy_hp_mult()
 	hp = max_hp
 	damage = (data.base_damage + data.damage_per_level * (level - 1)) * TIER_DMG[tier]
 	armor = data.armor * (1.0 + level * 0.12)
