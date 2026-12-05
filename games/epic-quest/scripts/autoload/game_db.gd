@@ -100,6 +100,10 @@ func get_loot_table(id: StringName) -> LootTable:
 	return loot_tables.get(id) as LootTable
 
 
+func get_region(id: StringName) -> RegionData:
+	return regions.get(id) as RegionData
+
+
 func get_quest(id: StringName) -> QuestData:
 	return quests.get(id) as QuestData
 

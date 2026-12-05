@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_ec31k"]
+
+[resource]
+script = ExtResource("1_ec31k")
+id = &"alpha_wolf"
+display_name = "Вожак стаи"
+family = &"wolf"
+model_path = "res://assets/models/monsters/Wolf.glb"
+model_scale = 0.6
+model_rotation_y = -90.0
+tint = Color(0.25, 0.22, 0.28, 1)
+tint_strength = 0.55
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "",
+&"hit": "",
+&"idle": "Idle",
+&"run": "Walking",
+&"spawn": "Idle",
+&"taunt": "Idle",
+&"walk": "Walking"
+}
+attacks = Array[Dictionary]([{
+"anim": "",
+"cooldown": 1.2,
+"kind": "melee",
+"mult": 1.2,
+"name": "Рвущий укус",
+"radius": 1.8,
+"range": 2.2,
+"status": "slow",
+"windup": 0.3
+}, {
+"anim": "",
+"cooldown": 6.0,
+"kind": "leap",
+"mult": 1.9,
+"name": "Бросок вожака",
+"radius": 2.8,
+"range": 9.0,
+"status": "stun",
+"telegraph": true,
+"windup": 0.6
+}, {
+"anim": "",
+"cooldown": 16.0,
+"kind": "buff",
+"mult": 0.0,
+"name": "Вой стаи",
+"radius": 12.0,
+"range": 14.0,
+"windup": 0.8
+}])
+base_hp = 150.0
+hp_per_level = 38.0
+base_damage = 12.0
+damage_per_level = 3.0
+armor = 10.0
+resistances = {
+&"ice": 0.4
+}
+move_speed = 2.8
+run_speed = 6.6
+aggro_range = 15.0
+collision_radius = 0.8
+collision_height = 1.5
+xp = 70
+gold = Vector2i(8, 20)
+loot_table = &"wolf_alpha"

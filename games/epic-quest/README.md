@@ -1,10 +1,41 @@
 # Epic Quest — Путь героя
 
 A 3D fantasy action-RPG made with **Godot 4.7** with the skills in this repository.
-The UI is in Russian. This is the vertical slice: the **Emerald Meadows** region
-and the town of **Dubrava** (Дубрава). It contains 6 classes, 8 quests, 3 monster
-families, a three-phase dragon boss, loot with rarities and sets, crafting,
-a stash, a talent tree, and saving.
+The UI is in Russian. It has two regions joined by a waystone teleport network:
+**Emerald Meadows** (levels 1–6) with the town of **Dubrava** (Дубрава), and the
+**Enchanted Forest** (Зачарованный лес, levels 5–12) with the rangers' camp.
+It contains 6 classes, 14 quests, 6 monster families, two three-phase dragon
+bosses, loot with rarities and sets, crafting, a stash, a talent tree,
+hour-long blessings, and saving.
+
+## World
+
+- **Emerald Meadows**: the village, the orc camp, the crypt, the arena of the
+  Dragon Lord, the wolf thicket, the bandit ford of Чёрный Клык, the misty
+  swamp, the old graveyard and the northern outpost. About 35 monster packs.
+- **Enchanted Forest**: a dark blue-green forest with the rangers' camp
+  (quests from Лесничая Велена, a trader, a druid who blesses, a stash), the
+  glowing mushroom glade, the overgrown elven ruins, the smugglers' hideout,
+  the wolf rocks and the poisoned marsh where **Мрачнокрыл** nests.
+- **Waystones** (◆ on the map): walking up to one attunes it. Using it, or the
+  "Телепорт" button on the world map, opens the travel window: any attuned
+  stone in any open region. The hub stone of every open region is always
+  available. Travel is blocked in combat. A region opens at its minimum level
+  or after the previous region's boss is defeated.
+- **Farm dungeons** (Подземелья): the gates by the south road of Dubrava, or
+  the "Подземелья для прокачки…" button in the teleport window, list six
+  tiers: I Затопленные катакомбы (from level 1), II Склеп костей (3),
+  III Волчьи норы (5), IV Казармы налётчиков (7), V Чертог теней (10) and
+  VI Бездна (14). Each tier is a closed round hall. Monsters of the tier's
+  levels walk out of four gates straight to the hero and come back 2.5–3 s
+  after they die, so you can stand in the middle with auto-battle on and level
+  up. In the hall, auto-battle holds its spot: it fights what comes within 7 m
+  (or what shoots at you) instead of running to the gates. The exit portal
+  shows kills and XP for the visit. The save always keeps the spot outside, so
+  loading starts by the gates. Falling in a dungeon brings you back outside.
+- **Blessings**: the priestess Агния in Dubrava and the druid Ольха in the
+  forest sell five buffs that last one hour (power, protection, speed, wisdom,
+  fortune). All five together cost 20% less. The time left is saved.
 
 ## Run
 
@@ -27,7 +58,7 @@ All models, sounds and fonts are committed, so no download is needed.
 | Dodge, jump | Shift, Space | B, A | buttons |
 | Interact, next target | E, Tab | D-pad up, D-pad right | button / tap |
 | Potions HP / MP | Q / F | D-pad down / D-pad left | buttons |
-| Auto-hunt on/off | H | left stick click | "АВТО" button |
+| Auto-battle on/off | H | left stick click | tap the big attack button (hold = attack) |
 | Inventory, skills, quests, map, hero | I, N, L, M, C | Back (inventory) | top bar |
 | Pause / close window | Esc | Start / B | ☰ / Back |
 
@@ -38,14 +69,14 @@ gamepad covers combat, pause and closing windows.
 
 ## Auto-hunt, auto-loot and trading
 
-- **Auto-hunt** (H, L3 or the "АВТО" button, also in the skills window): the hero
+- **Auto-battle** (H, L3, a tap on the big attack button, also in the skills window): the hero
   looks for monsters near the place where it was turned on, walks to them,
   fights, drinks potions when low and comes back when the area is clear.
   Moving with the stick or keys takes over at once, and the hunting spot moves
   with you. It turns off when the hero dies and is off after loading a save.
 - **Per-skill "Авто" switches** in the skills window choose which skills
-  auto-hunt may cast. By default all regular skills are on and the ultimate is
-  off. The ultimate is used on bosses, elites or groups of 3+. The choice is saved.
+  auto-battle may cast. By default every skill and buff is on and they are used
+  in turn; the ultimate is used on bosses, elites or groups of 3+. The choice is saved.
 - **Auto-loot** (Settings → "Автоподбор предметов"): drops within 25 m fly into
   the bag after a kill. With a full bag, items stay on the ground with a
   warning. Items you dropped yourself are not picked up again.
@@ -54,6 +85,11 @@ gamepad covers combat, pause and closing windows.
 - **Merchants** sell single items, "Продать хлам" (all grey gear) and
   "Продать ненужное": gear worse than what is worn or unusable by the class.
   Legendary, set and upgraded items are always kept. Sold items can be bought back.
+  In the Sell tab and in the forge's salvage tab, tap items to tick several
+  and sell or salvage them at once.
+- **Loot** favours gear the hero's class can use (55% of equipment drops), so
+  druids find staves, wands, tomes and shields.
+- **HUD**: the hero's HP/MP frame sits top right by the minimap by default; Settings → "Здоровье и мана" moves it top left or top centre.
 
 ## Layout
 
@@ -81,7 +117,7 @@ godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cos
 ```
 
 `smoke_test.gd` plays the whole slice through the real scenes and buttons, like
-a player would. It runs 161 checks on desktop and 166 on mobile:
+a player would. It runs 171 checks on desktop and 176 on mobile:
 
 - **Main menu.** The menu without a save. Every setting, which must apply live
   and persist. The "About" screen with its licenses.
@@ -103,7 +139,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 181 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 355 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
@@ -113,7 +149,14 @@ and **any engine or script error logged during the run is a failure**:
   model, and must fit on the hero model.
 - **Classes.** Each of the six classes casts all five skills twice next to real
   monsters, then attacks with real key presses.
-- **Quests.** The whole chain from q01 to q08, through the NPC dialogue buttons.
+- **Quests.** The whole meadow chain (q01–q11), through the NPC dialogue buttons.
+- **Farm dungeons.** Tier data, the gates in Dubrava, level locks, a closed
+  hall, monsters that walk to a standing hero, auto-battle that holds its spot
+  while kills, XP and fast respawns pile up, the save made inside, the map, the
+  exit, the teleport button, tier VI levels and falling in a dungeon.
+- **Travel.** Waystone placement, attuning, the teleport window, travel to the
+  forest and back, the forest's NPCs, monsters, blessings and quests q12–q14,
+  and the region in the save.
 - **Talents.** Every talent is ranked, then reset for gold.
 - **Trade and crafting.** Sell, buy back, "sell all junk", buy, salvage, every
   forge and alchemy recipe, and the stash.
@@ -132,7 +175,7 @@ Both tests end by leaving the world and checking that **no orphan nodes** are
 left behind.
 
 `--only=` takes one of: fonts, items, classes, quests, talents, trade, chests,
-soak, presets, keys, saves.
+soak, presets, keys, saves, auto, detour, travel, farm.
 
 ## Export
 
@@ -168,6 +211,13 @@ Saves are written to a temporary file, verified, and only then replace the old
 save; the previous save is kept as a backup. A truncated or hand-edited save
 falls back to the backup, and invalid values (unknown items, classes, wrong
 types) are dropped instead of crashing the game.
+
+Graphics: procedural terrain with bump-mapped grass, roads with pebbles, rock
+strata, sand ripples and wet shores; water with depth colour, shore foam and
+refraction; layered wind and per-plant colour on foliage; a sky with lit
+clouds and sun glow; character materials (skin, hair, cloth, metal) with fine
+detail and rim light. High adds SSAO, volumetric fog, 4-split shadows and MSAA;
+Ultra adds SSIL, screen-space reflections, soft shadows and MSAA 4×.
 
 On weak presets, the decorative border forest is thinned. Tree shadows are
 turned off, and meshes switch to their simplified LODs earlier. The playable

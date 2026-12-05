@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_hbak3"]
+
+[resource]
+script = ExtResource("1_hbak3")
+id = &"q12_forest_wolves"
+title = "Стая Сумрачной чащи"
+description = "Лесничая Велена просит проредить волчьи стаи у лагеря — звери совсем осмелели."
+objective = "Убить волков в лесу"
+target = &"wolf"
+count = 12
+giver = &"ranger"
+requires = PackedStringArray()
+min_level = 5
+xp_reward = 900
+gold_reward = 160
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 2
+completion_text = "Теперь можно спокойно ходить за водой. Спасибо, странник."

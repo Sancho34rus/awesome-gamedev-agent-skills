@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_qesrx"]
+
+[resource]
+script = ExtResource("1_qesrx")
+id = &"bandit_chief"
+display_name = "Атаман Чёрный Клык"
+family = &"bandit"
+model_path = "res://assets/models/characters/Barbarian.glb"
+model_scale = 1.15
+tint = Color(0.3, 0.25, 0.3, 1)
+tint_strength = 0.3
+uses_rig_library = true
+hide_meshes = PackedStringArray("1H_Axe_Offhand", "1H_Axe", "Mug")
+anims = {
+&"death": "Death_A",
+&"hit": "Hit_A",
+&"idle": "Idle_Combat",
+&"run": "Running_A",
+&"spawn": "Spawn_Ground",
+&"taunt": "Cheer",
+&"walk": "Walking_A"
+}
+attacks = Array[Dictionary]([{
+"anim": "2H_Melee_Attack_Chop",
+"cooldown": 2.2,
+"kind": "melee",
+"mult": 1.5,
+"name": "Удар секирой",
+"radius": 2.4,
+"range": 2.6,
+"telegraph": true,
+"windup": 0.6
+}, {
+"anim": "2H_Melee_Attack_Spinning",
+"cooldown": 7.0,
+"kind": "aoe",
+"mult": 1.8,
+"name": "Вихрь атамана",
+"radius": 4.2,
+"range": 3.5,
+"status": "poison",
+"telegraph": true,
+"windup": 0.9
+}, {
+"anim": "1H_Melee_Attack_Jump_Chop",
+"cooldown": 9.0,
+"kind": "leap",
+"mult": 2.0,
+"name": "Прыжок с секирой",
+"radius": 3.2,
+"range": 9.0,
+"status": "stun",
+"telegraph": true,
+"windup": 0.8
+}])
+base_hp = 260.0
+hp_per_level = 55.0
+base_damage = 16.0
+damage_per_level = 3.4
+armor = 22.0
+run_speed = 5.0
+aggro_range = 14.0
+collision_radius = 0.7
+collision_height = 2.4
+xp = 140
+gold = Vector2i(30, 60)
+loot_table = &"bandit_chief"
+health_bar_height = 3.0

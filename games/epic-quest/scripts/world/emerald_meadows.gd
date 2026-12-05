@@ -10,10 +10,18 @@ const N := "res://assets/models/nature/"
 const D := "res://assets/models/dungeon/"
 const BUILDING_SCALE := 8.0
 const TOWN := Vector2(0, 0)
+const DUNGEON_GATE := Vector2(9, 23)   ## arch to the farm dungeons
 const ORC_CAMP := Vector2(78, -10)
 const CRYPT := Vector2(-74, -74)
 const ARENA := Vector2(0, 95)
 const WINDMILL_HILL := Vector2(-64, 24)
+# outer ring (the map grew from 260 to 340 m)
+const WOLF_DEN := Vector2(106, -98)
+const BANDIT_CAMP := Vector2(94, 102)
+const SWAMP := Vector2(-104, 104)
+const GRAVEYARD := Vector2(-126, -18)
+const OUTPOST := Vector2(34, -124)
+const PLAY_EDGE := 158.0      ## beyond this only the decorative border forest
 
 var _blockers: Array[Vector3] = []   ## x, z, radius of hand-placed structures
 
@@ -25,7 +33,9 @@ func river_z(x: float) -> float:
 func _configure_terrain() -> void:
 	region_id = &"emerald_meadows"
 	music = &"music_meadow"
-	terrain.size = 260.0
+	terrain.size = 340.0
+	terrain.border_start = 146.0
+	terrain.chunks = 10
 	terrain.seed_value = 4242
 	terrain.river = river_z
 	terrain.river_width = 5.0
@@ -38,6 +48,18 @@ func _configure_terrain() -> void:
 		{"pos": WINDMILL_HILL, "radius": 9.0, "height": 6.5, "blend": 16.0},
 		{"pos": Vector2(0, rz - 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
 		{"pos": Vector2(0, rz + 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
+		{"pos": Vector2(70, river_z(70.0) - 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
+		{"pos": Vector2(70, river_z(70.0) + 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
+		{"pos": Vector2(-90, river_z(-90.0) - 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
+		{"pos": Vector2(-90, river_z(-90.0) + 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
+		{"pos": WOLF_DEN, "radius": 10.0, "height": 4.0, "blend": 14.0},
+		{"pos": BANDIT_CAMP, "radius": 15.0, "height": 1.6, "blend": 12.0},
+		{"pos": SWAMP, "radius": 22.0, "height": -0.45, "blend": 12.0},
+		{"pos": SWAMP + Vector2(-8, 6), "radius": 4.0, "height": -1.5, "blend": 3.0},
+		{"pos": SWAMP + Vector2(9, -5), "radius": 3.0, "height": -1.5, "blend": 3.0},
+		{"pos": SWAMP + Vector2(2, 14), "radius": 3.5, "height": -1.5, "blend": 3.0},
+		{"pos": GRAVEYARD, "radius": 14.0, "height": 3.0, "blend": 12.0},
+		{"pos": OUTPOST, "radius": 13.0, "height": 6.0, "blend": 16.0},
 	]
 	terrain.paths = [
 		PackedVector2Array([Vector2(0, -36), Vector2(0, 36)]),
@@ -47,19 +69,30 @@ func _configure_terrain() -> void:
 		PackedVector2Array([Vector2(36, 0), Vector2(56, -8), Vector2(66, -10)]),
 		PackedVector2Array([Vector2(0, 36), Vector2(0, 74)]),
 		PackedVector2Array([Vector2(-36, 0), Vector2(-50, 10), Vector2(-60, 20)]),
+		# new roads to the outer zones
+		PackedVector2Array([Vector2(52, -42), Vector2(78, -62), Vector2(96, -80)]),
+		PackedVector2Array([Vector2(2, 38), Vector2(40, 40), Vector2(70, 40), Vector2(70, 66), Vector2(78, 84), Vector2(88, 96)]),
+		PackedVector2Array([Vector2(-60, 20), Vector2(-90, 30), Vector2(-90, 64), Vector2(-86, 78), Vector2(-96, 96)]),
+		PackedVector2Array([Vector2(-58, -74), Vector2(-90, -50), Vector2(-112, -26)]),
+		PackedVector2Array([Vector2(30, -62), Vector2(34, -92), Vector2(34, -112)]),
 	]
-	terrain.rock_zones = [{"pos": CRYPT, "radius": 14.0}, {"pos": ARENA, "radius": 19.0}]
-	terrain.sand_zones = [{"pos": ORC_CAMP, "radius": 13.0}]
+	terrain.rock_zones = [{"pos": CRYPT, "radius": 14.0}, {"pos": ARENA, "radius": 19.0}, {"pos": WOLF_DEN, "radius": 9.0},
+		{"pos": GRAVEYARD, "radius": 11.0}, {"pos": OUTPOST, "radius": 9.0}]
+	terrain.sand_zones = [{"pos": ORC_CAMP, "radius": 13.0}, {"pos": BANDIT_CAMP, "radius": 12.0}]
 	spawn_point = Vector3(0, 0, 8)
 	spawn_yaw = 0.0
 
 
 func _build_layout() -> void:
+	for st: Dictionary in Travel.stones(region_id):
+		var sp: Vector2 = st["pos"]
+		_blockers.append(Vector3(sp.x, sp.y, 4.0))
 	_build_village()
 	_build_countryside()
 	_build_orc_camp()
 	_build_crypt()
 	_build_arena()
+	_build_outer_zones()
 	_scatter_nature()
 	_build_gameplay()
 	_ambient_life()
@@ -284,12 +317,108 @@ func _build_arena() -> void:
 	_blockers.append(Vector3(c.x, c.y, 27.0))
 
 
+# =================================================================== outer ring
+func _bridge(x: float) -> void:
+	var rz := river_z(x)
+	var br := place(B + "building_bridge_A.gltf", x, rz, rad_to_deg(atan(6.0 * 0.03 * cos(x * 0.03 + 0.4))) * -1.0, 9.0, false)
+	if br:
+		br.position.y = 1.05 - 0.25 * 9.0
+		add_trimesh_collision(br)
+	_blockers.append(Vector3(x, rz, 9.0))
+
+
+func _build_outer_zones() -> void:
+	_bridge(70.0)
+	_bridge(-90.0)
+	# --- Волчья чаща: a rocky den ringed by boulders and dead trees
+	var w := WOLF_DEN
+	for i in 9:
+		var a := TAU * i / 9.0 + 0.2
+		if absf(angle_difference(a, PI * 0.75)) < 0.45:
+			continue   # opening towards the road
+		place(N + ["Rock_Big_1.gltf", "Rock_Big_2.gltf", "Rock_Medium_1.gltf"][i % 3], w.x + cos(a) * 11.0, w.y + sin(a) * 11.0, rng.randf_range(0, 360), rng.randf_range(1.0, 1.6), true)
+	for i in 5:
+		var a2 := TAU * i / 5.0
+		place(N + "DeadTree_1.gltf", w.x + cos(a2) * 6.0, w.y + sin(a2) * 6.0, rng.randf_range(0, 360), rng.randf_range(0.7, 1.0), false)
+	place(D + "rubble_large.glb", w.x + 2, w.y - 1, 30, 0.6, true)
+	add_chest(&"wolf_den_chest", &"chest_common", 4, w.x - 3, w.y + 2, 120)
+	_blockers.append(Vector3(w.x, w.y, 12.0))
+	# --- Разбойничий брод: tents, a fire, loot and a palisade
+	var c := BANDIT_CAMP
+	for i in 6:
+		var a3 := deg_to_rad(20.0 + i * 55.0)
+		var tx := c.x + cos(a3) * 9.5
+		var tz := c.y + sin(a3) * 9.5
+		place(B + "tent.gltf", tx, tz, _face_center(tx, tz, c), 7.0, true)
+	add_fire(Vector3(c.x, ground(c.x, c.y) + 0.1, c.y), 1.2)
+	for i in 8:
+		var a4 := TAU * i / 8.0
+		place(N + "Pebble_Round_1.gltf", c.x + cos(a4) * 1.3, c.y + sin(a4) * 1.3, rng.randf_range(0, 360), 2.2, false)
+	place(B + "crate_A_big.gltf", c.x + 5, c.y + 3, 20, 5.0, true)
+	place(B + "crate_B_small.gltf", c.x + 6, c.y + 4.4, 50, 5.0, true)
+	place(D + "barrel_large.glb", c.x - 5, c.y + 4, 0, 0.8, true)
+	place(B + "sack.gltf", c.x - 4, c.y - 4, 10, 6.0, false)
+	place(B + "wheelbarrow.gltf", c.x + 3, c.y - 6, 60, 6.0, true)
+	place(D + "coin_stack_small.glb", c.x - 1.5, c.y + 6, 0, 1.4, false)
+	place(B + "weaponrack.gltf", c.x - 7, c.y - 1, 90, 6.0, true)
+	_fence_ring(c, 16.0, [200.0], 18.0)
+	add_chest(&"bandit_camp_chest", &"chest_common", 5, c.x + 1, c.y + 9, 180, true)
+	_blockers.append(Vector3(c.x, c.y, 17.5))
+	# --- Туманная топь: pools, reeds and dead trees under a low mist
+	var sw := SWAMP
+	for i in 10:
+		var a5 := rng.randf() * TAU
+		var r5 := rng.randf_range(10.0, 20.0)
+		place(N + ["DeadTree_1.gltf", "TwistedTree_1.gltf"][i % 2], sw.x + cos(a5) * r5, sw.y + sin(a5) * r5, rng.randf_range(0, 360), rng.randf_range(0.7, 1.1), false)
+	var mist := Node3D.new()
+	props_root.add_child(mist)
+	mist.position = Vector3(sw.x, terrain.water_level + 0.5, sw.y)
+	var me := Vfx.emitter(mist, Color(0.6, 0.75, 0.6, 0.3), 26, 2.0, 6.0, Vector3(0.25, 0.05, 0.0), Vector3(20, 0.4, 20))
+	if me:
+		me.gravity = Vector3.ZERO
+	# --- Заброшенный погост: broken columns, rubble and torches
+	var g := GRAVEYARD
+	for ix in 4:
+		for iz in 3:
+			var gx := g.x - 6.0 + ix * 4.0 + rng.randf_range(-0.6, 0.6)
+			var gz := g.y - 4.0 + iz * 4.0 + rng.randf_range(-0.6, 0.6)
+			if (ix + iz) % 3 == 0:
+				place(D + "rubble_large.glb", gx, gz, rng.randf_range(0, 360), 0.35, true)
+			else:
+				place(D + "pillar.glb", gx, gz, rng.randf_range(-12, 12), 0.45, true, null, -0.2)
+	place(D + "column.glb", g.x + 8, g.y - 7, 0, 1.3, true)
+	place(D + "column.glb", g.x - 8, g.y + 7, 0, 1.1, true)
+	add_torch(g.x + 9, g.y + 6, 1.6)
+	add_torch(g.x - 9, g.y - 6, 1.6)
+	for i in 5:
+		var a6 := TAU * i / 5.0 + 0.5
+		place(N + "DeadTree_1.gltf", g.x + cos(a6) * 15.0, g.y + sin(a6) * 15.0, rng.randf_range(0, 360), rng.randf_range(0.8, 1.1), false)
+	add_chest(&"graveyard_chest", &"chest_crypt", 5, g.x, g.y + 1, 90)
+	_blockers.append(Vector3(g.x, g.y, 15.0))
+	# --- Северная застава: an orc watch post on a hill
+	var o := OUTPOST
+	_building("building_tower_A_red.gltf", o.x - 4, o.y - 3, 20, 6.0, 4.5)
+	for i in 3:
+		var a7 := deg_to_rad(60.0 + i * 70.0)
+		place(B + "tent.gltf", o.x + cos(a7) * 8.0, o.y + sin(a7) * 8.0, _face_center(o.x + cos(a7) * 8.0, o.y + sin(a7) * 8.0, o), 6.5, true)
+	add_fire(Vector3(o.x + 2, ground(o.x + 2, o.y + 2) + 0.1, o.y + 2), 1.0)
+	place(B + "flag_red.gltf", o.x + 6, o.y - 6, 0, 8.0, false)
+	_blockers.append(Vector3(o.x, o.y, 13.0))
+
+
+func gh_low(x: float, z: float) -> bool:
+	return ground(x, z) < terrain.water_level + 0.15
+
+
 # =================================================================== nature
 func _forest_density(x: float, z: float) -> float:
 	var edge := maxf(absf(x), absf(z))
 	var d := 0.05
 	d = maxf(d, 1.0 - smoothstep(30.0, 60.0, Vector2(x, z).distance_to(Vector2(-88, -62))))
-	d = maxf(d, smoothstep(92.0, 106.0, edge))
+	d = maxf(d, smoothstep(134.0, 148.0, edge))
+	# the wolf thicket and the swamp edge are wooded too
+	d = maxf(d, 0.6 * (1.0 - smoothstep(16.0, 34.0, Vector2(x, z).distance_to(WOLF_DEN))) * smoothstep(9.0, 14.0, Vector2(x, z).distance_to(WOLF_DEN)))
+	d = maxf(d, 0.35 * (1.0 - smoothstep(20.0, 34.0, Vector2(x, z).distance_to(SWAMP))) * smoothstep(18.0, 22.0, Vector2(x, z).distance_to(SWAMP)))
 	d = maxf(d, 0.75 * (1.0 - smoothstep(14.0, 30.0, Vector2(x, z).distance_to(Vector2(72, 72)))))
 	d = maxf(d, 0.35 * (1.0 - smoothstep(10.0, 24.0, Vector2(x, z).distance_to(Vector2(58, 40)))))
 	d = maxf(d, 0.5 * (1.0 - smoothstep(10.0, 22.0, Vector2(x, z).distance_to(Vector2(-60, 70)))))
@@ -329,7 +458,7 @@ func _scatter_nature() -> void:
 			var fd := _forest_density(px, pz)
 			var keep_roll := rng.randf()
 			# decorative border forest (outside the playable area) is thinned on weak presets
-			var border := maxf(absf(px), absf(pz)) >= 118.0
+			var border := maxf(absf(px), absf(pz)) >= PLAY_EDGE
 			if rng.randf() < fd and not _blocked(px, pz, 1.5):
 				var h := ground(px, pz)
 				var kind := "common"
@@ -346,7 +475,7 @@ func _scatter_nature() -> void:
 					z += step
 					continue
 				(lists[kind] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)).scaled(Vector3.ONE * s), Vector3(px, h - 0.15, pz)))
-				if maxf(absf(px), absf(pz)) < 118.0:
+				if maxf(absf(px), absf(pz)) < PLAY_EDGE:
 					Vegetation.add_cylinder_collider(nature_root, Vector3(px, h, pz), 0.38 * s, 5.0)
 			z += step
 		x += step
@@ -361,11 +490,11 @@ func _scatter_nature() -> void:
 				var h2 := ground(px2, pz2)
 				var rr := rng.randf()
 				var edge := maxf(absf(px2), absf(pz2))
-				if rr < (0.05 if edge < 95.0 else 0.25):
+				if rr < (0.05 if edge < 135.0 else 0.25):
 					var s2 := rng.randf_range(0.6, 1.3)
 					var big := rng.randf() < 0.35
 					(lists["rock_b" if big else "rock_m"] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * s2), Vector3(px2, h2 - 0.3, pz2)))
-					if edge < 118.0:
+					if edge < PLAY_EDGE:
 						Vegetation.add_cylinder_collider(nature_root, Vector3(px2, h2, pz2), (2.0 if big else 1.2) * s2, 2.5 * s2)
 				elif rr < 0.22:
 					var s3 := rng.randf_range(0.8, 1.4)
@@ -381,11 +510,12 @@ func _scatter_nature() -> void:
 			var gx := x + rng.randf_range(-0.8, 0.8) * gstep
 			var gz := z3 + rng.randf_range(-0.8, 0.8) * gstep
 			z3 += gstep
-			if maxf(absf(gx), absf(gz)) > 112.0:
+			if maxf(absf(gx), absf(gz)) > PLAY_EDGE - 6.0:
 				continue
 			if terrain.river_distance(gx, gz) < 6.5 or terrain.path_distance(gx, gz) < 1.8:
 				continue
-			if Vector2(gx, gz).distance_to(ARENA) < 19.0 or Vector2(gx, gz).distance_to(CRYPT) < 10.0 or Vector2(gx, gz).distance_to(TOWN) < 4.0:
+			if Vector2(gx, gz).distance_to(ARENA) < 19.0 or Vector2(gx, gz).distance_to(CRYPT) < 10.0 or Vector2(gx, gz).distance_to(TOWN) < 4.0 \
+					or Vector2(gx, gz).distance_to(BANDIT_CAMP) < 10.0 or gh_low(gx, gz):
 				continue
 			var gh := ground(gx, gz)
 			var basis := Basis.from_euler(Vector3(rng.randf_range(-0.1, 0.1), rng.randf() * TAU, rng.randf_range(-0.1, 0.1))).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35))
@@ -468,39 +598,75 @@ func _build_gameplay() -> void:
 	add_npc(&"captain", "Капитан Борис", "Стража Дубравы", &"knight",
 		{"gender": "male", "hair_style": 0, "hair_color": "6b3a1e", "skin_color": "f6c09c", "body": "athletic"},
 		28, 6.5, -90, PackedStringArray(), "Стража всегда начеку. Но против орков нас слишком мало.")
+	add_npc(&"priestess", "Жрица Агния", "Благословения храма", &"mage",
+		{"gender": "female", "hair_style": 3, "hair_color": "f2ead8", "skin_color": "f6c09c", "eye_color": "4a7fd0", "accessory": 1},
+		5.0, -12.8, -15, PackedStringArray(["blessings"]), "Да хранит тебя свет. Подойди — я благословлю тебя на долгий путь.")
 	var stash := StashChest.new()
 	add_child(stash)
 	stash.global_position = Vector3(-10.5, ground(-10.5, -6.5), -6.5)
 	stash.rotation_degrees.y = 60.0
+	# gates to the farm dungeons
+	var portal := DungeonPortal.new()
+	add_child(portal)
+	portal.global_position = Vector3(DUNGEON_GATE.x, ground(DUNGEON_GATE.x, DUNGEON_GATE.y), DUNGEON_GATE.y)
+	portal.rotation_degrees.y = _face_center(DUNGEON_GATE.x, DUNGEON_GATE.y) + 180.0
 	# signposts so every service can be found from the square
 	for sg: Array in [["Кузница", "ковка и улучшения", 14.5, -5.0, Color(1.0, 0.62, 0.3)],
 			["Лавка", "оружие и доспехи", 12.5, 9.5, Color(1.0, 0.85, 0.4)],
 			["Алхимик", "зелья и травы", -18.5, 10.0, Color(0.55, 1.0, 0.6)],
-			["Склад", "хранилище вещей", -12.8, -3.8, Color(0.7, 0.85, 1.0)]]:
+			["Склад", "хранилище вещей", -12.8, -3.8, Color(0.7, 0.85, 1.0)],
+			["Храм", "благословения на час", 7.5, -9.8, Color(1.0, 0.95, 0.7)],
+			["Подземелья", "прокачка по уровням", 5.0, 19.0, Color(0.78, 0.62, 1.0)]]:
 		var sign := TownSign.create(String(sg[0]), String(sg[1]), sg[4])
 		props_root.add_child(sign)
 		var sx := float(sg[2])
 		var sz := float(sg[3])
 		sign.global_position = Vector3(sx, ground(sx, sz), sz)
 		sign.rotation_degrees.y = _face_center(sx, sz)
-	# monsters
-	add_spawner(PackedStringArray(["emerald_slime"]), -4, -58, 4, 9.0, 1, 2)
-	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), 20, -72, 4, 9.0, 1, 2)
-	add_spawner(PackedStringArray(["berry_slime"]), 40, -50, 3, 8.0, 2, 3)
-	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), -52, 18, 4, 9.0, 2, 3, {"strong_chance": 0.2})
-	add_spawner(PackedStringArray(["spiky_slime", "berry_slime"]), 56, 40, 4, 10.0, 3, 4, {"elite_chance": 0.08})
-	add_spawner(PackedStringArray(["orc_raider"]), ORC_CAMP.x, ORC_CAMP.y, 5, 10.0, 3, 4)
-	add_spawner(PackedStringArray(["orc_raider"]), 50, -6, 2, 5.0, 3, 3)
+	# monsters — inner meadows (levels 1–4)
+	add_spawner(PackedStringArray(["emerald_slime"]), -4, -58, 5, 9.0, 1, 2)
+	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), 20, -72, 5, 9.0, 1, 2)
+	add_spawner(PackedStringArray(["emerald_slime"]), -24, -44, 4, 8.0, 1, 2)
+	add_spawner(PackedStringArray(["berry_slime"]), 40, -50, 4, 8.0, 2, 3)
+	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), -52, 18, 5, 9.0, 2, 3, {"strong_chance": 0.2})
+	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), 38, 28, 4, 8.0, 1, 2)
+	add_spawner(PackedStringArray(["berry_slime", "emerald_slime"]), -38, 26, 4, 8.0, 2, 3)
+	add_spawner(PackedStringArray(["spiky_slime", "berry_slime"]), 56, 40, 5, 10.0, 3, 4, {"elite_chance": 0.08})
+	add_spawner(PackedStringArray(["orc_raider"]), ORC_CAMP.x, ORC_CAMP.y, 6, 10.0, 3, 4)
+	add_spawner(PackedStringArray(["orc_raider"]), 50, -6, 3, 5.0, 3, 3)
+	add_spawner(PackedStringArray(["orc_raider"]), 100, 10, 4, 8.0, 3, 4)
 	add_spawner(PackedStringArray(["orc_warlord"]), ORC_CAMP.x + 6, ORC_CAMP.y - 2, 1, 1.0, 4, 4, {"fixed_tier": 2, "respawn_time": 90.0, "unique": true})
-	add_spawner(PackedStringArray(["skeleton_warrior", "skeleton_warrior", "skeleton_mage"]), CRYPT.x + 2, CRYPT.y, 5, 6.0, 4, 5)
-	add_spawner(PackedStringArray(["skeleton_warrior", "skeleton_mage"]), -48, -92, 3, 7.0, 4, 5)
+	add_spawner(PackedStringArray(["skeleton_warrior", "skeleton_warrior", "skeleton_mage"]), CRYPT.x + 2, CRYPT.y, 6, 6.0, 4, 5)
+	add_spawner(PackedStringArray(["skeleton_warrior", "skeleton_mage", "skeleton_minion"]), -48, -92, 4, 7.0, 4, 5)
 	add_spawner(PackedStringArray(["skeleton_warrior"]), CRYPT.x - 4, CRYPT.y, 1, 1.0, 5, 5, {"fixed_tier": 2, "respawn_time": 120.0, "bonus_drop": &"crypt_key"})
+	# outer ring (levels 3–6)
+	add_spawner(PackedStringArray(["wolf"]), 84, -66, 4, 9.0, 3, 4)
+	add_spawner(PackedStringArray(["wolf"]), 120, -82, 5, 10.0, 3, 5)
+	add_spawner(PackedStringArray(["wolf"]), 96, -118, 4, 9.0, 4, 5)
+	add_spawner(PackedStringArray(["wolf"]), 132, -50, 4, 9.0, 3, 4)
+	add_spawner(PackedStringArray(["alpha_wolf"]), WOLF_DEN.x, WOLF_DEN.y, 1, 1.0, 5, 5, {"fixed_tier": 2, "respawn_time": 100.0, "unique": true})
+	add_spawner(PackedStringArray(["bandit_rogue", "bandit_brute"]), BANDIT_CAMP.x - 4, BANDIT_CAMP.y - 2, 5, 9.0, 4, 5)
+	add_spawner(PackedStringArray(["bandit_rogue"]), 70, 78, 3, 6.0, 4, 4)
+	add_spawner(PackedStringArray(["bandit_brute", "bandit_rogue"]), 118, 120, 4, 8.0, 4, 5)
+	add_spawner(PackedStringArray(["bandit_rogue", "bandit_rogue", "bandit_brute"]), 124, 84, 4, 8.0, 4, 5)
+	add_spawner(PackedStringArray(["bandit_chief"]), BANDIT_CAMP.x + 3, BANDIT_CAMP.y + 3, 1, 1.0, 6, 6, {"fixed_tier": 2, "respawn_time": 150.0, "unique": true})
+	add_spawner(PackedStringArray(["spiky_slime", "berry_slime"]), SWAMP.x, SWAMP.y, 6, 14.0, 4, 6, {"elite_chance": 0.1})
+	add_spawner(PackedStringArray(["skeleton_minion", "spiky_slime"]), SWAMP.x + 22, SWAMP.y - 18, 4, 8.0, 5, 6)
+	add_spawner(PackedStringArray(["berry_slime", "spiky_slime"]), -128, 70, 4, 9.0, 4, 5)
+	add_spawner(PackedStringArray(["skeleton_minion", "skeleton_rogue"]), GRAVEYARD.x, GRAVEYARD.y, 6, 10.0, 4, 5)
+	add_spawner(PackedStringArray(["skeleton_rogue", "skeleton_mage"]), -112, -52, 4, 8.0, 5, 6)
+	add_spawner(PackedStringArray(["skeleton_minion"]), -134, 14, 4, 8.0, 4, 5)
+	add_spawner(PackedStringArray(["orc_raider"]), OUTPOST.x, OUTPOST.y, 5, 9.0, 4, 5)
+	add_spawner(PackedStringArray(["orc_raider", "wolf"]), 4, -132, 4, 9.0, 4, 5)
+	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), -40, -128, 4, 9.0, 3, 4)
 	var boss := add_spawner(PackedStringArray(["dragon_lord"]), ARENA.x, ARENA.y + 4, 1, 0.0, 6, 6, {"boss": true, "fixed_tier": 0})
 	boss.condition = func() -> bool: return not GameState.defeated_bosses.has(&"dragon_lord")
 	# herbs for the alchemist
 	for hp: Vector2 in [Vector2(-12, -48), Vector2(14, -50), Vector2(-8, -78), Vector2(26, -82), Vector2(40, -66), Vector2(-20, -62),
 			Vector2(-58, 30), Vector2(-70, 14), Vector2(8, -88), Vector2(48, -30)]:
 		add_herb(hp.x, hp.y)
+	for hp2: Vector2 in [Vector2(92, -60), Vector2(128, -100), Vector2(-96, 92), Vector2(-118, 112), Vector2(-120, -40), Vector2(20, -118), Vector2(110, 70)]:
+		add_herb(hp2.x, hp2.y)
 	add_chest(&"windmill_chest", &"chest_common", 2, -70, 30, 40)
 	# named places
 	add_area(&"sunny_meadows", "Солнечные поляны", 8, -64, 26.0)
@@ -509,15 +675,27 @@ func _build_gameplay() -> void:
 	add_area(&"old_crypt", "Старый склеп", CRYPT.x, CRYPT.y, 18.0, 40)
 	add_area(&"ancient_arena", "Древняя арена", ARENA.x, ARENA.y, 24.0, 40)
 	add_area(&"east_hills", "Восточные холмы", 58, 40, 18.0)
+	add_area(&"wolf_den", "Волчья чаща", WOLF_DEN.x, WOLF_DEN.y, 24.0, 35)
+	add_area(&"bandit_camp", "Разбойничий брод", BANDIT_CAMP.x, BANDIT_CAMP.y, 22.0, 35)
+	add_area(&"misty_swamp", "Туманная топь", SWAMP.x, SWAMP.y, 24.0, 35)
+	add_area(&"old_graveyard", "Заброшенный погост", GRAVEYARD.x, GRAVEYARD.y, 18.0, 35)
+	add_area(&"north_outpost", "Северная застава", OUTPOST.x, OUTPOST.y, 18.0, 35)
 	map_pois = [
 		{"pos": TOWN, "name": "Дубрава", "kind": &"town"},
+		{"pos": DUNGEON_GATE, "name": "Подземелья", "kind": &"dungeon"},
 		{"pos": Vector2(8, -64), "name": "Солнечные поляны", "kind": &"poi"},
 		{"pos": WINDMILL_HILL, "name": "Ветряной холм", "kind": &"poi"},
 		{"pos": ORC_CAMP, "name": "Лагерь налётчиков", "kind": &"danger"},
 		{"pos": CRYPT, "name": "Старый склеп", "kind": &"dungeon"},
 		{"pos": ARENA, "name": "Древняя арена", "kind": &"boss"},
 		{"pos": Vector2(58, 40), "name": "Восточные холмы", "kind": &"poi"},
+		{"pos": WOLF_DEN, "name": "Волчья чаща", "kind": &"danger"},
+		{"pos": BANDIT_CAMP, "name": "Разбойничий брод", "kind": &"danger"},
+		{"pos": SWAMP, "name": "Туманная топь", "kind": &"poi"},
+		{"pos": GRAVEYARD, "name": "Заброшенный погост", "kind": &"dungeon"},
+		{"pos": OUTPOST, "name": "Северная застава", "kind": &"danger"},
 	]
+
 
 
 func _ambient_life() -> void:

@@ -17,7 +17,31 @@ uniform float roughness_amount = 0.75;
 uniform vec4 glow_color : source_color = vec4(1.0, 0.6, 0.1, 1.0);
 uniform float glow_strength = 0.0;
 
+uniform float realism = 1.0;       // 0 = flat toon colours, 1 = material shading below
+uniform float rim_amount = 0.22;
+
 const vec3 SKIN_REF = vec3(0.92, 0.53, 0.34); // KayKit skin tone in linear space
+
+varying vec3 obj_pos;
+varying float rel_h;
+
+void vertex() {
+	obj_pos = VERTEX;
+	rel_h = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
+}
+
+float hash3(vec3 p) {
+	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+float vnoise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mix(mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
+	float b = mix(mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y);
+	return mix(a, b, f.z);
+}
 
 void fragment() {
 	vec3 c = texture(albedo_tex, UV).rgb;
@@ -37,9 +61,63 @@ void fragment() {
 		}
 		metal = metallic_amount * smoothstep(0.08, 0.35, lum);
 	}
+	float rough = mix(roughness_amount, 0.35, metal);
+	float bump_h = 0.0;
+	float bump_k = 0.0;
+	if (realism > 0.0) {
+		float n_fine = vnoise(obj_pos * 90.0);
+		float n_mid = vnoise(obj_pos * 22.0);
+		if (m.r > 0.5) {
+			// skin: soft blotches, warm subsurface and a gentle sheen
+			c *= mix(1.0, 0.94 + 0.1 * n_mid, realism);
+			BACKLIGHT = c * vec3(0.9, 0.35, 0.25) * 0.25 * realism;
+			rough = mix(rough, 0.55, realism);
+			bump_h = n_fine * 0.4;
+			bump_k = 0.004;
+		} else if (m.g > 0.5) {
+			// hair: strand streaks and an anisotropic-looking highlight band
+			float strands = vnoise(vec3(obj_pos.x * 140.0, obj_pos.y * 8.0, obj_pos.z * 140.0));
+			c *= mix(1.0, 0.8 + 0.4 * strands, realism);
+			rough = mix(rough, 0.42, realism);
+			float band = pow(clamp(1.0 - abs(dot(NORMAL, VIEW) - 0.55) * 3.0, 0.0, 1.0), 3.0);
+			c += hair_color * band * 0.35 * realism;
+			bump_h = strands;
+			bump_k = 0.006;
+		} else if (m.b > 0.5) {
+			rough = 0.1;
+			SPECULAR = 0.9;
+		} else if (metal > 0.05) {
+			// armour: brushed streaks, darker crevices and bright worn edges
+			float brushed = vnoise(vec3(obj_pos.x * 6.0, obj_pos.y * 160.0, obj_pos.z * 6.0));
+			float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+			c *= mix(1.0, (0.85 + 0.25 * brushed) * (1.0 + edge * 0.35), realism);
+			rough = mix(rough, 0.22 + 0.25 * n_mid, realism);
+			bump_h = brushed * 0.5 + n_mid * 0.5;
+			bump_k = 0.005;
+		} else {
+			// cloth & leather: woven fibre bump, slight colour fibres, matte
+			float weave = sin(obj_pos.x * 260.0 + n_fine * 2.0) * sin(obj_pos.y * 260.0 + n_fine * 2.0) * 0.5 + 0.5;
+			c *= mix(1.0, 0.9 + 0.12 * n_mid + 0.06 * weave, realism);
+			rough = mix(rough, 0.86, realism * 0.6);
+			bump_h = weave * 0.5 + n_fine * 0.5;
+			bump_k = 0.003;
+		}
+		// darker feet, lighter head: grounds the figure like a painted model
+		c *= mix(1.0, mix(0.78, 1.06, smoothstep(0.0, 1.7, rel_h)), realism);
+		float hb = bump_h * bump_k * realism;
+		vec3 dpdx = dFdx(VERTEX);
+		vec3 dpdy = dFdy(VERTEX);
+		vec3 r1 = cross(dpdy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpdx);
+		float det = dot(dpdx, r1);
+		vec3 grad = sign(det) * (dFdx(hb) * r1 + dFdy(hb) * r2);
+		NORMAL = normalize(abs(det) * NORMAL - grad);
+	}
 	ALBEDO = c;
 	METALLIC = metal;
-	ROUGHNESS = mix(roughness_amount, 0.35, metal);
+	ROUGHNESS = rough;
+	RIM = rim_amount * realism;
+	RIM_TINT = 0.4;
 	if (glow_strength > 0.0) {
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
 		float pulse = 0.75 + 0.25 * sin(TIME * 3.0);

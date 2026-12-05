@@ -61,6 +61,7 @@ var _think := 0.0
 var last_drops: Array[ItemInstance] = []
 var bonus_drop: StringName = &""   ## guaranteed extra item (e.g. a key) if the hero has none
 var last_gold := 0
+var hunt_radius := 0.0   ## farm dungeons: seek the hero from this far (0 = normal aggro range)
 
 static var _bar_material: ShaderMaterial
 static var _overlay_shader: Shader
@@ -209,8 +210,36 @@ func _build_ui() -> void:
 
 
 # ------------------------------------------------------------------ loop
+## Monsters far from the hero (and not fighting) sleep: no AI, no physics,
+## frozen animation. Keeps big maps with ~100 monsters cheap on phones.
+const SLEEP_DISTANCE := 75.0
+var _sleep_check := 0.0
+var _asleep := false
+
+
+func _sleep_tick(delta: float) -> bool:
+	_sleep_check -= delta
+	if _sleep_check > 0.0:
+		return _asleep
+	_sleep_check = 0.4 + randf() * 0.2
+	var far := false
+	if state == State.IDLE and not (self is Boss):
+		var p := get_tree().get_first_node_in_group(&"player") as Node3D
+		far = p != null and p.global_position.distance_squared_to(global_position) > SLEEP_DISTANCE * SLEEP_DISTANCE
+	if far != _asleep:
+		_asleep = far
+		if anim:
+			if far:
+				anim.pause()
+			elif anim.assigned_animation != &"":
+				anim.play()
+	return _asleep
+
+
 func _physics_process(delta: float) -> void:
 	if data == null:
+		return
+	if _sleep_tick(delta):
 		return
 	_state_time += delta
 	_hit_anim_cd = maxf(_hit_anim_cd - delta, 0.0)
@@ -290,7 +319,7 @@ func _do_idle(delta: float) -> void:
 	if _think <= 0.0:
 		_think = 0.25
 		var p := _player()
-		if _can_see(p) and p.global_position.distance_to(global_position) < data.aggro_range * (1.25 if tier >= 2 else 1.0):
+		if _can_see(p) and p.global_position.distance_to(global_position) < maxf(hunt_radius, data.aggro_range * (1.25 if tier >= 2 else 1.0)):
 			engage(p)
 			return
 	var to := _wander_target - global_position
@@ -440,7 +469,7 @@ func _do_return(delta: float) -> void:
 	_play_loop(_anim_name("run"))
 	if _state_time > 1.0:
 		var p := _player()
-		if _can_see(p) and p.global_position.distance_to(global_position) < data.aggro_range * 0.6 and global_position.distance_to(home) < data.leash_range * 0.7:
+		if _can_see(p) and p.global_position.distance_to(global_position) < maxf(hunt_radius, data.aggro_range * 0.6) and global_position.distance_to(home) < data.leash_range * 0.7:
 			engage(p)
 
 
@@ -734,7 +763,15 @@ func die(killer: Node3D) -> void:
 	status.clear()
 	if is_instance_valid(_telegraph):
 		_telegraph.queue_free()
-	_play_action(_anim_name("death"), 1.0)
+	var death_anim := _anim_name("death")
+	if anim and death_anim != &"" and anim.has_animation(death_anim):
+		_play_action(death_anim, 1.0)
+	elif model_root:
+		# models without a death clip (wolves) keel over onto their side
+		if anim:
+			anim.pause()
+		var tw0 := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw0.tween_property(model_root, "rotation:z", deg_to_rad(88.0), 0.45)
 	Audio.play_at(&"enemy_death", global_position, 0.1, -4.0)
 	_bar.visible = false
 	_label.visible = false

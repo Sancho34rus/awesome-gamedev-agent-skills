@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_74n0m"]
+
+[resource]
+script = ExtResource("1_74n0m")
+id = &"wolf_alpha"
+rolls = Vector2i(2, 3)
+entries = Array[Dictionary]([{
+"item": "wolf_pelt",
+"max": 4,
+"min": 2,
+"weight": 3.0
+}, {
+"item": "@equipment",
+"weight": 4.0
+}, {
+"item": "grove_totem",
+"weight": 0.8
+}, {
+"item": "oak_staff",
+"weight": 0.6
+}, {
+"item": "warden_buckler",
+"weight": 0.6
+}])
+guaranteed = Array[Dictionary]([{
+"item": "@equipment"
+}])
+gold_mult = 2.0
+rarity_bonus = 0.6
+min_rarity = 1

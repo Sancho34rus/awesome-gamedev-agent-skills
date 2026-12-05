@@ -204,7 +204,423 @@ func _run() -> void:
 		await _save_robustness()
 	if only in ["", "auto"]:
 		await _auto_hunt_and_loot()
+	if only in ["", "auto", "detour"]:
+		await _auto_detour()
+	if only in ["", "travel"]:
+		await _travel_and_forest()
+	if only in ["", "farm"]:
+		await _farm_dungeons()
 	_finish()
+
+
+# ------------------------------------------------------------------ auto-hunt around a wall
+func _auto_detour() -> void:
+	_section("Auto-hunt walks around obstacles")
+	_new_hero(&"knight", 12)
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	# out in the northern fields, away from the village fence
+	player.place_at(Vector3(0, float(world.call("ground", 0.0, -52.0)) + 0.3, -52), 0.0)
+	await _frames(4)
+	var e := _nearest_enemy(player)
+	_check(e != null, "a monster to walk to")
+	if e == null:
+		return
+	e.process_mode = Node.PROCESS_MODE_DISABLED   # it waits behind the wall
+	# the rest of the meadows sleeps, so the hero only has this one to go for
+	var others: Array[Node] = []
+	for o in get_tree().get_nodes_in_group(&"enemies"):
+		if o != e:
+			others.append(o)
+			o.remove_from_group(&"enemies")
+			o.process_mode = Node.PROCESS_MODE_DISABLED
+	var fwd := (e.global_position - player.global_position) * Vector3(1, 0, 1)
+	fwd = fwd.normalized()
+	var start := e.global_position - fwd * 12.0
+	start.y = float(world.call("ground", start.x, start.z)) + 0.3
+	player.place_at(start, rad_to_deg(atan2(-fwd.x, -fwd.z)))
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 1
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.8, 4.0, 9.0)
+	cs.shape = box
+	wall.add_child(cs)
+	world.add_child(wall)
+	var wp := e.global_position - fwd * 6.0
+	wall.global_transform = Transform3D(Basis.looking_at(Vector3(-fwd.z, 0, fwd.x), Vector3.UP), Vector3(wp.x, float(world.call("ground", wp.x, wp.z)) + 1.5, wp.z))
+	await _frames(4)
+	await _key_tap(KEY_H)
+	var passed := false
+	for i in 900:
+		await get_tree().process_frame
+		player.heal(99999.0, false)
+		if is_instance_valid(e) and (player.global_position - wp).dot(fwd) > 0.8 and player.global_position.distance_to(e.global_position) < 6.5:
+			passed = true
+			break
+	if not passed:
+		print("       (debug: start %s wall %s monster %s %s foe %s)" % [start, wp, e.global_position if is_instance_valid(e) else Vector3.ZERO,
+			e.data.id if is_instance_valid(e) else "-", player.auto_hunt.foe])
+	_check(passed, "auto-hunt walks around a wall to the monster behind it (hero at %s)" % player.global_position)
+	if GameState.auto_hunt:
+		await _key_tap(KEY_H)
+	wall.queue_free()
+	if is_instance_valid(e):
+		e.process_mode = Node.PROCESS_MODE_INHERIT
+	for o in others:
+		if is_instance_valid(o):
+			o.add_to_group(&"enemies")
+			o.process_mode = Node.PROCESS_MODE_INHERIT
+	_no_errors("auto-hunt detour")
+
+
+# ------------------------------------------------------------------ waystones + the second region
+func _wait_scene(path: String) -> Node:
+	for i in 900:
+		await get_tree().process_frame
+		var cs := get_tree().current_scene
+		if cs and cs.scene_file_path == path and cs.get("player") != null and cs.is_node_ready():
+			break
+	await _frames(30)
+	return get_tree().current_scene
+
+
+func _stones_valid(world: Node, region: StringName, edge: float) -> void:
+	var bad: Array[String] = []
+	var terrain: TerrainBuilder = world.get("terrain")
+	for st: Dictionary in Travel.stones(region):
+		var p: Vector2 = st["pos"]
+		var g: float = world.call("ground", p.x, p.y)
+		if absf(p.x) > edge or absf(p.y) > edge:
+			bad.append("%s outside" % st["id"])
+		elif g < terrain.water_level + 0.15:
+			bad.append("%s under water" % st["id"])
+		elif terrain.path_distance(p.x, p.y) < 2.6:
+			bad.append("%s on the road" % st["id"])
+		else:
+			# the arrival spot next to the stone must be free of props and trees
+			var q := PhysicsShapeQueryParameters3D.new()
+			var sph := SphereShape3D.new()
+			sph.radius = 0.6
+			q.shape = sph
+			q.collision_mask = 1
+			var arr := Travel.arrival(st)
+			q.transform = Transform3D(Basis.IDENTITY, Vector3(arr.x, float(world.call("ground", arr.x, arr.y)) + 1.1, arr.y))
+			var space := (world as Node3D).get_world_3d().direct_space_state
+			if space.intersect_shape(q, 4).size() > 0:
+				var free: Array[String] = []
+				for k in 8:
+					var off := Vector2.from_angle(TAU * k / 8.0) * 3.0
+					var fp := p + off
+					q.transform = Transform3D(Basis.IDENTITY, Vector3(fp.x, float(world.call("ground", fp.x, fp.y)) + 1.1, fp.y))
+					if space.intersect_shape(q, 4).is_empty():
+						free.append(str(off.snappedf(0.1)))
+				bad.append("%s arrival blocked (free offsets: %s)" % [st["id"], " ".join(free)])
+	_check(bad.is_empty(), "%s: %d waystones on dry land beside the roads%s" % [region, Travel.stones(region).size(), "" if bad.is_empty() else ": " + ", ".join(bad)])
+	var nodes := get_tree().get_nodes_in_group(&"waystone")
+	_check(nodes.size() == Travel.stones(region).size(), "%s: every waystone is built (%d)" % [region, nodes.size()])
+	var pois := (world.get("map_pois") as Array).filter(func(d: Dictionary) -> bool: return d.get("kind") == &"waystone")
+	_check(pois.size() == nodes.size(), "%s: waystones are on the map (%d)" % [region, pois.size()])
+
+
+func _travel_and_forest() -> void:
+	_section("Waystones, teleport and the Enchanted Forest")
+	_new_hero(&"druid", 1)
+	# druid loot: smart drops are always usable, and include weapons and off-hands
+	var kinds := {}
+	var unusable := 0
+	for i in 400:
+		var d := LootGenerator.pick_equipment(6, &"", 1)
+		if d == null:
+			continue
+		if not LootGenerator.usable_by_hero(d):
+			unusable += 1
+		if d.slot == &"main_hand" or d.slot == &"off_hand":
+			kinds[String(d.weapon_type)] = true
+	_check(unusable == 0, "smart loot only rolls gear the druid can use (%d unusable)" % unusable)
+	_check(kinds.has("staff") and kinds.has("wand") and kinds.has("shield") and kinds.has("tome"), "druids get staves, wands, shields and tomes (%s)" % ", ".join(kinds.keys()))
+	_check(LootGenerator.pick_equipment(1, &"", 1) != null, "smart loot has a fallback at level 1")
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	var ui: Node = world.get("ui")
+	_stones_valid(world, &"emerald_meadows", 150.0)
+	var in_town := world.find_children("*", "EnemySpawner", true, false).filter(func(sp: Node) -> bool:
+		var p3 := (sp as Node3D).global_position
+		return Vector2(p3.x, p3.z).length() - float(sp.get("radius")) < 37.0)
+	_check(in_town.is_empty(), "no monster pack spawns inside the village fence (%d)" % in_town.size())
+	_check(Travel.is_known(&"emerald_meadows", &"dubrava") and not Travel.is_known(&"emerald_meadows", &"crypt"), "only the village stone is known at first")
+	_check(Travel.go(&"emerald_meadows", &"crypt") != "", "an unknown stone refuses travel")
+	# walking up to a stone attunes it
+	var crypt := Travel.stone(&"emerald_meadows", &"crypt")
+	var cp: Vector2 = crypt["pos"]
+	player.place_at(Vector3(cp.x + 3.0, float(world.call("ground", cp.x + 3.0, cp.y + 3.0)) + 0.2, cp.y + 3.0), 0.0)
+	await _secs(1.5)
+	_check(Travel.is_known(&"emerald_meadows", &"crypt"), "walking up to a stone attunes it")
+	_check(GameState.unlocked_regions.has(&"emerald_meadows") and not GameState.unlocked_regions.has(&"enchanted_forest"), "the forest is closed at level 1")
+	_check(Travel.go(&"enchanted_forest", &"ranger_camp") != "", "a closed region refuses travel")
+	# same-region teleport from the waystone UI
+	var dub := Travel.stone(&"emerald_meadows", &"dubrava")
+	var dp: Vector2 = dub["pos"]
+	var stone_node: Node3D = null
+	for w in get_tree().get_nodes_in_group(&"waystone"):
+		if w.get("stone_id") == &"crypt":
+			stone_node = w
+	_check(stone_node != null, "crypt waystone node exists")
+	if stone_node:
+		(stone_node as Interactable).interact(player)
+		await _frames(4)
+		var tw: Node = ui.get("current")
+		_check(tw != null and String(tw.get_script().resource_path).ends_with("teleport_window.gd"), "using a waystone opens the teleport window")
+		var here: Button = tw.find_child("TP_emerald_meadows_crypt", true, false) as Button if tw else null
+		_check(here != null and here.disabled and here.text.contains("(здесь)"), "the stone you stand at is marked and disabled")
+		var locked: Button = tw.find_child("TP_emerald_meadows_outpost", true, false) as Button if tw else null
+		_check(locked != null and locked.disabled and locked.text.begins_with("◇"), "unvisited stones are locked")
+		_check(_press("◆ Дубрава", tw), "teleport window lists the village stone")
+		await _secs(1.0)
+		if ui.get("current"):
+			ui.call("close_window")
+	_check(Vector2(player.global_position.x, player.global_position.z).distance_to(dp) < 5.0, "teleported back to Дубрава (%.1f m)" % Vector2(player.global_position.x, player.global_position.z).distance_to(dp))
+	# levelling up opens the forest; travel there
+	while GameState.level < 8:
+		GameState.add_xp(5000)
+	GameState.refresh_region_unlocks()
+	_check(GameState.unlocked_regions.has(&"enchanted_forest"), "the forest opens at level %d" % GameDB.get_region(&"enchanted_forest").min_level)
+	_check(Travel.is_known(&"enchanted_forest", &"ranger_camp"), "the forest hub stone is known once the region opens")
+	var err := Travel.go(&"enchanted_forest", &"ranger_camp")
+	_check(err == "", "travel to the forest starts (%s)" % err)
+	const FOREST := "res://scenes/worlds/enchanted_forest.tscn"
+	world = await _wait_scene(FOREST)
+	_check(world != null and world.scene_file_path == FOREST, "the Enchanted Forest scene loads")
+	if world == null or world.scene_file_path != FOREST:
+		return
+	_no_errors("forest load")
+	player = world.get("player")
+	ui = world.get("ui")
+	var hub: Vector2 = Travel.stone(&"enchanted_forest", &"ranger_camp")["pos"]
+	var arrive := Vector2(player.global_position.x, player.global_position.z)
+	_check(arrive.distance_to(hub) < 5.0, "arrived next to the ranger camp stone (%.1f m)" % arrive.distance_to(hub))
+	_check(player.global_position.y > float(world.call("ground", arrive.x, arrive.y)) - 0.5, "the hero stands on the forest ground")
+	_check(GameState.current_region == &"enchanted_forest" and world.get("region_id") == &"enchanted_forest", "current region is the forest")
+	_stones_valid(world, &"enchanted_forest", 120.0)
+	for id: StringName in [&"ranger", &"forest_trader", &"forest_druid"]:
+		_check(_npc(id) != null, "forest NPC %s is in the camp" % id)
+	var spawners := world.find_children("*", "EnemySpawner", true, false)
+	_check(spawners.size() >= 14, "the forest has many monster packs (%d spawners)" % spawners.size())
+	_check(spawners.any(func(sp: Node) -> bool: return sp.get("boss") == true and (sp.get("monsters") as PackedStringArray).has("gloomwing")), "Мрачнокрыл waits in the marsh")
+	await _secs(2.0)
+	var enemies := get_tree().get_nodes_in_group(&"enemies")
+	_check(enemies.size() >= 30, "forest monsters spawned (%d)" % enemies.size())
+	var families := {}
+	for e in enemies:
+		var en := e as Enemy
+		if en and en.data:
+			families[en.data.family] = true
+	_check(families.size() >= 4, "several monster families in the forest (%s)" % ", ".join(families.keys().map(func(k: Variant) -> String: return String(k))))
+	# blessings from the grove druid
+	var druid := _npc(&"forest_druid")
+	if druid:
+		GameState.add_gold(5000)
+		player.place_at(druid.global_position + Vector3(0, 0, 2.0), PI)
+		await _frames(3)
+		druid.interact(player)
+		await _frames(3)
+		_check(_press("➤ Получить благословения", ui.get("current")), "the grove druid offers blessings")
+		await _frames(3)
+		var buy_all := _button("✦ Все благословения", ui.get("current"))
+		_check(buy_all != null, "the grove druid sells blessings")
+		if buy_all:
+			buy_all.pressed.emit()
+			await _frames(3)
+		_check(GameState.blessings.size() == Blessings.DEFS.size(), "all blessings bought in the forest (%d)" % GameState.blessings.size())
+		if ui.get("current"):
+			ui.call("close_window")
+	# the ranger's quests
+	await _do_quests([&"q12_forest_wolves", &"q13_ruins", &"q14_gloomwing"] as Array[StringName], ui, player)
+	_check(Quests.state(&"q14_gloomwing") == "done", "the forest quest line is finished")
+	# teleport inside the forest to an attuned stone
+	GameState.waystones.append(&"enchanted_forest/elven_ruins")
+	err = Travel.go(&"enchanted_forest", &"elven_ruins")
+	await _secs(1.0)
+	var ruins: Vector2 = Travel.stone(&"enchanted_forest", &"elven_ruins")["pos"]
+	_check(err == "" and Vector2(player.global_position.x, player.global_position.z).distance_to(ruins) < 5.0, "teleport inside the forest works")
+	# the save remembers the region; Continue would load the forest
+	SaveManager.save_game()
+	GameState.current_region = &"emerald_meadows"
+	_check(SaveManager.load_game() and GameState.current_region == &"enchanted_forest", "the save remembers the forest")
+	_check(Travel.region_scene(GameState.current_region) == FOREST, "Continue loads the forest scene")
+	# and back home
+	err = Travel.go(&"emerald_meadows", &"dubrava")
+	_check(err == "", "travel back to the meadows starts (%s)" % err)
+	world = await _wait_scene(WORLD)
+	_check(world != null and world.scene_file_path == WORLD, "back in Emerald Meadows")
+	if world:
+		player = world.get("player")
+		_check(Vector2(player.global_position.x, player.global_position.z).distance_to(dp) < 5.0, "arrived at the Дубрава stone")
+	_no_errors("travel")
+
+
+# ------------------------------------------------------------------ farm dungeons
+func _farm_dungeons() -> void:
+	_section("Farm dungeons by level")
+	const DUNGEON := "res://scenes/worlds/farm_dungeon.tscn"
+	# tier data
+	var bad: Array[String] = []
+	var prev_min := 0
+	for t: Dictionary in FarmDungeons.TIERS:
+		for m: String in t["monsters"]:
+			if GameDB.get_monster(StringName(m)) == null:
+				bad.append("%s: unknown %s" % [t["id"], m])
+		var lv: Vector2i = t["levels"]
+		if int(t["min_level"]) <= prev_min or lv.x > lv.y or lv.x < int(t["min_level"]):
+			bad.append("%s: levels" % t["id"])
+		prev_min = int(t["min_level"])
+	_check(FarmDungeons.TIERS.size() >= 5 and bad.is_empty(), "%d dungeon tiers with growing levels and known monsters %s" % [FarmDungeons.TIERS.size(), ", ".join(bad)])
+	_new_hero(&"knight", 1)
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	var ui: Node = world.get("ui")
+	var portal: DungeonPortal = null
+	for n in world.find_children("*", "Node3D", true, false):
+		if n is DungeonPortal:
+			portal = n
+	_check(portal != null and not portal.is_exit, "Дубрава has the dungeon gates")
+	if portal == null:
+		return
+	var pp := Vector2(portal.global_position.x, portal.global_position.z)
+	_check(pp.length() < 32.0, "the gates stand inside the village (%.1f m from the square)" % pp.length())
+	_check((world.get("map_pois") as Array).any(func(d: Dictionary) -> bool: return d.get("kind") == &"dungeon" and d.get("name") == "Подземелья"), "the gates are on the map")
+	# walk up and use the gates
+	var front := portal.global_position + portal.global_transform.basis.z * 2.4
+	player.place_at(Vector3(front.x, float(world.call("ground", front.x, front.z)) + 0.2, front.z), 0.0)
+	await _frames(10)
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.5
+	q.shape = sph
+	q.collision_mask = 1
+	q.transform = Transform3D(Basis.IDENTITY, Vector3(front.x, float(world.call("ground", front.x, front.z)) + 1.0, front.z))
+	_check((world as Node3D).get_world_3d().direct_space_state.intersect_shape(q, 4).is_empty(), "the spot in front of the gates is free")
+	portal.interact(player)
+	await _frames(4)
+	var dw: Node = ui.get("current")
+	_check(dw != null and String(dw.get_script().resource_path).ends_with("dungeon_window.gd"), "the gates open the dungeon list")
+	if dw == null:
+		return
+	var b1 := dw.find_child("Dungeon_d1", true, false) as Button
+	var b2 := dw.find_child("Dungeon_d2", true, false) as Button
+	_check(b1 != null and not b1.disabled, "tier I is open at level 1")
+	_check(b2 != null and b2.disabled, "tier II is locked until level 3")
+	_check(FarmDungeons.enter(&"d3").begins_with("Откроется"), "entering a locked tier is refused")
+	var outside := player.global_position
+	b1.pressed.emit()
+	world = await _wait_scene(DUNGEON)
+	_check(world != null and world.scene_file_path == DUNGEON, "the dungeon hall loads")
+	if world == null or world.scene_file_path != DUNGEON:
+		return
+	_no_errors("dungeon load")
+	player = world.get("player")
+	ui = world.get("ui")
+	_check(bool(world.get("is_dungeon")) and GameState.farm_tier == &"d1", "the hero is in tier I")
+	_check(GameState.current_region == &"emerald_meadows", "the region in the save stays the meadows")
+	var start := player.global_position
+	_check(Vector2(start.x, start.z).distance_to(Vector2(0, 5)) < 2.0 and start.y > float(world.call("ground", start.x, start.z)) - 0.5, "the hero starts in the middle of the hall")
+	# closed hall: every direction is walled in, the gates too
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var open_dirs := 0
+	for k in 24:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 24.0)
+		var from := Vector3(0, float(world.call("ground", 0.0, 0.0)) + 1.2, 0)
+		var rq := PhysicsRayQueryParameters3D.create(from, from + dir * 34.0, 1)
+		if space.intersect_ray(rq).is_empty():
+			open_dirs += 1
+	_check(open_dirs == 0, "the hall is closed all around (%d open directions)" % open_dirs)
+	var spawner: EnemySpawner = world.get("spawner")
+	_check(spawner != null and spawner.farm and spawner.gates.size() == 4, "monsters come from four gates")
+	# monsters walk in and go for the hero without being pulled
+	player.invulnerable_until = 1e12
+	await _secs(9.0)
+	var foes := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return e is Enemy and not (e as Enemy).is_dead())
+	_check(foes.size() >= 3, "the first wave walked in (%d monsters)" % foes.size())
+	var lv1: Vector2i = FarmDungeons.get_tier(&"d1")["levels"]
+	_check(foes.all(func(e: Enemy) -> bool: return e.level >= lv1.x and e.level <= lv1.y and e.hunt_radius > 30.0), "monsters have the tier's levels and hunt the hero")
+	var close := foes.filter(func(e: Enemy) -> bool: return e.global_position.distance_to(player.global_position) < 5.0)
+	_check(close.size() >= 2, "monsters came to the standing hero by themselves (%d close)" % close.size())
+	if close.size() < 2:
+		for e: Enemy in foes:
+			print("       %s state=%d d=%.1f pos=%s" % [e.data.id, e.state, e.global_position.distance_to(player.global_position), e.global_position])
+	# stand still with auto-battle: kills, xp and fast respawns
+	var xp_before := GameState.xp + GameState.level * 100000
+	player.auto_hunt.toggle()
+	var max_off := 0.0
+	for i in 50:
+		await _secs(0.5)
+		max_off = maxf(max_off, Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(start.x, start.z)))
+	player.auto_hunt.toggle()
+	var kills := int(world.get("run_kills"))
+	_check(kills >= 4, "auto-battle in the hall kills monsters (%d)" % kills)
+	_check(int(world.get("run_xp")) > 0 and GameState.xp + GameState.level * 100000 > xp_before, "standing in the hall gives experience (%d)" % int(world.get("run_xp")))
+	_check(spawner.spawned > spawner.count, "killed monsters come back fast (%d spawned of %d)" % [spawner.spawned, spawner.count])
+	_check(max_off < AutoHunt.HOLD_RADIUS + 2.0 and player.auto_hunt.hold, "auto-battle holds the spot in the hall (at most %.1f m away)" % max_off)
+	player.invulnerable_until = 0.0
+	# saving inside keeps the spot outside
+	SaveManager.save_game()
+	var saved := JSON.new()
+	saved.parse(FileAccess.get_file_as_string(SaveManager.save_path))
+	var st: Dictionary = (saved.data as Dictionary).get("state", {})
+	var sp: Array = st.get("pos", [])
+	var spv := Vector3(float(sp[0]), float(sp[1]), float(sp[2])) if sp.size() == 3 else Vector3.INF
+	_check(String(st.get("region", "")) == "emerald_meadows", "a save made in the hall points to the meadows")
+	_check(spv.distance_to(outside) < 1.0, "a save made in the hall keeps the spot by the gates (%s)" % str(sp))
+	# map
+	ui.call("open_window", &"map", null)
+	await _frames(4)
+	var mw: Node = ui.get("current")
+	_check(mw != null and (mw.get("title_label") as Label).text.contains("Подземелье"), "the map shows the dungeon hall")
+	ui.call("close_window")
+	var tex: ImageTexture = world.call("map_texture")
+	_check(tex != null and tex.get_width() == 256, "the hall has its own map picture")
+	# leave through the exit
+	var exitp: DungeonPortal = world.get("exit_portal")
+	exitp.interact(player)
+	await _frames(4)
+	dw = ui.get("current")
+	var leave := dw.find_child("LeaveDungeon", true, false) as Button if dw else null
+	_check(leave != null and dw.find_child("Dungeon_d1", true, false).disabled, "the exit offers the way back (current tier marked)")
+	if leave == null:
+		return
+	leave.pressed.emit()
+	world = await _wait_scene(WORLD)
+	_check(world != null and world.scene_file_path == WORLD, "back in the meadows")
+	if world == null:
+		return
+	player = world.get("player")
+	ui = world.get("ui")
+	_check(player.global_position.distance_to(outside) < 2.5, "the hero is back by the gates (%.1f m)" % player.global_position.distance_to(outside))
+	_check(GameState.farm_tier == &"" and GameState.current_region == &"emerald_meadows", "dungeon state is cleared")
+	# the teleport list also leads to the dungeons
+	ui.call("open_window", &"teleport", null)
+	await _frames(4)
+	_check(_press("⚔  Подземелья", ui.get("current")), "the teleport list has a dungeon button")
+	await _frames(4)
+	_check(ui.get("current") != null and String(ui.get("current").get_script().resource_path).ends_with("dungeon_window.gd"), "it opens the dungeon list")
+	ui.call("close_window")
+	# a strong hero: the hardest tier, then falling there sends him home
+	while GameState.level < 15:
+		GameState.add_xp(5000)
+	_check(FarmDungeons.TIERS.all(func(t: Dictionary) -> bool: return FarmDungeons.is_open(t)), "all tiers open at level 15")
+	_check(FarmDungeons.enter(&"d6") == "", "tier VI can be entered")
+	world = await _wait_scene(DUNGEON)
+	_check(world != null and world.scene_file_path == DUNGEON and GameState.farm_tier == &"d6", "tier VI loads")
+	if world == null or world.scene_file_path != DUNGEON:
+		return
+	await _secs(4.0)
+	var lv6: Vector2i = FarmDungeons.get_tier(&"d6")["levels"]
+	var foes6 := get_tree().get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return e is Enemy)
+	_check(foes6.size() >= 2 and foes6.all(func(e: Enemy) -> bool: return e.level >= lv6.x and e.level <= lv6.y), "tier VI monsters are level %d–%d" % [lv6.x, lv6.y])
+	world.call("respawn_player")
+	world = await _wait_scene(WORLD)
+	_check(world != null and world.scene_file_path == WORLD, "falling in a dungeon brings the hero back outside")
+	_no_errors("farm dungeons")
 
 
 # ------------------------------------------------------------------ auto-hunt + auto-loot
@@ -220,6 +636,58 @@ func _key_tap(key: Key) -> void:
 	Input.parse_input_event(up)
 	await _frames(2)
 
+## A dry, open spot `gap` metres from the pack of `e` (no river, no fence,
+## clear line of sight), so auto-hunt has to walk to the monsters.
+func _hunt_spot(world: Node, e: Enemy, gap: float) -> Vector3:
+	var terrain: TerrainBuilder = world.get("terrain")
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var out := Vector2(e.global_position.x, e.global_position.z).normalized()
+	var best := Vector3.INF
+	for k in 24:
+		# try directions starting with "away from the village", alternating sides
+		var ang := floorf((k + 1) * 0.5) * (TAU / 24.0) * (1.0 if k % 2 == 0 else -1.0)
+		var d := out.rotated(ang)
+		for extra in 6:
+			var p := Vector2(e.global_position.x, e.global_position.z) + d * (gap + extra)
+			var g := terrain.sample(p.x, p.y)
+			if g < terrain.water_level + 0.6 or p.length() < 42.0 or absf(p.x) > 145.0 or absf(p.y) > 145.0:
+				continue
+			# the walk there must stay clear of the river channel and its steep banks
+			var wet := false
+			for t in 9:
+				var m := p.lerp(Vector2(e.global_position.x, e.global_position.z), t / 8.0)
+				if terrain.river_distance(m.x, m.y) < 14.0:
+					wet = true
+			if wet:
+				continue
+			var gap_ok := true
+			for en in get_tree().get_nodes_in_group(&"enemies"):
+				if en is Enemy and not (en as Enemy).is_dead() and Vector2((en as Enemy).global_position.x - p.x, (en as Enemy).global_position.z - p.y).length() < gap:
+					gap_ok = false
+					break
+			if not gap_ok:
+				continue
+			var from := Vector3(p.x, g + 1.2, p.y)
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, e.global_position + Vector3.UP * 0.8, 1)).is_empty():
+				continue
+			best = Vector3(p.x, g, p.y)
+			break
+		if best != Vector3.INF:
+			break
+	return best
+
+
+## The monster nearest to the village that has such a spot; returns [enemy, spot].
+func _hunt_target(world: Node, gap: float) -> Array:
+	var list: Array = get_tree().get_nodes_in_group(&"enemies").filter(func(n: Node) -> bool:
+		return n is Enemy and not (n as Enemy).is_dead() and not n.is_in_group(&"bosses"))
+	list.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.length() < b.global_position.length())
+	for e: Enemy in list.slice(0, 40):
+		var spot := _hunt_spot(world, e, gap)
+		if spot != Vector3.INF:
+			return [e, spot]
+	return [null, Vector3.INF]
+
 
 func _auto_hunt_and_loot() -> void:
 	_section("Auto-hunt, per-skill auto toggles, auto-loot")
@@ -228,13 +696,16 @@ func _auto_hunt_and_loot() -> void:
 		var world := await _load_world()
 		var player: Player = world.get("player")
 		var ui: Node = world.get("ui")
-		var e := _nearest_enemy(player)
+		var pick := _hunt_target(world, 24.0 if GameState.class_data().ranged else 17.0)
+		var e: Enemy = pick[0]
 		if e == null:
 			_check(false, "%s: a monster to hunt" % cid)
 			continue
-		var to := e.global_position - player.global_position
+		var at: Vector3 = pick[1]
+		at.y = float(world.call("ground", at.x, at.z)) + 0.2
+		var to := e.global_position - at
 		to.y = 0.0
-		player.place_at(e.global_position - to.normalized() * (22.0 if GameState.class_data().ranged else 13.0), atan2(to.x, to.z))
+		player.place_at(at, atan2(to.x, to.z))
 		await _frames(6)
 		var casts: Array[StringName] = []
 		var on_cast := func(id: StringName, _cd: float) -> void: casts.append(id)
@@ -249,13 +720,30 @@ func _auto_hunt_and_loot() -> void:
 			await get_tree().process_frame
 			player.heal(99999.0, false)
 			moved = maxf(moved, start.distance_to(player.global_position))
-			if GameState.kills >= kills0 + 2 and casts.size() >= 2:
+			var uniq := {}
+			for c in casts:
+				uniq[c] = true
+			if GameState.kills >= kills0 + 2 and uniq.size() >= 3:
 				break
+		if moved <= 3.0:
+			print("       (debug: enemy %s %s at %s, hero start %s now %s, foe %s, move %s, anchor %s)" % [e.data.id if is_instance_valid(e) else "-", Enemy.State.keys()[e.state] if is_instance_valid(e) else "-",
+				e.global_position if is_instance_valid(e) else Vector3.ZERO, start, player.global_position, player.auto_hunt.foe, player.auto_hunt.move_dir, player.auto_hunt.anchor])
 		_check(moved > 3.0, "%s: the hero walks to the monsters by himself (%.1f m)" % [cid, moved])
 		_check(GameState.kills > kills0 or _hp_near(player, 40.0) < hp_e0, "%s: auto-hunt fights (kills +%d)" % [cid, GameState.kills - kills0])
 		var ult := player.combat.skill_slots()[4]
 		_check(casts.size() >= 1, "%s: auto-hunt casts skills (%s)" % [cid, ", ".join(casts.map(func(x: StringName) -> String: return String(x)))])
-		_check(not casts.has(ult.id) or GameState.is_auto_skill(ult), "%s: the ultimate stays manual by default" % cid)
+		var kinds := {}
+		for c in casts:
+			kinds[c] = true
+		# ranged heroes keep their distance, so point-blank novas only fire when a monster closes in
+		var at_range := 0
+		for sk: SkillData in player.combat.skill_slots().slice(0, 4):
+			if sk and AutoHunt.supports(sk, GameState.class_data()) and not (GameState.class_data().ranged and sk.kind == SkillData.Kind.AOE_SELF and not sk.stealth):
+				at_range += 1
+		var want := mini(3, at_range)
+		_check(kinds.size() >= want and GameState.is_auto_skill(ult), "%s: skills and buffs are used in turn (%d different of %d usable, ultimate on by default)" % [cid, kinds.size(), want])
+		if kinds.size() < want:
+			print("       (debug: casts %s, mp %.0f/%.0f, level %d, hero %s, kills +%d)" % [", ".join(casts.map(func(x: StringName) -> String: return String(x))), GameState.mp, GameState.get_stat(Stats.MAX_MP), GameState.level, player.global_position, GameState.kills - kills0])
 		# switch every skill off in the skills window: only basic attacks remain
 		ui.call("open_window", &"skills", null)
 		await _frames(3)
@@ -276,14 +764,20 @@ func _auto_hunt_and_loot() -> void:
 		casts.clear()
 		var hits0 := _hp_near(player, 40.0)
 		var k1 := GameState.kills
-		for i in 360:
+		for i in 900:
 			await get_tree().process_frame
 			player.heal(99999.0, false)
 			player.restore_mana(99999.0)
+			if i > 240 and (GameState.kills > k1 or _hp_near(player, 40.0) < hits0):
+				break
 		_check(casts.is_empty(), "%s: no skills cast when all auto switches are off (%d)" % [cid, casts.size()])
 		var ah_foe := player.auto_hunt.foe
 		_check(GameState.kills > k1 or _hp_near(player, 40.0) < hits0 or ah_foe == null, "%s: basic attacks keep hunting (kills +%d, foe %s at %.1f m)" % [cid, GameState.kills - k1,
 			ah_foe.name if ah_foe else "-", ah_foe.global_position.distance_to(player.global_position) if ah_foe else 0.0])
+		if ah_foe and GameState.kills == k1:
+			print("       (debug: hero %s vel %s state %d, foe %s %s state %s, move %s, anchor %s, ground under foe %.2f)" % [player.global_position, player.velocity, player.state,
+				(ah_foe as Enemy).data.id, ah_foe.global_position, Enemy.State.keys()[(ah_foe as Enemy).state], player.auto_hunt.move_dir, player.auto_hunt.anchor,
+				float(world.call("ground", ah_foe.global_position.x, ah_foe.global_position.z))])
 		# manual control takes over immediately
 		Input.action_press(&"move_forward")
 		await _frames(4)
@@ -301,6 +795,8 @@ func _auto_hunt_and_loot() -> void:
 	var world2 := get_tree().current_scene
 	var p2: Player = world2.get("player")
 	Settings.auto_pickup = true
+	GameState.inventory.items.clear()   # the hunt above may have filled the bag
+	GameState.inventory.changed.emit()
 	var it := LootGenerator.create(&"iron_sword", 3, Rarity.RARE)
 	var far := LootDrop.spawn_item(p2.global_position + Vector3(12, 1, 0), it)
 	var kept := LootGenerator.create(&"iron_sword", 3, Rarity.RARE)
@@ -311,6 +807,8 @@ func _auto_hunt_and_loot() -> void:
 		if GameState.inventory.items.has(it):
 			break
 	_check(GameState.inventory.items.has(it) and (not is_instance_valid(far) or bool(far.get("_picked"))), "auto-loot: the item 12 m away flew into the bag")
+	if not GameState.inventory.items.has(it):
+		print("       (debug: hero %s, drop %s, bag %d/%d)" % [p2.global_position, far.global_position if is_instance_valid(far) else Vector3.ZERO, GameState.inventory.items.size(), GameState.inventory.capacity])
 	await _frames(30)
 	_check(not GameState.inventory.items.has(kept) and is_instance_valid(dropped), "auto-loot ignores items the hero dropped himself")
 	# full bag: the item stays on the ground with a warning
@@ -492,6 +990,7 @@ func _class_combat(cid: StringName) -> void:
 		await _frames(4)
 		var hp1 := _hp_near(player, 10.0)
 		var k1 := GameState.kills
+		var thp1 := target.hp
 		for key: Key in [KEY_J, KEY_J, KEY_J, KEY_K]:
 			var ev := InputEventKey.new()
 			ev.keycode = key
@@ -504,7 +1003,9 @@ func _class_combat(cid: StringName) -> void:
 			Input.parse_input_event(up)
 			await _frames(35)
 		var hp2 := _hp_near(player, 10.0)
-		_check(GameState.kills > k1 or hp2 < hp1, "%s basic/heavy attacks hit (enemy HP nearby %.0f -> %.0f, kills +%d)" % [cid, hp1, hp2, GameState.kills - k1])
+		# respawns can raise the HP total nearby, so the target's own HP counts too
+		var target_hit := not is_instance_valid(target) or target.is_dead() or target.hp < thp1
+		_check(GameState.kills > k1 or hp2 < hp1 or target_hit, "%s basic/heavy attacks hit (enemy HP nearby %.0f -> %.0f, target hit %s, kills +%d)" % [cid, hp1, hp2, target_hit, GameState.kills - k1])
 	_no_errors("%s combat" % cid)
 
 
@@ -515,7 +1016,15 @@ func _quest_chain() -> void:
 	var world := await _load_world()
 	var ui: Node = world.get("ui")
 	var player: Player = world.get("player")
-	var order: Array[StringName] = [&"q01_slimes", &"q02_herbs", &"q03_smith", &"q04_orcs", &"q05_warlord", &"q06_crypt", &"q07_skeletons", &"q08_dragon"]
+	var order: Array[StringName] = [&"q01_slimes", &"q02_herbs", &"q03_smith", &"q04_orcs", &"q09_wolves", &"q10_bandits", &"q11_chief",
+		&"q05_warlord", &"q06_crypt", &"q07_skeletons", &"q08_dragon"]
+	await _do_quests(order, ui, player)
+	_check(Quests.completed.size() == order.size(), "all %d meadow quests completed (%d)" % [order.size(), Quests.completed.size()])
+	_no_errors("quest chain")
+
+
+## Takes, completes and turns in every quest in `order` through the dialogue UI.
+func _do_quests(order: Array[StringName], ui: Node, player: Player) -> void:
 	for qid in order:
 		var q := GameDB.get_quest(qid)
 		while GameState.level < q.min_level:
@@ -586,8 +1095,6 @@ func _quest_chain() -> void:
 		_check(GameState.xp + GameState.level * 1000000 > xp0 and GameState.gold >= gold0 + q.gold_reward, "%s rewards XP + %d gold" % [qid, q.gold_reward])
 		if q.item_rewards.size() > 0 and q.kind != &"collect":
 			_check(GameState.inventory.items.size() + GameState.stash.items.size() > items0, "%s reward items received" % qid)
-	_check(Quests.completed.size() == 8, "all 8 quests completed")
-	_no_errors("quest chain")
 
 
 # ------------------------------------------------------------------ talents
@@ -646,15 +1153,46 @@ func _trade_and_craft() -> void:
 			(s as ItemSlot).slot_pressed.emit(s)
 	await _frames(2)
 	var g0 := GameState.gold
-	_check(_press("Продать за", shop), "sell button")
+	_check(_press("Продать отмеченное: 1", shop), "sell button for one ticked item")
 	await _frames(2)
 	_check(not GameState.inventory.items.has(junk) and GameState.gold > g0, "item sold (+%d gold)" % (GameState.gold - g0))
+	# several at once: tick three, untick one, sell two
+	var multi: Array[ItemInstance] = []
+	for k in 3:
+		var m := LootGenerator.create(&"iron_sword", 2, Rarity.UNCOMMON)
+		GameState.inventory.add(m)
+		multi.append(m)
+	shop.call("refresh")
+	await _frames(2)
+	for s in _slots_with_items(shop):
+		if multi.has((s as ItemSlot).item):
+			(s as ItemSlot).slot_pressed.emit(s)
+	await _frames(2)
+	_check((shop.get("picked") as Array).size() == 3, "three items ticked in the Sell tab")
+	for s in _slots_with_items(shop):
+		if (s as ItemSlot).item == multi[2]:
+			(s as ItemSlot).slot_pressed.emit(s)
+			_check(not (s as ItemSlot).selected, "a second tap unticks the item")
+	await _frames(2)
+	var gm := GameState.gold
+	var expect := multi[0].sell_price() + multi[1].sell_price()
+	_check(_press("Продать отмеченное: 2", shop), "sell-ticked button shows the count")
+	await _frames(2)
+	var inv0 := GameState.inventory.items
+	_check(not inv0.has(multi[0]) and not inv0.has(multi[1]) and inv0.has(multi[2]) and GameState.gold - gm == expect,
+		"two ticked items sold in one go (+%d gold), the unticked one kept" % (GameState.gold - gm))
+	GameState.inventory.remove(multi[2])
 	(shop.get("_tabs") as TabBar).current_tab = 2
 	await _frames(2)
 	var bb := _slots_with_items(shop)
-	_check(bb.size() >= 1, "item listed for buyback")
-	if bb.size() > 0:
-		(bb[0] as ItemSlot).slot_pressed.emit(bb[0])
+	_check(bb.size() >= 3, "sold items listed for buyback (%d)" % bb.size())
+	var junk_slot: ItemSlot = null
+	for sl in bb:
+		if (sl as ItemSlot).item == junk:
+			junk_slot = sl
+	_check(junk_slot != null, "the first sold item is in the buyback list")
+	if junk_slot:
+		junk_slot.slot_pressed.emit(junk_slot)
 		await _frames(2)
 		_press("Выкупить за", shop)
 		await _frames(2)
@@ -713,6 +1251,10 @@ func _trade_and_craft() -> void:
 	# salvage
 	var old := LootGenerator.create(&"iron_sword", 3, 1)
 	GameState.inventory.add(old)
+	var old2 := LootGenerator.create(&"leather_jerkin", 3, 1)
+	GameState.inventory.add(old2)
+	var old3 := LootGenerator.create(&"iron_sword", 3, 1)
+	GameState.inventory.add(old3)
 	var ore0 := GameState.inventory.count(&"iron_ore")
 	ui.call("open_window", &"forge", {"npc": _npc(&"blacksmith"), "station": &"forge"})
 	await _frames(3)
@@ -720,12 +1262,13 @@ func _trade_and_craft() -> void:
 	(forge.get("_tabs") as TabBar).current_tab = 1
 	await _frames(2)
 	for s in _slots_with_items(forge):
-		if (s as ItemSlot).item == old:
+		if [old, old2, old3].has((s as ItemSlot).item):
 			(s as ItemSlot).slot_pressed.emit(s)
 	await _frames(2)
-	_check(_press("Разобрать", forge), "salvage button")
+	_check((forge.get("picked") as Array).size() == 3, "three items ticked for salvage")
+	_check(_press("Разобрать (3 шт.)", forge), "salvage-ticked button")
 	await _frames(2)
-	_check(not GameState.inventory.items.has(old) and GameState.inventory.count(&"iron_ore") + GameState.stash.count(&"iron_ore") > ore0, "salvage gives materials")
+	_check(not GameState.inventory.items.has(old) and not GameState.inventory.items.has(old2) and not GameState.inventory.items.has(old3) and GameState.inventory.count(&"iron_ore") + GameState.stash.count(&"iron_ore") > ore0, "salvage gives materials")
 	# craft every forge recipe
 	for m: StringName in [&"iron_ore", &"orc_tusk", &"slime_gel", &"arcane_essence", &"bone_dust", &"dragon_scale", &"meadow_herb"]:
 		GameState.inventory.add(ItemInstance.make(m, 40))
@@ -784,7 +1327,7 @@ func _chests() -> void:
 	var world := get_tree().current_scene
 	var player: Player = world.get("player")
 	var chests := get_tree().get_nodes_in_group(&"chests")
-	_check(chests.size() == 3, "3 chests")
+	_check(chests.size() == 6, "6 chests in the meadows (%d)" % chests.size())
 	for c in chests:
 		var ch := c as LootChest
 		if GameState.opened_chests.has(ch.chest_id):

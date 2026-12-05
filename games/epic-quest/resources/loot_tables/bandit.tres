@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_i2rel"]
+
+[resource]
+script = ExtResource("1_i2rel")
+id = &"bandit"
+rolls = Vector2i(1, 2)
+entries = Array[Dictionary]([{
+"item": "bandit_badge",
+"max": 2,
+"min": 1,
+"weight": 3.5
+}, {
+"item": "@equipment",
+"weight": 3.6
+}, {
+"item": "iron_ore",
+"max": 2,
+"min": 1,
+"weight": 1.0
+}, {
+"item": "moon_wand",
+"weight": 0.3
+}, {
+"item": "potion_health_small",
+"weight": 1.4
+}, {
+"item": "potion_mana_small",
+"weight": 1.0
+}, {
+"item": "@nothing",
+"weight": 1.6
+}])
+gold_mult = 1.5

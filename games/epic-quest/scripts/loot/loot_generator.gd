@@ -82,11 +82,32 @@ static func _roll_affixes(it: ItemInstance, d: ItemData) -> void:
 		it.affixes.append({"stat": stat, "value": v})
 
 
-static func pick_equipment(level: int, set_id := &"") -> ItemData:
+## Share of random equipment drops picked from what the hero can actually use.
+const SMART_LOOT := 0.55
+
+
+## Can the current hero's class wear this item at all (ignoring level)?
+static func usable_by_hero(d: ItemData) -> bool:
+	var cd := GameState.class_data()
+	if cd == null:
+		return true
+	if d.class_restriction.size() > 0 and not d.class_restriction.has(String(GameState.class_id)):
+		return false
+	if d.slot == &"main_hand":
+		return cd.allowed_weapons.has(String(d.weapon_type))
+	if d.slot == &"off_hand":
+		return cd.allowed_offhands.has(String(d.weapon_type))
+	return true
+
+
+static func pick_equipment(level: int, set_id := &"", smart := -1) -> ItemData:
+	var only_usable := randf() < SMART_LOOT if smart < 0 else smart == 1
 	var candidates: Array[ItemData] = []
 	var weights: Array[float] = []
 	var total := 0.0
 	for d in GameDB.equipment_pool():
+		if only_usable and set_id == &"" and not usable_by_hero(d):
+			continue
 		if set_id != &"" and d.set_id != set_id:
 			continue
 		if set_id == &"" and d.set_id != &"":
@@ -98,7 +119,8 @@ static func pick_equipment(level: int, set_id := &"") -> ItemData:
 		weights.append(w)
 		total += w
 	if candidates.is_empty():
-		return null
+		# nothing usable at this level (e.g. very early): fall back to the full pool
+		return pick_equipment(level, set_id, 0) if only_usable else null
 	var pick := randf() * total
 	for i in candidates.size():
 		pick -= weights[i]

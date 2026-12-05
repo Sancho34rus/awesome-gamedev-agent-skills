@@ -17,16 +17,28 @@ extends Node3D
 @export var unique := false                       ## e.g. named elites: never more than `count`
 @export var boss := false
 @export var bonus_drop: StringName = &""
+## Farm mode (dungeons): monsters come back after `respawn_time` even while the
+## hero is close, appear at one of `gates` (offsets from the spawner) and go
+## straight for the hero, so he can stand in one spot and fight.
+@export var farm := false
+@export var gates: PackedVector3Array = []
+@export var hunt_radius := 40.0
 var condition: Callable
 
 var terrain: TerrainBuilder
 var _alive: Array[Enemy] = []
 var _timers: Array[float] = []
+var spawned := 0   ## total monsters created (tests, dungeon stats)
 
 
 func _ready() -> void:
 	add_to_group(&"spawners")
 	await get_tree().process_frame
+	if farm:
+		# the first wave walks in one by one instead of all at once
+		for i in count:
+			_timers.append(1.2 + i * 0.6)
+		return
 	for i in count:
 		_spawn(i)
 
@@ -36,7 +48,7 @@ func _physics_process(delta: float) -> void:
 		_timers[i] -= delta
 		if _timers[i] <= 0.0:
 			var p := get_tree().get_first_node_in_group(&"player") as Node3D
-			if p and p.global_position.distance_to(global_position) < radius + 14.0:
+			if not farm and p and p.global_position.distance_to(global_position) < radius + 14.0:
 				_timers[i] = 5.0   # don't pop monsters in front of the player
 				continue
 			_timers.remove_at(i)
@@ -60,20 +72,35 @@ func _spawn(i: int) -> void:
 	var e: Enemy = Boss.new() if boss else Enemy.new()
 	var ang := randf() * TAU
 	var off := Vector3(cos(ang), 0, sin(ang)) * (randf_range(0.0, radius) if count > 1 else 0.0)
+	var home := Vector3.INF
+	if farm and gates.size() > 0:
+		# step out of a random gate; home stays at the arena centre so the
+		# leash never pulls them back while the hero is inside
+		var side := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * 1.2
+		off = gates[randi() % gates.size()] + side
+		home = global_position
 	var pos := global_position + off
 	pos.y = (terrain.sample(pos.x, pos.z) if terrain else global_position.y) + 0.3
-	e.setup(md, randi_range(level_min, level_max), tier, pos)
+	if home == Vector3.INF:
+		home = pos
+	e.setup(md, randi_range(level_min, level_max), tier, home)
 	e.spawner = self
 	e.bonus_drop = bonus_drop
 	e.wander_radius = minf(radius, 7.0)
+	if farm:
+		e.hunt_radius = hunt_radius
 	get_parent().add_child(e)
 	e.global_position = pos
 	_alive.append(e)
+	spawned += 1
 
 
 func on_enemy_died(e: Enemy) -> void:
 	_alive.erase(e)
 	if boss:
+		return
+	if farm:
+		_timers.append(respawn_time * (1.6 if e.tier >= 2 else 1.0) * randf_range(0.85, 1.15))
 		return
 	_timers.append(respawn_time * (3.0 if e.tier >= 2 else 1.0))
 

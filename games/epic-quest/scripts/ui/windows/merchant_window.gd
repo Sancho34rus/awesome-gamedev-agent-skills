@@ -17,6 +17,7 @@ var _actions: VBoxContainer
 var _gold: Label
 var _selected: ItemInstance
 var _mode := 0   ## 0 buy, 1 sell, 2 buyback
+var picked: Array[ItemInstance] = []   ## sell tab: every item the player ticked
 
 
 func _init() -> void:
@@ -43,6 +44,7 @@ func _build(ctx: Variant) -> void:
 	_tabs.tab_changed.connect(func(i: int) -> void:
 		_mode = i
 		_selected = null
+		picked.clear()
 		refresh())
 	top.add_child(_tabs)
 	var sp := Control.new()
@@ -158,7 +160,7 @@ func refresh() -> void:
 		var s := ItemSlot.new(80.0)
 		s.slot_pressed.connect(func(sl: ItemSlot) -> void:
 			if sl.item:
-				_selected = sl.item
+				toggle_pick(sl.item)
 				Audio.play(&"click", 0.05, -10.0)
 				refresh())
 		_grid.add_child(s)
@@ -167,20 +169,27 @@ func refresh() -> void:
 		var it: ItemInstance = items[i] if i < items.size() else null
 		_slots[i].visible = i < cells
 		_slots[i].set_item(it, _price(it) if it else -1)
-		_slots[i].selected = it != null and it == _selected
+		_slots[i].selected = it != null and (picked.has(it) if _mode == 1 else it == _selected)
 	_gold.text = "Золото: %d" % GameState.gold
 	if _selected and not items.has(_selected):
 		_selected = null
+	for p in picked.duplicate():
+		if not items.has(p):
+			picked.erase(p)
 	_show_details()
 
 
 func _show_details() -> void:
 	for c in _actions.get_children():
 		c.queue_free()
+	if _mode == 1 and picked.size() > 0:
+		_show_picked()
+		return
 	if _selected == null:
 		var hint: String = ["Выберите товар, чтобы увидеть его свойства и цену.", "Выберите предмет из сумки, чтобы продать его.", "Здесь можно выкупить недавно проданные вещи."][_mode]
 		_details.text = "[color=#b0a890]%s[/color]" % hint
 		if _mode == 1:
+			_details.text = "[color=#b0a890]Нажимайте на предметы в сумке, чтобы отметить сразу несколько, и продайте их одной кнопкой.[/color]"
 			var junk := _junk()
 			var bj := UiTheme.button("Продать хлам: %d шт. (+%d з.)" % [junk.size(), _total(junk)], _sell_junk, Vector2(0, 50), 17)
 			bj.tooltip_text = "Обычное (серое) снаряжение"
@@ -209,6 +218,55 @@ func _show_details() -> void:
 			var bb := UiTheme.button("Выкупить за %d з." % price, _buyback_selected, Vector2(0, 52))
 			bb.disabled = GameState.gold < price
 			_actions.add_child(bb)
+
+
+## Sell tab: a tap ticks / unticks the item; other tabs select one item.
+func toggle_pick(it: ItemInstance) -> void:
+	if _mode != 1:
+		_selected = it
+		return
+	if picked.has(it):
+		picked.erase(it)
+		_selected = picked.back() if picked.size() > 0 else null
+	else:
+		picked.append(it)
+		_selected = it
+
+
+func _show_picked() -> void:
+	var total := _total(picked)
+	if picked.size() == 1:
+		_details.text = ItemTooltip.describe(picked[0], true)
+	else:
+		var names: Array[String] = []
+		for it in picked:
+			names.append("[color=#%s]%s[/color]  [color=#f5cc6a]%d з.[/color]" % [Rarity.color(it.rarity).to_html(false), it.display_name(), it.sell_price()])
+		_details.text = "[b]Отмечено предметов: %d[/b]\n\n%s" % [picked.size(), "\n".join(names)]
+	var b := UiTheme.button("Продать отмеченное: %d шт. (+%d з.)" % [picked.size(), total], sell_picked, Vector2(0, 52), 17)
+	b.name = "SellPicked"
+	_actions.add_child(b)
+	var row := UiTheme.hbox(8)
+	_actions.add_child(row)
+	var ball := UiTheme.button("Отметить всё", func() -> void:
+		for it: ItemInstance in GameState.inventory.items:
+			if not picked.has(it) and not GameState.equipment.values().has(it):
+				picked.append(it)
+		refresh(), Vector2(0, 46), 16)
+	ball.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(ball)
+	var bclr := UiTheme.button("Снять отметки", func() -> void:
+		picked.clear()
+		_selected = null
+		refresh(), Vector2(0, 46), 16)
+	bclr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(bclr)
+
+
+func sell_picked() -> void:
+	var items := picked.duplicate()
+	picked.clear()
+	_selected = null
+	_sell_many(items, "Ничего не отмечено")
 
 
 func _buy(qty: int) -> void:

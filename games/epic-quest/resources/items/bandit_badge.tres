@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_omaue"]
+
+[resource]
+script = ExtResource("1_omaue")
+id = &"bandit_badge"
+display_name = "Знак разбойника"
+description = "Медная бляха лесной шайки. Стража платит за каждую."
+category = 4
+visual_parts = PackedStringArray()
+tint = Color(0.85, 0.3, 0.25, 1)
+icon = &"tusk"
+class_restriction = PackedStringArray()
+stack_max = 99
+source_text = "Разбойники"

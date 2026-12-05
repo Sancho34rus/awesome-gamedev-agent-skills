@@ -114,6 +114,7 @@ func _build() -> void:
 
 func _build_hero_frame() -> void:
 	var frame := _panel()
+	_hero_frame = frame
 	frame.position = Vector2(16, 14)
 	frame.custom_minimum_size = Vector2(430, 0)
 	add_child(frame)
@@ -242,6 +243,7 @@ func _build_top_right() -> void:
 
 func _build_center_top() -> void:
 	var top := UiTheme.vbox(6)
+	_center_top = top
 	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	top.offset_top = 14
 	top.offset_left = -330
@@ -342,6 +344,8 @@ const ACTION_SPOTS := {
 }
 const LOOT_FEED_MAX := 4
 var _actions_anchor: Control
+var _hero_frame: Control
+var _center_top: Control
 var _auto_btn: ActionButton
 var _top_right_col: Control
 
@@ -354,6 +358,11 @@ func _build_actions() -> void:
 	_actions_anchor = anchor
 	var a0 := ATTACK_CENTER
 	_attack_btn = _action(anchor, &"attack", &"sword", 72.0, a0, "ЛКМ")
+	# on phones: tap = auto-battle on/off (all skills and buffs in turn), hold = manual attacks
+	_attack_btn.tap_toggle = true
+	_attack_btn.quick_tapped.connect(func() -> void:
+		if player and is_instance_valid(player):
+			player.auto_hunt.toggle())
 	var cd := GameState.class_data()
 	if cd and cd.basic_attack:
 		_attack_btn.icon_id = cd.basic_attack.icon
@@ -382,10 +391,12 @@ func _build_actions() -> void:
 	_auto_btn.caption = "АВТО"
 	_auto_btn.accent = Color(0.6, 0.9, 0.65)
 	_auto_btn.toggled_on = GameState.auto_hunt
-	EventBus.auto_hunt_changed.connect(func(on: bool) -> void: _auto_btn.toggled_on = on)
+	EventBus.auto_hunt_changed.connect(_on_auto_hunt)
+	_attack_btn.toggled_on = GameState.auto_hunt
 	_interact_btn.visible = false
 	_interact_btn.accent = Color(0.5, 1.0, 0.6)
 	resized.connect(_layout_actions)
+	resized.connect(_place_hero_frame)
 	_layout_actions.call_deferred()
 
 
@@ -534,7 +545,7 @@ func _refresh_buffs() -> void:
 	for i in list.size():
 		var e: Dictionary = list[i]
 		var l2 := _buffs.get_child(i).get_child(0) as Label
-		l2.text = "%s %ds" % [e.get("name", ""), ceili(float(e.get("time", 0.0)))]
+		l2.text = "%s %s" % [e.get("name", ""), Blessings.format_time(float(e.get("time", 0.0)))]
 		l2.add_theme_color_override("font_color", e.get("color", Color.WHITE))
 
 
@@ -742,6 +753,7 @@ func _hide_boss() -> void:
 
 func _apply_settings() -> void:
 	_refresh_key_hints()
+	_place_hero_frame.call_deferred()
 	_fps.visible = Settings.show_fps
 	_update_touch_visibility()
 	_layout_actions.call_deferred()
@@ -750,10 +762,55 @@ func _apply_settings() -> void:
 var _touch_shown := -1
 
 
+## Puts the HP/MP panel where the player wants it (Settings.hud_frame_pos);
+## the buffs, quest tracker and target/boss bars make room around it.
+func _place_hero_frame() -> void:
+	if _hero_frame == null or _top_right_col == null:
+		return
+	var w := maxf(_hero_frame.size.x, _hero_frame.get_combined_minimum_size().x)
+	var h := maxf(_hero_frame.size.y, _hero_frame.get_combined_minimum_size().y)
+	var col_w := _top_right_col.get_combined_minimum_size().x
+	var pos := Vector2(16, 14)
+	match Settings.hud_frame_pos:
+		1:
+			pos = Vector2((size.x - w) * 0.5, 14)
+		2:
+			pos = Vector2(size.x - 16.0 - col_w - 14.0 - w, 14)
+	pos.x = maxf(16.0, pos.x)
+	_hero_frame.position = pos
+	_buffs.position = Vector2(pos.x, pos.y + h + 6.0)
+	var left_free := Settings.hud_frame_pos != 0
+	_quest_box.position = Vector2(18, 14 if left_free else pos.y + h + 50.0)
+	# target / boss bars: centred in the free strip next to the hero panel
+	var lo := 410.0 if left_free else 16.0          # right edge of the quest tracker
+	var hi := size.x - 16.0 - col_w - 14.0           # left edge of the map column
+	if Settings.hud_frame_pos == 2:
+		hi = pos.x - 14.0
+	elif Settings.hud_frame_pos == 0:
+		lo = maxf(lo, pos.x + w + 14.0)
+	if Settings.hud_frame_pos == 1:
+		lo = 410.0
+	var half := clampf((hi - lo) * 0.5, 180.0, 330.0)
+	var cx := clampf(size.x * 0.5, lo + half, maxf(lo + half, hi - half))
+	_center_top.offset_top = 14 if Settings.hud_frame_pos != 1 else pos.y + h + 40.0
+	_center_top.offset_left = cx - size.x * 0.5 - half
+	_center_top.offset_right = cx - size.x * 0.5 + half
+
+
 func _update_touch_visibility() -> void:
 	_touch_shown = 1 if InputState.touch_mode else 0
 	for c in _touch_only:
 		c.visible = InputState.touch_mode
+	if _auto_btn:   # on phones the big attack button toggles auto-battle instead
+		_auto_btn.visible = not InputState.touch_mode
+	if _attack_btn:
+		_attack_btn.caption = "АВТО" if InputState.touch_mode and GameState.auto_hunt else ""
+
+
+func _on_auto_hunt(on: bool) -> void:
+	_auto_btn.toggled_on = on
+	_attack_btn.toggled_on = on
+	_attack_btn.caption = "АВТО" if InputState.touch_mode and on else ""
 
 
 func _unhandled_input(event: InputEvent) -> void:

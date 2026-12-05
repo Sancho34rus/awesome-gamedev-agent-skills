@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_mgunb"]
+
+[resource]
+script = ExtResource("1_mgunb")
+id = &"moon_wand"
+display_name = "Лунный жезл"
+description = "Серебряный жезл, светящийся в темноте."
+slot = &"main_hand"
+weapon_type = &"wand"
+item_level = 5
+base_stats = {
+&"max_mp": Vector2(15, 25),
+&"spell_power": Vector2(17, 22)
+}
+damage_type = &"arcane"
+visual_parts = PackedStringArray("Mage:1H_Wand")
+tint = Color(0.7, 0.8, 1, 1)
+tint_strength = 0.6
+icon = &"wand"
+class_restriction = PackedStringArray()
+base_price = 95
+source_text = "Скелеты, сундуки"

@@ -5,6 +5,9 @@ extends Control
 ## charge count and a disabled state (not enough mana / locked).
 
 signal tapped
+signal quick_tapped       ## tap_toggle buttons: a short tap (no action fired)
+
+const HOLD_TIME := 0.28
 
 var action: StringName = &""
 var icon_id: StringName = &"sword"
@@ -20,6 +23,11 @@ var unaffordable := false
 var accent := UiTheme.GOLD
 var caption := ""          ## small text under the icon (e.g. "АВТО")
 var toggled_on := false    ## toggle buttons glow green while on
+## Touch only: a short tap emits quick_tapped instead of pressing the action;
+## holding longer than HOLD_TIME presses the action until released.
+var tap_toggle := false
+var _held := 0.0
+var _action_down := false
 var _down := false
 var _index := -1
 var _flash := 0.0
@@ -63,8 +71,10 @@ func _press() -> void:
 		return
 	_down = true
 	_flash = 1.0
-	if action != &"":
+	_held = 0.0
+	if action != &"" and not (tap_toggle and InputState.touch_mode):
 		Input.action_press(action)
+		_action_down = true
 	tapped.emit()
 	queue_redraw()
 
@@ -73,8 +83,11 @@ func _release() -> void:
 	if not _down:
 		return
 	_down = false
-	if action != &"":
+	if _action_down:
 		Input.action_release(action)
+	elif tap_toggle and InputState.touch_mode and _held < HOLD_TIME:
+		quick_tapped.emit()
+	_action_down = false
 	queue_redraw()
 
 
@@ -85,6 +98,11 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if _down and tap_toggle and not _action_down:
+		_held += delta
+		if _held >= HOLD_TIME and action != &"":
+			Input.action_press(action)   # held: plain manual attacks
+			_action_down = true
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta * 4.0)
 	queue_redraw()

@@ -16,6 +16,8 @@ const WINDOWS := {
 	&"forge": "res://scripts/ui/windows/forge_window.gd",
 	&"stash": "res://scripts/ui/windows/stash_window.gd",
 	&"victory": "res://scripts/ui/windows/victory_window.gd",
+	&"teleport": "res://scripts/ui/windows/teleport_window.gd",
+	&"dungeons": "res://scripts/ui/windows/dungeon_window.gd",
 }
 const HOTKEYS := {&"menu_inventory": &"inventory", &"menu_skills": &"skills", &"menu_quests": &"quests",
 	&"menu_map": &"map", &"menu_character": &"character"}

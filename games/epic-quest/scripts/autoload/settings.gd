@@ -29,6 +29,7 @@ var ui_scale := 1.0
 ## Multiplies every font size in menus and windows (phones default larger:
 ## the screen is small and held further from the eyes than it seems).
 var text_scale := 1.0
+var hud_frame_pos := 2      ## hero HP/MP panel: 0 top-left, 1 top-centre, 2 top-right (by the map)
 const TEXT_SCALE_MIN := 0.9
 const TEXT_SCALE_MAX := 1.4
 
@@ -93,7 +94,8 @@ func apply() -> void:
 	if vp:
 		vp.scaling_3d_scale = render_scale
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		vp.msaa_3d = Viewport.MSAA_2X if quality >= 2 else Viewport.MSAA_DISABLED
+		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(quality, 0, 3)]
+		vp.use_debanding = quality >= 2
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
 		# switch to simplified LOD meshes earlier on weak devices
 		vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0][clampi(quality, 0, 3)]
@@ -127,23 +129,27 @@ func _set_bus(bus_name: StringName, vol: float) -> void:
 func configure_environment(env: Environment, sun: DirectionalLight3D) -> void:
 	if env:
 		var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
-		env.glow_enabled = post_effects
+		env.glow_enabled = post_effects or quality >= 1
 		env.ssao_enabled = post_effects and forward_plus and quality >= 2
-		env.ssil_enabled = false
+		env.ssil_enabled = post_effects and forward_plus and quality >= 3
+		env.ssr_enabled = post_effects and forward_plus and quality >= 3
 		env.sdfgi_enabled = false
-		env.volumetric_fog_enabled = forward_plus and quality >= 3
+		env.volumetric_fog_enabled = forward_plus and quality >= 2
 		env.fog_enabled = true
 	if sun:
 		sun.shadow_enabled = shadows
 		sun.directional_shadow_max_distance = 45.0 * view_distance
-		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality < 3 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_blend_splits = quality >= 2
+		# a soft penumbra (PCSS) only on the highest preset
+		sun.light_angular_distance = 0.6 if quality >= 3 else 0.0
 
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for key in ["quality", "render_scale", "shadows", "vegetation_density", "particle_density", "view_distance",
 			"post_effects", "fps_limit", "master_volume", "sfx_volume", "music_volume", "camera_sensitivity",
-			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale", "text_scale"]:
+			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale", "text_scale", "hud_frame_pos"]:
 		cfg.set_value("settings", key, get(key))
 	for action: StringName in key_binds:
 		cfg.set_value("keys", String(action), int(key_binds[action]))
@@ -167,6 +173,7 @@ func reset_defaults() -> void:
 	ui_scale = 1.15 if is_mobile() else 1.0
 	text_scale = 1.2 if is_mobile() else 1.0
 	fps_limit = 60
+	hud_frame_pos = 2
 	apply_preset(1 if is_mobile() else 2, false)
 	apply()
 	save_settings()
@@ -187,6 +194,7 @@ func load_settings() -> void:
 			if _default_keys.has(StringName(action)) and k > 0 and not RESERVED_KEYS.has(k as Key):
 				key_binds[StringName(action)] = k
 	text_scale = clampf(text_scale, TEXT_SCALE_MIN, TEXT_SCALE_MAX)
+	hud_frame_pos = clampi(int(hud_frame_pos), 0, 2)
 
 
 # ------------------------------------------------------------------ key bindings

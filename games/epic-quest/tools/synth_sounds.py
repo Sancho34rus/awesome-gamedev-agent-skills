@@ -262,6 +262,14 @@ def music():
     boss = [[("A", 2), ("C", 3), ("E", 3)], [("F", 2), ("A", 2), ("C", 3)], [("G", 2), ("B", 2), ("D", 3)], [("E", 2), ("G#", 2), ("B", 2)]]
     bpat = [[0, 0, 2, 0, 3, 0, 2, 1], [0, 3, 2, 3, 4, 3, 2, 3]]
     music_track("music_boss", 138, boss, bpat, 1, True, True, True, 16)
+    music_forest()
+
+
+def music_forest():
+    # mysterious E dorian for the Enchanted Forest: slow pads, sparse bell-like arpeggios
+    forest = [[("E", 3), ("G", 3), ("B", 3)], [("C#", 3), ("E", 3), ("A", 3)], [("D", 3), ("F#", 3), ("A", 3)], [("B", 2), ("D", 3), ("F#", 3)]]
+    fpat = [[0, None, 2, None, 4, None, 3, None], [None, 1, None, 3, None, 2, None, None], [4, None, 3, None, 2, 1, None, 0], [0, None, None, 2, None, 4, 5, None]]
+    music_track("music_forest", 76, forest, fpat, 1, True, False, False, 16)
 
 
 if __name__ == "__main__":

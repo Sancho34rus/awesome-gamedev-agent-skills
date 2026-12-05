@@ -86,9 +86,30 @@ func _ready() -> void:
 	EventBus.level_up.connect(_on_level_up)
 	SaveManager.position_provider = func() -> Vector3: return global_position
 	_last_safe = global_position
+	apply_blessings(false)
 	if GameState.hp <= 0.0:
 		GameState.hp = GameState.get_stat(Stats.MAX_HP)
 	_emit_resources()
+
+
+## Turns the saved town blessings (GameState.blessings: id -> seconds left)
+## into live buffs. announce=false on load so the screen is not spammed.
+func apply_blessings(announce := true) -> void:
+	for id: StringName in GameState.blessings.keys():
+		var left := float(GameState.blessings[id])
+		if not Blessings.is_blessing(id) or left <= 0.0:
+			GameState.blessings.erase(id)
+			continue
+		add_buff(id, Blessings.stats_for(id), left, Blessings.DEFS[id]["color"], announce)
+
+
+## Grants one blessing for a full hour (refreshes the timer and the bonus).
+func bless(id: StringName) -> void:
+	if not Blessings.is_blessing(id):
+		return
+	GameState.blessings[id] = Blessings.DURATION
+	add_buff(id, Blessings.stats_for(id), Blessings.DURATION, Blessings.DEFS[id]["color"])
+	Vfx.pillar(global_position, Blessings.DEFS[id]["color"], 1.0, 5.0, 0.9)
 
 
 func place_at(pos: Vector3, yaw_deg: float) -> void:
@@ -487,21 +508,24 @@ func respawn(at: Vector3) -> void:
 
 
 # ------------------------------------------------------------------ buffs
-func add_buff(id: StringName, stats: Dictionary, duration: float, color: Color) -> void:
+func add_buff(id: StringName, stats: Dictionary, duration: float, color: Color, announce := true) -> void:
 	if _buffs.has(id):
 		var old: Dictionary = _buffs[id]
 		var old_fx: Node = old.get("fx")
 		if is_instance_valid(old_fx):
 			old_fx.queue_free()
-	var fx := Vfx.emitter(self, color, 14, 0.18, 0.9, Vector3(0, 1.4, 0), Vector3(0.5, 0.9, 0.5))
+	var fx: Node = null if Blessings.is_blessing(id) else Vfx.emitter(self, color, 14, 0.18, 0.9, Vector3(0, 1.4, 0), Vector3(0.5, 0.9, 0.5))
 	if fx:
 		fx.position = Vector3(0, 1.0, 0)
 	_buffs[id] = {"time": duration, "stats": stats, "fx": fx, "color": color}
 	_rebuild_buffs()
-	EventBus.notify.emit(_buff_name(id), color)
+	if announce:
+		EventBus.notify.emit(_buff_name(id), color)
 
 
 func _buff_name(id: StringName) -> String:
+	if Blessings.is_blessing(id):
+		return Blessings.display_name(id)
 	var cd := GameState.class_data()
 	if cd:
 		for s in cd.skills:
@@ -528,8 +552,11 @@ func _tick_buffs(delta: float) -> void:
 	var expired: Array[StringName] = []
 	for id: StringName in _buffs:
 		_buffs[id]["time"] = float(_buffs[id]["time"]) - delta
+		if Blessings.is_blessing(id):
+			GameState.blessings[id] = maxf(0.0, float(_buffs[id]["time"]))
 		if float(_buffs[id]["time"]) <= 0.0:
 			expired.append(id)
+			GameState.blessings.erase(id)
 	for id in expired:
 		var fx: Node = _buffs[id].get("fx")
 		if is_instance_valid(fx):

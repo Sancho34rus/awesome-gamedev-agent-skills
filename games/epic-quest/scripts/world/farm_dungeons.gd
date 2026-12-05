@@ -1,0 +1,88 @@
+class_name FarmDungeons
+extends RefCounted
+## Farming dungeons: closed arenas where monsters of one level band keep
+## coming from four gates towards the hero standing in the middle. They come
+## back a few seconds after each kill, so you can stand still (auto-battle)
+## and level up. Each tier opens at its minimum hero level.
+
+const SCENE := "res://scenes/worlds/farm_dungeon.tscn"
+
+const TIERS: Array[Dictionary] = [
+	{"id": &"d1", "roman": "I", "name": "Затопленные катакомбы", "min_level": 1, "levels": Vector2i(2, 3),
+		"monsters": ["emerald_slime", "berry_slime", "emerald_slime", "spiky_slime"], "count": 7, "respawn": 2.5,
+		"color": Color(0.35, 0.85, 0.55), "desc": "Слизни. Для новичков."},
+	{"id": &"d2", "roman": "II", "name": "Склеп костей", "min_level": 3, "levels": Vector2i(4, 5),
+		"monsters": ["skeleton_minion", "skeleton_warrior", "skeleton_rogue", "skeleton_minion", "skeleton_mage"], "count": 7, "respawn": 2.5,
+		"color": Color(0.7, 0.8, 1.0), "desc": "Нежить и скелеты-маги."},
+	{"id": &"d3", "roman": "III", "name": "Волчьи норы", "min_level": 5, "levels": Vector2i(6, 7),
+		"monsters": ["wolf", "wolf", "wolf", "alpha_wolf"], "count": 8, "respawn": 2.5,
+		"color": Color(0.95, 0.75, 0.4), "desc": "Стаи волков, вожаки отравляют."},
+	{"id": &"d4", "roman": "IV", "name": "Казармы налётчиков", "min_level": 7, "levels": Vector2i(8, 10),
+		"monsters": ["orc_raider", "bandit_rogue", "bandit_brute", "orc_raider"], "count": 8, "respawn": 3.0,
+		"color": Color(1.0, 0.5, 0.35), "desc": "Орки и разбойники."},
+	{"id": &"d5", "roman": "V", "name": "Чертог теней", "min_level": 10, "levels": Vector2i(11, 14),
+		"monsters": ["skeleton_warrior", "skeleton_mage", "bandit_brute", "alpha_wolf", "skeleton_rogue"], "count": 9, "respawn": 3.0,
+		"color": Color(0.75, 0.5, 1.0), "desc": "Смешанные отряды, чаще элита."},
+	{"id": &"d6", "roman": "VI", "name": "Бездна", "min_level": 14, "levels": Vector2i(15, 20),
+		"monsters": ["orc_raider", "skeleton_mage", "alpha_wolf", "bandit_brute", "skeleton_warrior", "spiky_slime"], "count": 10, "respawn": 3.0,
+		"color": Color(1.0, 0.3, 0.45), "desc": "Самые опасные монстры Этерии."},
+]
+
+
+static func get_tier(id: StringName) -> Dictionary:
+	for t: Dictionary in TIERS:
+		if t["id"] == id:
+			return t
+	return {}
+
+
+static func is_open(t: Dictionary) -> bool:
+	return GameState.level >= int(t["min_level"])
+
+
+static func title(t: Dictionary) -> String:
+	return "%s · %s" % [t["roman"], t["name"]]
+
+
+## Enters a dungeon tier. Returns an error text or "" on success.
+static func enter(id: StringName) -> String:
+	var t := get_tier(id)
+	if t.is_empty():
+		return "Подземелье не найдено"
+	if not is_open(t):
+		return "Откроется на %d уровне" % int(t["min_level"])
+	var tree := Engine.get_main_loop() as SceneTree
+	var world := tree.current_scene
+	var in_dungeon: bool = world != null and world.get("is_dungeon") == true
+	var pl := tree.get_first_node_in_group(&"player") as Player
+	if pl and pl.is_in_combat() and not in_dungeon:
+		return Travel.COMBAT_BLOCK
+	if not in_dungeon:
+		GameState.dungeon_return = GameState.current_region
+	GameState.farm_tier = id
+	# the save keeps the spot outside: loading a game never starts in a dungeon
+	SaveManager.save_game()
+	SaveManager.position_provider = Callable()
+	Audio.play(&"blink")
+	(tree.root.get_node(^"/root/SceneRouter")).call("goto", SCENE, "Подземелье: %s…" % t["name"])
+	return ""
+
+
+## Leaves the dungeon to the spot the hero entered from.
+static func leave() -> String:
+	var tree := Engine.get_main_loop() as SceneTree
+	var world := tree.current_scene
+	if world == null or world.get("is_dungeon") != true:
+		return "Вы не в подземелье"
+	var region := GameState.dungeon_return
+	if region == &"" or GameDB.get_region(region) == null:
+		region = GameState.current_region
+	GameState.current_region = region
+	GameState.farm_tier = &""
+	GameState.dungeon_return = &""
+	SaveManager.save_game()
+	SaveManager.position_provider = Callable()
+	Audio.play(&"blink")
+	var rd := GameDB.get_region(region)
+	(tree.root.get_node(^"/root/SceneRouter")).call("goto", Travel.region_scene(region), "Возвращение: %s…" % (rd.display_name if rd else "Этерия"))
+	return ""

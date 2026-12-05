@@ -24,6 +24,14 @@ var _think := 0.0
 var _stuck := 0.0
 var _last_pos := Vector3.ZERO
 var _blacklist: Dictionary = {}  ## enemy instance id -> seconds left
+var _rotation := 0               ## next skill slot to try
+var _detour := Vector3.ZERO      ## sidestep around a fence / house when stuck
+var _detour_t := 0.0
+var _detours := 0
+var _detour_foe := 0
+var hold := false                ## farm dungeons: stand at the spot, monsters come by themselves
+const HOLD_RADIUS := 7.0         ## hold mode: fight what comes this close…
+const HOLD_SHOOTERS := 16.0      ## …or what already attacks from range
 
 
 func _ready() -> void:
@@ -47,9 +55,16 @@ func set_active(on: bool, announce := true) -> void:
 	if on:
 		anchor = player.global_position
 	if announce:
-		EventBus.notify.emit("Автоохота включена" if on else "Автоохота выключена", Color(0.55, 1.0, 0.6) if on else Color(0.85, 0.8, 0.7))
+		EventBus.notify.emit("Автобой включён: навыки и бафы по очереди" if on else "Автобой выключен", Color(0.55, 1.0, 0.6) if on else Color(0.85, 0.8, 0.7))
 		Audio.play(&"click", 0.0, -6.0)
 	EventBus.auto_hunt_changed.emit(on)
+
+
+## Re-centres the hunting spot on the hero (after a teleport).
+func reanchor() -> void:
+	anchor = player.global_position
+	foe = null
+	move_dir = Vector3.ZERO
 
 
 func toggle() -> void:
@@ -69,6 +84,7 @@ static func supports(sk: SkillData, cd: CharacterClassData) -> bool:
 func _process(delta: float) -> void:
 	if not InputState.ui_blocking and InputState.action_pressed(&"auto_hunt"):
 		toggle()
+	_detour_t = maxf(0.0, _detour_t - delta)
 	for k: int in _blacklist.keys():
 		_blacklist[k] = float(_blacklist[k]) - delta
 		if float(_blacklist[k]) <= 0.0:
@@ -96,6 +112,8 @@ func _process(delta: float) -> void:
 
 func _decide() -> void:
 	var combat := player.combat
+	var w := get_tree().current_scene
+	hold = w != null and w.get("is_dungeon") == true
 	_use_potions(combat)
 	if not _valid(foe):
 		foe = _find_foe()
@@ -117,6 +135,8 @@ func _decide() -> void:
 		return
 	if dist > reach:
 		move_dir = to.normalized()
+		if _detour_t > 0.0 and _detour_foe == foe.get_instance_id():
+			move_dir = (move_dir * 0.3 + _detour).normalized()
 		return
 	move_dir = Vector3.ZERO
 	if not combat.is_attacking():
@@ -145,7 +165,22 @@ func _valid(e: Node3D) -> bool:
 	var st: Variant = e.get("state")
 	if st != null and int(st) in [Enemy.State.RETURN, Enemy.State.SPAWN]:
 		return false   # leashing monsters heal up and ignore hits: not worth chasing
+	if hold:
+		return _hold_ok(e, st)
 	return _leashed(e.global_position)
+
+
+## Hold mode: only monsters that reached the spot (or shoot at the hero) count.
+func _hold_ok(e: Node3D, st: Variant) -> bool:
+	var a := anchor if anchor != Vector3.INF else player.global_position
+	var d := Vector2(e.global_position.x - a.x, e.global_position.z - a.z).length()
+	var cd := GameState.class_data()
+	var r := HOLD_RADIUS
+	if cd and cd.ranged:
+		r = maxf(r, attack_range(e) - 1.0)
+	if d <= r:
+		return true
+	return st != null and int(st) == Enemy.State.ATTACK and d <= HOLD_SHOOTERS
 
 
 func _leashed(p: Vector3) -> bool:
@@ -180,7 +215,7 @@ func _go_home() -> void:
 		anchor = player.global_position
 	var to := anchor - player.global_position
 	to.y = 0.0
-	move_dir = to.normalized() if to.length() > HOME_SLACK else Vector3.ZERO
+	move_dir = to.normalized() if to.length() > (1.2 if hold else HOME_SLACK) else Vector3.ZERO
 
 
 func _track_stuck(dt: float) -> void:
@@ -197,7 +232,22 @@ func _track_stuck(dt: float) -> void:
 	if _stuck >= STUCK_TIME:
 		_stuck = 0.0
 		if foe:
-			_blacklist[foe.get_instance_id()] = BLACKLIST_TIME   # can't reach it: hunt something else
+			var fid := foe.get_instance_id()
+			if _detour_foe != fid:
+				_detour_foe = fid
+				_detours = 0
+			if _detours < 2:
+				# walk along the obstacle (left, then right) before giving up
+				var to := foe.global_position - player.global_position
+				to.y = 0.0
+				var side := Vector3(-to.z, 0.0, to.x).normalized()
+				_detour = side if _detours == 0 else -side
+				_detour_t = 1.1 if _detours == 0 else 2.2
+				_detours += 1
+				return
+			_blacklist[fid] = BLACKLIST_TIME   # can't reach it: hunt something else
+			_detours = 0
+			_detour_t = 0.0
 			foe = null
 		elif player.is_on_floor():
 			player.velocity.y = Player.JUMP_VELOCITY   # hop over a small obstacle on the way home
@@ -226,48 +276,44 @@ func _enemies_within(center: Vector3, radius: float) -> int:
 	return n
 
 
-## Casts the first allowed skill whose situation fits. Returns true on a cast.
+## Casts the next allowed skill in the rotation (skills and buffs take turns,
+## so every one of them gets used). Returns true on a cast.
 func _try_skill(combat: PlayerCombat, dist: float) -> bool:
 	var cd := GameState.class_data()
 	var hp_frac := GameState.hp / maxf(1.0, GameState.get_stat(Stats.MAX_HP))
 	var slots := combat.skill_slots()
-	# ultimate first (it is the most valuable when its moment comes)
-	var order: Array[SkillData] = [slots[4], slots[0], slots[1], slots[2], slots[3]]
-	for sk in order:
+	for step in slots.size():
+		var i := (_rotation + step) % slots.size()
+		var sk := slots[i]
 		if sk == null or not GameState.is_auto_skill(sk) or not supports(sk, cd):
 			continue
 		if not GameState.is_skill_unlocked(sk) or combat.cooldowns.has(sk.id) or GameState.mp < sk.cost:
 			continue
-		if _fits(sk, cd, dist, hp_frac):
-			return combat.use_skill(sk)
+		if _fits(sk, cd, dist, hp_frac) and combat.use_skill(sk):
+			_rotation = (i + 1) % slots.size()
+			return true
 	return false
 
 
 func _fits(sk: SkillData, cd: CharacterClassData, dist: float, hp_frac: float) -> bool:
 	var near := _enemies_within(player.global_position, maxf(sk.radius, 3.0))
-	if sk.is_ultimate:
-		var big := foe != null and (foe.is_in_group(&"bosses") or int(foe.get("tier") if foe.get("tier") != null else 0) >= 2)
-		if not big and _enemies_within(player.global_position, 8.0) < 3:
-			return false
 	match sk.kind:
 		SkillData.Kind.HEAL:
-			return hp_frac < 0.6
+			return hp_frac < 0.9 or dist < 12.0
 		SkillData.Kind.BUFF:
-			return dist < 10.0 and not player.has_buff(sk.id)
-		SkillData.Kind.SUMMON:
-			return dist < 14.0
-		SkillData.Kind.TRAP:
-			return dist < 7.0
+			return dist < 12.0 and not player.has_buff(sk.id)
+		SkillData.Kind.SUMMON, SkillData.Kind.TRAP:
+			return dist < 12.0
 		SkillData.Kind.AOE_SELF:
 			if sk.stealth:
-				return hp_frac < 0.5 and near >= 1
-			return dist <= maxf(sk.radius, 2.5) and near >= 1
+				return near >= 1
+			return dist <= maxf(sk.radius, 2.5) + 0.5 and near >= 1
 		SkillData.Kind.DASH, SkillData.Kind.LEAP:
 			if sk.reach < 0.0:
-				return dist < 3.0   # backward roll: get out of melee
-			return dist > 3.5 and dist <= sk.reach + 0.5
+				return dist < 4.0   # backward roll: out of melee
+			return dist <= sk.reach + 0.5
 		SkillData.Kind.MELEE_ARC:
-			return dist <= maxf(sk.reach, 2.2) + 0.4
+			return dist <= maxf(sk.reach, 2.2) + 0.5
 		_:
 			var r := sk.reach if sk.reach > 0.0 else 12.0
 			return dist <= minf(r, 18.0)

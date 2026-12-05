@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_47ofy"]
+
+[resource]
+script = ExtResource("1_47ofy")
+id = &"q09_wolves"
+title = "Волчья напасть"
+description = "В северо-восточной чаще расплодились волки. Они режут скот и нападают на путников."
+objective = "Убить волков"
+target = &"wolf"
+count = 8
+giver = &"captain"
+requires = PackedStringArray("q01_slimes")
+min_level = 2
+xp_reward = 380
+gold_reward = 80
+item_rewards = PackedStringArray("@equipment")
+completion_text = "Ну и шкуры! Пастухи будут тебе благодарны."

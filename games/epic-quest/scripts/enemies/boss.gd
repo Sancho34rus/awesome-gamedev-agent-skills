@@ -201,8 +201,8 @@ func _strike_special(kind: String, mult: float, r: float, rng: float) -> void:
 		"nova":
 			# expanding fire ring: hurts everything inside the radius
 			var c := global_position
-			Vfx.ring(c, Color(1, 0.45, 0.1), r, 0.6)
-			Vfx.burst(c + Vector3.UP, Color(1, 0.5, 0.1), 80, 14.0, 0.5, 0.7, 0.0)
+			Vfx.ring(c, _attack.get("color", Color(1, 0.45, 0.1)), r, 0.6)
+			Vfx.burst(c + Vector3.UP, _attack.get("color", Color(1, 0.5, 0.1)), 80, 14.0, 0.5, 0.7, 0.0)
 			Audio.play_at(&"fire", c)
 			_damage_area(c, r, mult)
 			var pl2 := _player()
@@ -214,7 +214,7 @@ func _drop_meteor(land: Vector3, r: float, mult: float) -> void:
 	if state == State.DEAD:
 		return
 	var start := land + Vector3(-5, 18, -3)
-	var pr := Projectile.spawn(start, (land - start).normalized(), 30.0, null, 0, Color(1, 0.45, 0.1), &"meteor")
+	var pr := Projectile.spawn(start, (land - start).normalized(), 30.0, null, 0, _attack.get("color", Color(1, 0.45, 0.1)), &"meteor")
 	pr.max_distance = start.distance_to(land)
 	var atk := _attack.duplicate()
 	pr.on_impact = func(at: Vector3) -> void:
@@ -242,7 +242,8 @@ func _breath_tick() -> void:
 	var rng := float(_attack.get("range", 12.0))
 	for k in 3:
 		var d := aim.rotated(Vector3.UP, randf_range(-0.25, 0.25))
-		Vfx.burst(mouth + d * randf_range(0.5, rng), Color(1, randf_range(0.35, 0.6), 0.1), 6, 2.5, 0.55, 0.45, 1.5)
+		var bc: Color = _attack.get("color", Color(1, 0.45, 0.1))
+		Vfx.burst(mouth + d * randf_range(0.5, rng), bc.lightened(randf_range(-0.1, 0.15)), 6, 2.5, 0.55, 0.45, 1.5)
 	for t in CombatMath.overlap_arc(get_world_3d(), global_position + Vector3.UP, aim, rng, 40.0, PLAYER_MASK):
 		if t.has_method("take_damage"):
 			var info := _hit_info(float(_attack.get("mult", 0.45)), _attack)
@@ -258,7 +259,8 @@ func _on_died() -> void:
 	if not GameState.defeated_bosses.has(data.id):
 		GameState.defeated_bosses.append(data.id)
 	Audio.play(&"dragon_roar")
-	Audio.play_music(&"music_meadow", 3.0)
+	var w := get_tree().current_scene
+	Audio.play_music(StringName(w.get("music")) if w and w.get("music") != null else &"music_meadow", 3.0)
 	Vfx.pillar(global_position, Color(1, 0.75, 0.3), 3.0, 20.0, 2.0)
 	var rewards: Array = [{"gold": last_gold, "xp": int(data.xp)}]
 	rewards.append_array(last_drops)

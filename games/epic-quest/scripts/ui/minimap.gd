@@ -83,6 +83,14 @@ func _draw() -> void:
 		if not full_map and sp2.distance_to(c) > rad - 8:
 			continue
 		var kind: StringName = poi.get("kind", &"poi")
+		if kind == &"waystone":
+			# diamond: bright when attuned, grey when still unknown
+			var known := Travel.is_known(world.get("region_id"), poi.get("id", &""))
+			var dr := 9.0 if full_map else 6.0
+			var dia := PackedVector2Array([sp2 + Vector2(0, -dr), sp2 + Vector2(dr * 0.7, 0), sp2 + Vector2(0, dr), sp2 + Vector2(-dr * 0.7, 0)])
+			draw_colored_polygon(dia, Color(0.45, 0.8, 1.0) if known else Color(0.5, 0.55, 0.6))
+			draw_polyline(dia + PackedVector2Array([dia[0]]), Color(0, 0, 0, 0.8), 2.0)
+			continue
 		var col := Color(1, 0.85, 0.4)
 		match kind:
 			&"boss":

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_6bugf"]
+
+[resource]
+script = ExtResource("1_6bugf")
+id = &"wolf"
+rolls = Vector2i(0, 2)
+entries = Array[Dictionary]([{
+"item": "wolf_pelt",
+"max": 2,
+"min": 1,
+"weight": 5.0
+}, {
+"item": "@equipment",
+"weight": 2.8
+}, {
+"item": "potion_health_small",
+"weight": 1.0
+}, {
+"item": "thorn_wand",
+"weight": 0.25
+}, {
+"item": "@nothing",
+"weight": 2.5
+}])

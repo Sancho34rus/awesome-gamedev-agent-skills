@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_t0evp"]
+
+[resource]
+script = ExtResource("1_t0evp")
+id = &"wolf_pelt"
+display_name = "Волчья шкура"
+description = "Тёплый густой мех. Охотно берут торговцы и кожевники."
+category = 4
+visual_parts = PackedStringArray()
+tint = Color(0.6, 0.6, 0.62, 1)
+icon = &"tusk"
+class_restriction = PackedStringArray()
+stack_max = 99
+base_price = 7
+source_text = "Волки"

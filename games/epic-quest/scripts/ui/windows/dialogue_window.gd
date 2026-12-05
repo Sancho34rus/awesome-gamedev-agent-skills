@@ -8,7 +8,7 @@ var _options: VBoxContainer
 var _portrait: CharacterPreview
 
 const SERVICE_NAMES := {"shop_potions": "Купить зелья и травы", "shop_gear": "Торговать снаряжением", "forge": "Кузница: улучшение, разбор, ковка",
-	"alchemy": "Алхимия: варить зелья", "stash": "Открыть склад"}
+	"alchemy": "Алхимия: варить зелья", "stash": "Открыть склад", "blessings": "Получить благословения (на 1 час)"}
 
 
 func _init() -> void:
@@ -138,3 +138,46 @@ func _open_service(sid: String) -> void:
 			game_ui.call("replace_window", &"forge", {"npc": npc, "station": &"alchemy"})
 		"stash":
 			game_ui.call("replace_window", &"stash", npc)
+		"blessings":
+			_show_blessings()
+
+
+## The priestess: buy hour-long blessings one by one or all at once.
+func _show_blessings() -> void:
+	_clear()
+	var pl := get_tree().get_first_node_in_group(&"player") as Player
+	var lvl := GameState.level
+	var s := "[i]«Свет храма укрепит тебя в пути. Каждое благословение длится час.»[/i]\n\n"
+	for id: StringName in Blessings.DEFS:
+		var def: Dictionary = Blessings.DEFS[id]
+		var left := float(GameState.blessings.get(id, 0.0))
+		s += "[color=#%s][b]%s[/b][/color] — %s" % [(def["color"] as Color).to_html(false), def["name"], def["desc"]]
+		if left > 0.0:
+			s += "  [color=#6fe86f](ещё %s)[/color]" % Blessings.format_time(left)
+		s += "\n"
+	s += "\n[color=#f5cc6a]Золото: %d[/color]" % GameState.gold
+	_text.text = s
+	var all_price := Blessings.price_all(lvl)
+	_option("✦ Все благословения сразу — %d з. (скидка 20%%)" % all_price, func() -> void:
+		_buy_blessings(Blessings.DEFS.keys(), all_price, pl), UiTheme.GOLD)
+	for id: StringName in Blessings.DEFS:
+		var bid := id
+		var p := Blessings.price(id, lvl)
+		_option("%s — %d з." % [Blessings.display_name(id), p], func() -> void:
+			_buy_blessings([bid], p, pl), Blessings.DEFS[id]["color"])
+	_option("Назад", _show_main, UiTheme.TEXT_DIM)
+
+
+func _buy_blessings(ids: Array, cost: int, pl: Player) -> void:
+	if GameState.gold < cost:
+		notify("Недостаточно золота")
+		return
+	if pl == null:
+		return
+	GameState.add_gold(-cost)
+	for id: StringName in ids:
+		pl.bless(id)
+	Audio.play(&"buff")
+	npc.play_happy()
+	SaveManager.save_game()
+	_show_blessings()

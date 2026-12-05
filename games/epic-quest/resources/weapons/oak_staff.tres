@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_i82gj"]
+
+[resource]
+script = ExtResource("1_i82gj")
+id = &"oak_staff"
+display_name = "Посох древнего дуба"
+description = "Вырезан из ветви дуба, пережившего тысячу зим."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 4
+base_stats = {
+&"hp_regen": Vector2(0.6, 1.2),
+&"spell_power": Vector2(18, 23),
+&"vitality": Vector2(2, 4)
+}
+model_path = "res://assets/models/weapons/Skeleton_Staff.glb"
+grip_rotation = Vector3(0, 180, 0)
+grip_offset = Vector3(0, 0.033, 0)
+visual_parts = PackedStringArray()
+tint = Color(0.55, 0.4, 0.2, 1)
+tint_strength = 0.6
+icon = &"staff"
+class_restriction = PackedStringArray()
+base_price = 85
+source_text = "Орки, сундуки"

@@ -55,6 +55,16 @@ func _build(_ctx: Variant) -> void:
 		_check("Вертикальная синхронизация (VSync)", "vsync")
 	_slider("Масштаб интерфейса", "ui_scale", 0.8, 1.25, 0.05, true, false)
 	_slider("Размер текста в меню", "text_scale", Settings.TEXT_SCALE_MIN, Settings.TEXT_SCALE_MAX, 0.05, true, false, true)
+	var fpos := OptionButton.new()
+	fpos.name = "HudFramePos"
+	fpos.focus_mode = Control.FOCUS_NONE
+	for n: String in ["Слева вверху", "Сверху по центру", "Справа вверху (у карты)"]:
+		fpos.add_item(n)
+	fpos.select(Settings.hud_frame_pos)
+	fpos.item_selected.connect(func(i: int) -> void:
+		Settings.hud_frame_pos = i
+		_save())
+	_row("Здоровье и мана", fpos)
 	var note := UiTheme.label("* применяется при следующей загрузке локации", 15, UiTheme.TEXT_DIM)
 	_rows.add_child(note)
 	_header("Звук")

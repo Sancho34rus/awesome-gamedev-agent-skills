@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_w6w30"]
+
+[resource]
+script = ExtResource("1_w6w30")
+id = &"q13_ruins"
+title = "Мертвецы эльфийских руин"
+description = "В древних руинах эльфов бродит нежить. Кто-то тревожит сон мёртвых."
+objective = "Упокоить нежить руин"
+target = &"skeleton"
+count = 12
+giver = &"ranger"
+requires = PackedStringArray("q12_forest_wolves")
+min_level = 6
+xp_reward = 1200
+gold_reward = 220
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 2
+completion_text = "Нежить отступила… но с болот тянет ядом. Там гнездится Мрачнокрыл."

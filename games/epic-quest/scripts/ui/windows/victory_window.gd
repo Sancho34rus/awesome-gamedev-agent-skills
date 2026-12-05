@@ -27,7 +27,10 @@ func _build(ctx: Variant) -> void:
 	var sub := UiTheme.title("%s повержен!" % (md.display_name if md else "Босс"), 30)
 	sub.add_theme_color_override("font_color", Color(1, 0.6, 0.35))
 	v.add_child(sub)
-	var lore := UiTheme.label("Над Изумрудными лугами снова светит солнце. Жители Дубравы будут слагать о вас песни.", 19, UiTheme.TEXT, &"title")
+	var lore_text := "Над Изумрудными лугами снова светит солнце. Жители Дубравы будут слагать о вас песни. Камень телепортации теперь откроет путь в Зачарованный лес."
+	if _boss_id == &"gloomwing":
+		lore_text = "Яд уходит из Зачарованного леса, светлячки снова кружат над тропами. Ваше имя войдёт в легенды Этерии."
+	var lore := UiTheme.label(lore_text, 19, UiTheme.TEXT, &"title")
 	lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(lore)

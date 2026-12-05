@@ -27,6 +27,9 @@ var _lights_budget := 10
 var map_pois: Array[Dictionary] = []   ## {pos: Vector2, name: String, kind: StringName}
 var _map_tex: ImageTexture
 var _bounds_cache: Dictionary = {}
+var terrain_colors: Dictionary = {}    ## terrain shader colour overrides (grass_a, path_col, …)
+var has_water := false                 ## water plane even without a river (pools, marshes)
+var map_tint := Color.WHITE            ## multiplies the painted map colours
 
 
 func _ready() -> void:
@@ -46,10 +49,12 @@ func _ready() -> void:
 	_lights_budget = [0, 4, 10, 16][clampi(Settings.quality, 0, 3)]
 	_build_environment()
 	_configure_terrain()
+	_tune_environment()
 	terrain.setup()
 	terrain.bake()
 	_build_terrain()
 	_build_layout()
+	_build_waystones()
 	_spawn_player()
 	_build_ui()
 	Settings.changed.connect(_on_settings_changed)
@@ -62,6 +67,11 @@ func _configure_terrain() -> void:
 
 
 func _build_layout() -> void:
+	pass
+
+
+## Regions change fog, sun and sky here (called after _configure_terrain).
+func _tune_environment() -> void:
 	pass
 
 
@@ -107,6 +117,19 @@ func _build_environment() -> void:
 	env.adjustment_contrast = 1.04
 	env.ssao_radius = 1.4
 	env.ssao_intensity = 1.6
+	env.ssao_detail = 0.6
+	env.ssao_horizon = 0.08
+	env.ssil_radius = 4.0
+	env.ssil_intensity = 0.7
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.2
+	env.ssr_fade_out = 2.5
+	for gl in [[0, 0.0], [1, 0.6], [2, 1.0], [4, 0.6]]:
+		env.set_glow_level(int(gl[0]), float(gl[1]))
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 90.0
+	env.volumetric_fog_albedo = Color(0.95, 0.95, 1.0)
 	env.volumetric_fog_density = 0.008
 	we.environment = env
 	add_child(we)
@@ -138,13 +161,16 @@ func _build_terrain() -> void:
 	fn.fractal_octaves = 4
 	nt.noise = fn
 	mat.set_shader_parameter(&"noise_tex", nt)
+	mat.set_shader_parameter(&"water_level", terrain.water_level if (terrain.river.is_valid() or has_water) else -100.0)
+	for k: String in terrain_colors:
+		mat.set_shader_parameter(StringName(k), terrain_colors[k])
 	var root := Node3D.new()
 	root.name = "Terrain"
 	add_child(root)
 	for mi in terrain.build_meshes(mat):
 		root.add_child(mi)
 	add_child(terrain.build_collision())
-	if terrain.river.is_valid():
+	if terrain.river.is_valid() or has_water:
 		var water := MeshInstance3D.new()
 		water.name = "Water"
 		var pm := PlaneMesh.new()
@@ -182,6 +208,7 @@ func map_texture(res := 256) -> ImageTexture:
 			col = col.lerp(Color(0.66, 0.53, 0.36), paint.r)
 			if h < terrain.water_level:
 				col = Color(0.22, 0.45, 0.68).lerp(Color(0.12, 0.28, 0.5), clampf((terrain.water_level - h) / 1.5, 0.0, 1.0))
+			col *= map_tint
 			var shade := clampf(n.dot(light) * 1.25, 0.55, 1.15)
 			col = Color(col.r * shade, col.g * shade, col.b * shade)
 			if maxf(absf(x), absf(z)) > terrain.border_start:
@@ -411,7 +438,11 @@ func _spawn_player() -> void:
 	add_child(player)
 	var pos := spawn_point
 	var saved := GameState.position
-	if saved != Vector3.INF and absf(saved.x) < terrain.size * 0.5 and absf(saved.z) < terrain.size * 0.5:
+	var arrive := _pending_stone_pos()
+	if arrive != Vector3.INF:
+		pos = arrive
+		pos.y = ground(pos.x, pos.z) + 0.2
+	elif saved != Vector3.INF and absf(saved.x) < terrain.size * 0.5 and absf(saved.z) < terrain.size * 0.5:
 		pos = saved
 		pos.y = maxf(saved.y, ground(saved.x, saved.z)) + 0.2
 	else:
@@ -420,6 +451,56 @@ func _spawn_player() -> void:
 	player.place_at(pos, spawn_yaw)
 	SaveManager.position_provider = func() -> Variant: return player.global_position if is_instance_valid(player) else Vector3.INF
 	EventBus.player_died.connect(_on_player_died)
+
+
+# ------------------------------------------------------------------ teleport network
+func _build_waystones() -> void:
+	for st: Dictionary in Travel.stones(region_id):
+		var w := Waystone.new()
+		w.stone_id = st["id"]
+		w.display_name = st["name"]
+		w.region_id = region_id
+		add_child(w)
+		var p: Vector2 = st["pos"]
+		w.global_position = Vector3(p.x, ground(p.x, p.y), p.y)
+		map_pois.append({"pos": p, "name": "", "kind": &"waystone", "id": st["id"]})
+	var hub := Travel.hub_key(region_id)
+	if hub != &"" and not GameState.waystones.has(hub):
+		GameState.waystones.append(hub)
+
+
+## Arrival point next to the waystone chosen in another region (or INF).
+func _pending_stone_pos() -> Vector3:
+	var key := GameState.pending_waystone
+	if key == &"":
+		return Vector3.INF
+	GameState.pending_waystone = &""
+	var parts := String(key).split("/")
+	if parts.size() != 2 or StringName(parts[0]) != region_id:
+		return Vector3.INF
+	var st := Travel.stone(region_id, StringName(parts[1]))
+	if st.is_empty():
+		return Vector3.INF
+	var p := Travel.arrival(st)
+	return Vector3(p.x, 0.0, p.y)
+
+
+## Teleport inside this region (waystone travel): flash out, move, flash in.
+## `spot` is the arrival point next to the stone (Travel.arrival).
+func teleport_player(spot: Vector2) -> void:
+	if player == null:
+		return
+	var from := player.global_position
+	Vfx.pillar(from, Color(0.45, 0.8, 1.0), 1.0, 6.0, 0.7)
+	Audio.play(&"blink")
+	var dest := Vector3(spot.x, 0.0, spot.y)
+	dest.y = ground(dest.x, dest.z) + 0.3
+	player.velocity = Vector3.ZERO
+	player.global_position = dest
+	if player.auto_hunt and player.auto_hunt.has_method("reanchor"):
+		player.auto_hunt.call("reanchor")
+	Vfx.pillar(dest, Color(0.45, 0.8, 1.0), 1.0, 6.0, 0.7)
+	SaveManager.save_game()
 
 
 func _on_player_died() -> void:

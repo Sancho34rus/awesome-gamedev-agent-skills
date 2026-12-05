@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_8ffv7"]
+
+[resource]
+script = ExtResource("1_8ffv7")
+id = &"skeleton_minion"
+display_name = "Костяной прислужник"
+family = &"skeleton"
+model_path = "res://assets/models/characters/Skeleton_Minion.glb"
+model_scale = 0.8
+uses_rig_library = true
+hide_meshes = PackedStringArray()
+weapon_model = "res://assets/models/weapons/Skeleton_Axe.glb"
+anims = {
+&"death": "Death_C_Skeletons",
+&"hit": "Hit_A",
+&"idle": "Idle_Combat",
+&"run": "Running_C",
+&"spawn": "Skeletons_Awaken_Floor",
+&"taunt": "Taunt",
+&"walk": "Walking_D_Skeletons"
+}
+attacks = Array[Dictionary]([{
+"anim": "1H_Melee_Attack_Slice_Diagonal",
+"cooldown": 1.5,
+"kind": "melee",
+"mult": 1.0,
+"name": "Удар топориком",
+"radius": 1.6,
+"range": 2.0,
+"windup": 0.45
+}])
+base_hp = 45.0
+hp_per_level = 14.0
+base_damage = 7.0
+damage_per_level = 2.0
+resistances = {
+&"holy": -0.5,
+&"poison": 0.9
+}
+move_speed = 1.9
+run_speed = 4.6
+collision_radius = 0.45
+collision_height = 1.8
+xp = 16
+gold = Vector2i(1, 5)
+loot_table = &"skeleton"
+hit_sound = &"hit_bone"
+health_bar_height = 2.3

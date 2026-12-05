@@ -4,6 +4,7 @@ extends UiWindow
 
 var station: StringName = &"forge"
 var _tabs: TabBar
+var picked: Array[ItemInstance] = []   ## salvage tab: every ticked item
 var _mode := 0                 ## forge: 0 upgrade, 1 salvage, 2 craft; alchemy: 2 craft
 var _grid: GridContainer
 var _slots: Array[ItemSlot] = []
@@ -41,6 +42,7 @@ func _build(ctx: Variant) -> void:
 	_tabs.tab_changed.connect(func(i: int) -> void:
 		_mode = i if station == &"forge" else 2
 		_selected = null
+		picked.clear()
 		_recipe = {}
 		refresh())
 	top.add_child(_tabs)
@@ -108,7 +110,7 @@ func refresh() -> void:
 			var s := ItemSlot.new(80.0)
 			s.slot_pressed.connect(func(sl: ItemSlot) -> void:
 				if sl.item:
-					_selected = sl.item
+					toggle_pick(sl.item)
 					Audio.play(&"click", 0.05, -10.0)
 					refresh())
 			_grid.add_child(s)
@@ -117,9 +119,12 @@ func refresh() -> void:
 			var it: ItemInstance = items[i] if i < items.size() else null
 			_slots[i].visible = i < cells
 			_slots[i].set_item(it)
-			_slots[i].selected = it != null and it == _selected
+			_slots[i].selected = it != null and (picked.has(it) if _mode == 1 else it == _selected)
 		if _selected and not items.has(_selected):
 			_selected = null
+		for p in picked.duplicate():
+			if not items.has(p):
+				picked.erase(p)
 	_show_details()
 
 
@@ -181,12 +186,47 @@ func _show_details() -> void:
 			b.disabled = not RecipeBook.can_afford(cost["mats"], int(cost["gold"]))
 			_actions.add_child(b)
 		1:
-			if _selected == null:
-				_details.text = "[color=#b0a890]Разберите ненужное снаряжение на материалы для улучшений и ковки. Надетые предметы разобрать нельзя.[/color]"
+			if picked.is_empty():
+				_details.text = "[color=#b0a890]Разберите ненужное снаряжение на материалы для улучшений и ковки. Нажимайте на предметы, чтобы отметить сразу несколько. Надетые предметы разобрать нельзя.[/color]"
+				var bu := UiTheme.button("Отметить ненужное", func() -> void:
+					for it: ItemInstance in GameState.inventory.items:
+						if GameState.is_unneeded(it) and not picked.has(it):
+							picked.append(it)
+					if picked.is_empty():
+						notify("Ненужного снаряжения нет", UiTheme.TEXT_DIM)
+					refresh(), Vector2(0, 48), 17)
+				_actions.add_child(bu)
 				return
-			var res := RecipeBook.salvage_result(_selected)
-			_details.text = ItemTooltip.describe(_selected, false) + "\n\n[b]Вы получите:[/b]\n" + _mats_plain(res)
-			_actions.add_child(UiTheme.button("Разобрать", _salvage, Vector2(0, 54)))
+			var res := {}
+			for it in picked:
+				var r1 := RecipeBook.salvage_result(it)
+				for m: StringName in r1:
+					res[m] = int(res.get(m, 0)) + int(r1[m])
+			if picked.size() == 1:
+				_details.text = ItemTooltip.describe(picked[0], false) + "\n\n[b]Вы получите:[/b]\n" + _mats_plain(res)
+			else:
+				var names: Array[String] = []
+				for it in picked:
+					names.append("[color=#%s]%s[/color]" % [Rarity.color(it.rarity).to_html(false), it.display_name()])
+				_details.text = "[b]Отмечено предметов: %d[/b]\n%s\n\n[b]Вы получите:[/b]\n%s" % [picked.size(), "\n".join(names), _mats_plain(res)]
+			var bs := UiTheme.button("Разобрать (%d шт.)" % picked.size() if picked.size() > 1 else "Разобрать", _salvage, Vector2(0, 54))
+			bs.name = "SalvagePicked"
+			_actions.add_child(bs)
+			var row := UiTheme.hbox(8)
+			_actions.add_child(row)
+			var ball := UiTheme.button("Отметить всё", func() -> void:
+				for it: ItemInstance in GameState.inventory.items:
+					if it.data() and it.data().is_equipment() and not picked.has(it):
+						picked.append(it)
+				refresh(), Vector2(0, 46), 16)
+			ball.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(ball)
+			var bclr := UiTheme.button("Снять отметки", func() -> void:
+				picked.clear()
+				_selected = null
+				refresh(), Vector2(0, 46), 16)
+			bclr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(bclr)
 		2:
 			if _recipe.is_empty():
 				_details.text = "[color=#b0a890]Выберите рецепт слева. Качество созданного снаряжения определяется случайно в пределах указанной редкости.[/color]"
@@ -229,16 +269,41 @@ func _upgrade() -> void:
 	refresh()
 
 
+## Salvage tab: a tap ticks / unticks the item; other tabs select one item.
+func toggle_pick(it: ItemInstance) -> void:
+	if _mode != 1:
+		_selected = it
+		return
+	if picked.has(it):
+		picked.erase(it)
+		_selected = picked.back() if picked.size() > 0 else null
+	else:
+		picked.append(it)
+		_selected = it
+
+
 func _salvage() -> void:
-	var it := _selected
-	var res := RecipeBook.salvage_result(it)
-	GameState.inventory.remove(it)
+	if picked.is_empty() and _selected:
+		picked.append(_selected)
+	var items := picked.duplicate()
+	if items.is_empty():
+		return
+	var res := {}
+	for it: ItemInstance in items:
+		var r1 := RecipeBook.salvage_result(it)
+		GameState.inventory.remove(it)
+		for m: StringName in r1:
+			res[m] = int(res.get(m, 0)) + int(r1[m])
 	for m: StringName in res:
 		var mi := ItemInstance.make(m, int(res[m]))
 		if mi and not GameState.inventory.add(mi):
 			GameState.stash.add(mi)
 	Audio.play(&"chop")
-	notify("Разобрано: %s" % it.display_name(), UiTheme.TEXT)
+	if items.size() == 1:
+		notify("Разобрано: %s" % (items[0] as ItemInstance).display_name(), UiTheme.TEXT)
+	else:
+		notify("Разобрано предметов: %d" % items.size(), UiTheme.TEXT)
+	picked.clear()
 	_selected = null
 	refresh()
 

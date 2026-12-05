@@ -338,7 +338,7 @@ func _druid() -> void:
 		"primary_attribute": &"intellect", "resource_label": "Мана", "ranged": true,
 		"base_stats": {"strength": 6.0, "agility": 7.0, "intellect": 12.0, "vitality": 10.0, "max_hp": 100.0, "max_mp": 105.0, "armor": 8.0, "hp_regen": 2.0, "mp_regen": 1.5},
 		"growth_per_level": {"strength": 0.7, "agility": 0.9, "intellect": 2.2, "vitality": 1.7, "max_hp": 14.0, "max_mp": 8.0, "armor": 1.1},
-		"allowed_weapons": ["staff", "wand"], "allowed_offhands": ["tome"],
+		"allowed_weapons": ["staff", "wand"], "allowed_offhands": ["tome", "shield"],
 		"starting_items": ["root_staff", "wanderer_cape", "mystic_leggings"],
 		"default_outfit": {"chest": ["Mage:Mage_Body"], "gloves": ["Rogue:Rogue_ArmLeft", "Rogue:Rogue_ArmRight"], "legs": ["Rogue:Rogue_LegLeft", "Rogue:Rogue_LegRight"], "tint": Color(0.45, 0.6, 0.32), "tint_strength": 0.55},
 		"branch_names": ["Природа", "Звери", "Исцеление"], "basic_attack": basic, "heavy_attack": heavy, "basic_combo": ["Spellcast_Shoot"]},

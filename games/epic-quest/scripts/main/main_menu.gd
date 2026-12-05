@@ -134,7 +134,8 @@ func _build_ui(has_save: bool) -> void:
 
 func _continue() -> void:
 	if SaveManager.load_game():
-		SceneRouter.goto(WORLD_SCENE, "Изумрудные луга")
+		var rd := GameDB.get_region(GameState.current_region)
+		SceneRouter.goto(Travel.region_scene(GameState.current_region), rd.display_name if rd else "Загрузка…")
 
 
 func _new_game(has_save: bool) -> void:

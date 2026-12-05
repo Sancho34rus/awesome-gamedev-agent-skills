@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_fo80x"]
+
+[resource]
+script = ExtResource("1_fo80x")
+id = &"q11_chief"
+title = "Атаман Чёрный Клык"
+description = "Пока атаман жив, шайка соберётся снова. Найди его в разбойничьем лагере."
+objective = "Победить атамана"
+target = &"bandit_chief"
+giver = &"captain"
+requires = PackedStringArray("q10_bandits")
+min_level = 4
+xp_reward = 600
+gold_reward = 180
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 3
+completion_text = "Чёрный Клык повержен! Вся Дубрава говорит о тебе."

@@ -154,7 +154,31 @@ func _items() -> void:
 		"base_stats": {"spell_power": Vector2(12, 16), "crit_chance": Vector2(0.01, 0.03)}, "visual_parts": ["Mage:1H_Wand"],
 		"tint": Color(1.0, 0.5, 0.2), "tint_strength": 0.4, "icon": &"wand", "base_price": 60, "damage_type": &"fire",
 		"description": "Короткий жезл, на конце которого пляшет огонёк.", "source_text": "Сундуки, торговцы"})
+	_item("weapons", "thorn_wand", "Жезл шипов", W, {"slot": &"main_hand", "weapon_type": &"wand", "item_level": 2,
+		"base_stats": {"spell_power": Vector2(10, 13), "hp_regen": Vector2(0.3, 0.8)}, "visual_parts": ["Mage:1H_Wand"],
+		"tint": Color(0.4, 0.85, 0.35), "tint_strength": 0.55, "icon": &"wand", "base_price": 40, "damage_type": &"nature",
+		"description": "Ветвь терновника, послушная воле друида.", "source_text": "Слизни, торговцы"})
+	_item("weapons", "moon_wand", "Лунный жезл", W, {"slot": &"main_hand", "weapon_type": &"wand", "item_level": 5,
+		"base_stats": {"spell_power": Vector2(17, 22), "max_mp": Vector2(15, 25)}, "visual_parts": ["Mage:1H_Wand"],
+		"tint": Color(0.7, 0.8, 1.0), "tint_strength": 0.6, "icon": &"wand", "base_price": 95, "damage_type": &"arcane",
+		"description": "Серебряный жезл, светящийся в темноте.", "source_text": "Скелеты, сундуки"})
+	_item("weapons", "oak_staff", "Посох древнего дуба", W, {"slot": &"main_hand", "weapon_type": &"staff", "two_handed": true, "item_level": 4,
+		"base_stats": {"spell_power": Vector2(18, 23), "vitality": Vector2(2, 4), "hp_regen": Vector2(0.6, 1.2)}, "model_path": "res://assets/models/weapons/Skeleton_Staff.glb",
+		"tint": Color(0.55, 0.4, 0.2), "tint_strength": 0.6, "icon": &"staff", "base_price": 85,
+		"description": "Вырезан из ветви дуба, пережившего тысячу зим.", "source_text": "Орки, сундуки"}.merged(bone_grip))
+	_item("weapons", "storm_staff", "Посох грозы", W, {"slot": &"main_hand", "weapon_type": &"staff", "two_handed": true, "item_level": 6,
+		"base_stats": {"spell_power": Vector2(24, 30), "crit_chance": Vector2(0.02, 0.04)}, "visual_parts": ["Mage:2H_Staff"],
+		"tint": Color(0.45, 0.85, 1.0), "tint_strength": 0.55, "icon": &"staff", "base_price": 130, "damage_type": &"lightning",
+		"description": "В навершии бьётся пойманная молния.", "source_text": "Редкие монстры"})
 	# ---------------- off-hands
+	_item("weapons", "grove_totem", "Тотем рощи", A, {"slot": &"off_hand", "weapon_type": &"tome", "item_level": 3,
+		"base_stats": {"spell_power": Vector2(6, 9), "hp_regen": Vector2(0.5, 1.0), "max_hp": Vector2(15, 25)}, "visual_parts": ["Mage:Spellbook"],
+		"tint": Color(0.4, 0.8, 0.35), "tint_strength": 0.7, "icon": &"tome", "base_price": 55,
+		"description": "Резной оберег из коры и перьев, шепчущий голосами леса.", "source_text": "Торговцы, монстры"})
+	_item("weapons", "warden_buckler", "Щит стража рощи", A, {"slot": &"off_hand", "weapon_type": &"shield", "item_level": 3,
+		"base_stats": {"armor": Vector2(12, 16), "spell_power": Vector2(3, 6), "max_hp": Vector2(15, 25)}, "visual_parts": ["Knight:Round_Shield"],
+		"tint": Color(0.35, 0.7, 0.3), "tint_strength": 0.6, "icon": &"shield", "base_price": 50,
+		"description": "Лёгкий щит, обвитый живым плющом.", "source_text": "Торговцы, монстры"})
 	_item("weapons", "round_shield", "Круглый щит", A, {"slot": &"off_hand", "weapon_type": &"shield", "item_level": 1,
 		"base_stats": {"armor": Vector2(10, 14), "max_hp": Vector2(10, 20)}, "visual_parts": ["Knight:Round_Shield"], "icon": &"shield", "base_price": 20,
 		"description": "Дубовый щит с железным умбоном.", "source_text": "Стартовое снаряжение рыцаря"})
@@ -265,6 +289,8 @@ func _items() -> void:
 		"model_path": "res://assets/models/dungeon/bottle_B_green.glb", "description": "На 60 секунд увеличивает силу атаки и магии на 20.", "source_text": "Алхимик"})
 	# ---------------- materials
 	_item("items", "slime_gel", "Изумрудная слизь", M, {"stack_max": 99, "icon": &"gel", "base_price": 3, "description": "Липкая и светится в темноте. Нужна алхимикам.", "source_text": "Слизни"})
+	_item("items", "wolf_pelt", "Волчья шкура", M, {"stack_max": 99, "icon": &"tusk", "base_price": 7, "tint": Color(0.6, 0.6, 0.62), "description": "Тёплый густой мех. Охотно берут торговцы и кожевники.", "source_text": "Волки"})
+	_item("items", "bandit_badge", "Знак разбойника", M, {"stack_max": 99, "icon": &"tusk", "base_price": 10, "tint": Color(0.85, 0.3, 0.25), "description": "Медная бляха лесной шайки. Стража платит за каждую.", "source_text": "Разбойники"})
 	_item("items", "orc_tusk", "Клык орка", M, {"stack_max": 99, "icon": &"tusk", "base_price": 6, "description": "Крепче железа. Ценится кузнецами.", "source_text": "Орки"})
 	_item("items", "bone_dust", "Костяная пыль", M, {"stack_max": 99, "icon": &"dust", "base_price": 5, "description": "Остатки древней магии некромантов.", "source_text": "Скелеты"})
 	_item("items", "iron_ore", "Железная руда", M, {"stack_max": 99, "icon": &"ore", "base_price": 4, "description": "Основной материал для улучшения снаряжения.", "source_text": "Разбор предметов, монстры"})
@@ -359,6 +385,88 @@ func _monsters() -> void:
 			{"name": "Теневой снаряд", "anim": "Spellcast_Shoot", "mult": 1.1, "range": 13.0, "radius": 1.2, "windup": 0.55, "cooldown": 2.4, "kind": "projectile", "speed": 14.0, "color": Color(0.6, 0.3, 1.0), "keep_distance": 7.0},
 			{"name": "Костяной круг", "anim": "Spellcast_Summon", "mult": 1.5, "range": 10.0, "radius": 2.8, "windup": 1.2, "cooldown": 8.0, "kind": "aoe_target", "telegraph": true, "status": "slow"},
 		]})
+	# ---- forest & wilds (wolves, bandits, more undead)
+	var wolf_anims := {"idle": "Idle", "walk": "Walking", "run": "Walking", "hit": "", "death": "", "taunt": "Idle", "spawn": "Idle"}
+	_monster("wolf", {"display_name": "Серый волк", "family": &"wolf", "model_path": "res://assets/models/monsters/Wolf.glb", "model_scale": 0.42, "model_rotation_y": -90.0,
+		"anims": wolf_anims, "base_hp": 55.0, "hp_per_level": 17.0, "base_damage": 8.0, "damage_per_level": 2.2, "armor": 4.0, "move_speed": 2.6, "run_speed": 6.2,
+		"aggro_range": 13.0, "collision_radius": 0.55, "collision_height": 1.1, "xp": 20, "gold": Vector2i(1, 4), "loot_table": &"wolf", "hit_sound": &"hit_flesh",
+		"resistances": {"ice": 0.3, "fire": -0.2}, "health_bar_height": 1.6,
+		"attacks": [
+			{"name": "Укус", "anim": "", "mult": 1.0, "range": 1.8, "radius": 1.4, "windup": 0.3, "cooldown": 1.2, "kind": "melee"},
+			{"name": "Прыжок на жертву", "anim": "", "mult": 1.5, "range": 7.0, "radius": 2.0, "windup": 0.55, "cooldown": 6.0, "kind": "leap", "telegraph": true},
+		]})
+	_monster("alpha_wolf", {"display_name": "Вожак стаи", "family": &"wolf", "model_path": "res://assets/models/monsters/Wolf.glb", "model_scale": 0.6, "model_rotation_y": -90.0,
+		"tint": Color(0.25, 0.22, 0.28), "tint_strength": 0.55,
+		"anims": wolf_anims, "base_hp": 150.0, "hp_per_level": 38.0, "base_damage": 12.0, "damage_per_level": 3.0, "armor": 10.0, "move_speed": 2.8, "run_speed": 6.6,
+		"aggro_range": 15.0, "collision_radius": 0.8, "collision_height": 1.5, "xp": 70, "gold": Vector2i(8, 20), "loot_table": &"wolf_alpha", "hit_sound": &"hit_flesh",
+		"resistances": {"ice": 0.4}, "health_bar_height": 2.2,
+		"attacks": [
+			{"name": "Рвущий укус", "anim": "", "mult": 1.2, "range": 2.2, "radius": 1.8, "windup": 0.3, "cooldown": 1.2, "kind": "melee", "status": "slow"},
+			{"name": "Бросок вожака", "anim": "", "mult": 1.9, "range": 9.0, "radius": 2.8, "windup": 0.6, "cooldown": 6.0, "kind": "leap", "telegraph": true, "status": "stun"},
+			{"name": "Вой стаи", "anim": "", "mult": 0.0, "range": 14.0, "radius": 12.0, "windup": 0.8, "cooldown": 16.0, "kind": "buff"},
+		]})
+	var rig_anims := {"idle": "Idle_Combat", "walk": "Walking_A", "run": "Running_A", "hit": "Hit_A", "death": "Death_A", "taunt": "Cheer", "spawn": "Spawn_Ground"}
+	_monster("bandit_rogue", {"display_name": "Лесной разбойник", "family": &"bandit", "model_path": "res://assets/models/characters/Rogue_Hooded.glb", "model_scale": 0.85,
+		"uses_rig_library": true, "hide_meshes": ["1H_Crossbow", "2H_Crossbow", "Throwable"],
+		"anims": rig_anims, "base_hp": 75.0, "hp_per_level": 20.0, "base_damage": 10.0, "damage_per_level": 2.6, "armor": 7.0, "move_speed": 2.0, "run_speed": 5.2,
+		"aggro_range": 13.0, "collision_radius": 0.45, "collision_height": 1.8, "xp": 26, "gold": Vector2i(5, 14), "loot_table": &"bandit", "hit_sound": &"hit_flesh",
+		"health_bar_height": 2.3,
+		"attacks": [
+			{"name": "Удар кинжалами", "anim": "Dualwield_Melee_Attack_Stab", "mult": 1.0, "range": 1.9, "radius": 1.5, "windup": 0.35, "cooldown": 1.3, "kind": "melee"},
+			{"name": "Метательный нож", "anim": "Throw", "mult": 1.0, "range": 12.0, "radius": 1.0, "windup": 0.5, "cooldown": 4.0, "kind": "projectile", "speed": 18.0, "color": Color(0.85, 0.85, 0.9), "status": "poison"},
+			{"name": "Подлый выпад", "anim": "1H_Melee_Attack_Stab", "mult": 1.6, "range": 6.0, "radius": 1.8, "windup": 0.45, "cooldown": 7.0, "kind": "leap"},
+		]})
+	_monster("bandit_brute", {"display_name": "Головорез", "family": &"bandit", "model_path": "res://assets/models/characters/Barbarian.glb", "model_scale": 0.95,
+		"uses_rig_library": true, "hide_meshes": ["1H_Axe_Offhand", "Barbarian_Round_Shield", "2H_Axe", "Mug"],
+		"anims": rig_anims, "base_hp": 120.0, "hp_per_level": 30.0, "base_damage": 13.0, "damage_per_level": 3.0, "armor": 14.0, "move_speed": 1.8, "run_speed": 4.6,
+		"aggro_range": 12.0, "collision_radius": 0.55, "collision_height": 2.0, "xp": 36, "gold": Vector2i(6, 16), "loot_table": &"bandit", "hit_sound": &"hit_flesh",
+		"health_bar_height": 2.6,
+		"attacks": [
+			{"name": "Удар топором", "anim": "1H_Melee_Attack_Chop", "mult": 1.1, "range": 2.2, "radius": 1.8, "windup": 0.45, "cooldown": 1.6, "kind": "melee"},
+			{"name": "Вихрь", "anim": "2H_Melee_Attack_Spin", "mult": 1.6, "range": 3.0, "radius": 3.4, "windup": 0.8, "cooldown": 7.0, "kind": "aoe", "telegraph": true},
+			{"name": "Рёв головореза", "anim": "Cheer", "mult": 0.0, "range": 12.0, "radius": 10.0, "windup": 0.6, "cooldown": 16.0, "kind": "buff"},
+		]})
+	_monster("bandit_chief", {"display_name": "Атаман Чёрный Клык", "family": &"bandit", "model_path": "res://assets/models/characters/Barbarian.glb", "model_scale": 1.15,
+		"uses_rig_library": true, "hide_meshes": ["1H_Axe_Offhand", "1H_Axe", "Mug"], "tint": Color(0.3, 0.25, 0.3), "tint_strength": 0.3,
+		"anims": rig_anims, "base_hp": 260.0, "hp_per_level": 55.0, "base_damage": 16.0, "damage_per_level": 3.4, "armor": 22.0, "move_speed": 2.0, "run_speed": 5.0,
+		"aggro_range": 14.0, "collision_radius": 0.7, "collision_height": 2.4, "xp": 140, "gold": Vector2i(30, 60), "loot_table": &"bandit_chief", "hit_sound": &"hit_flesh",
+		"health_bar_height": 3.0,
+		"attacks": [
+			{"name": "Удар секирой", "anim": "2H_Melee_Attack_Chop", "mult": 1.5, "range": 2.6, "radius": 2.4, "windup": 0.6, "cooldown": 2.2, "kind": "melee", "telegraph": true},
+			{"name": "Вихрь атамана", "anim": "2H_Melee_Attack_Spinning", "mult": 1.8, "range": 3.5, "radius": 4.2, "windup": 0.9, "cooldown": 7.0, "kind": "aoe", "telegraph": true, "status": "poison"},
+			{"name": "Прыжок с секирой", "anim": "1H_Melee_Attack_Jump_Chop", "mult": 2.0, "range": 9.0, "radius": 3.2, "windup": 0.8, "cooldown": 9.0, "kind": "leap", "telegraph": true, "status": "stun"},
+		]})
+	_monster("skeleton_rogue", {"display_name": "Скелет-лазутчик", "family": &"skeleton", "model_path": "res://assets/models/characters/Skeleton_Rogue.glb", "model_scale": 0.85,
+		"uses_rig_library": true, "weapon_model": "res://assets/models/weapons/dagger.glb", "offhand_model": "res://assets/models/weapons/dagger.glb",
+		"anims": skel_anims, "base_hp": 60.0, "hp_per_level": 18.0, "base_damage": 10.0, "damage_per_level": 2.6, "armor": 7.0, "move_speed": 2.2, "run_speed": 5.4,
+		"aggro_range": 12.0, "collision_radius": 0.45, "collision_height": 1.9, "xp": 24, "gold": Vector2i(2, 7), "loot_table": &"skeleton", "hit_sound": &"hit_bone",
+		"resistances": {"poison": 0.9, "holy": -0.5, "fire": -0.2}, "health_bar_height": 2.4,
+		"attacks": [
+			{"name": "Двойной удар", "anim": "Dualwield_Melee_Attack_Slice", "mult": 1.0, "range": 1.9, "radius": 1.5, "windup": 0.35, "cooldown": 1.2, "kind": "melee", "status": "poison"},
+			{"name": "Теневой рывок", "anim": "Dualwield_Melee_Attack_Stab", "mult": 1.5, "range": 7.0, "radius": 1.8, "windup": 0.5, "cooldown": 6.0, "kind": "leap"},
+		]})
+	_monster("skeleton_minion", {"display_name": "Костяной прислужник", "family": &"skeleton", "model_path": "res://assets/models/characters/Skeleton_Minion.glb", "model_scale": 0.8,
+		"uses_rig_library": true, "weapon_model": "res://assets/models/weapons/Skeleton_Axe.glb",
+		"anims": skel_anims, "base_hp": 45.0, "hp_per_level": 14.0, "base_damage": 7.0, "damage_per_level": 2.0, "armor": 5.0, "move_speed": 1.9, "run_speed": 4.6,
+		"aggro_range": 11.0, "collision_radius": 0.45, "collision_height": 1.8, "xp": 16, "gold": Vector2i(1, 5), "loot_table": &"skeleton", "hit_sound": &"hit_bone",
+		"resistances": {"poison": 0.9, "holy": -0.5}, "health_bar_height": 2.3,
+		"attacks": [
+			{"name": "Удар топориком", "anim": "1H_Melee_Attack_Slice_Diagonal", "mult": 1.0, "range": 2.0, "radius": 1.6, "windup": 0.45, "cooldown": 1.5, "kind": "melee"},
+		]})
+	_monster("gloomwing", {"display_name": "Мрачнокрыл", "family": &"dragon", "model_path": "res://assets/models/monsters/Dragon.glb", "model_scale": 1.9,
+		"is_boss": true, "tint": Color(0.35, 0.75, 0.4), "tint_strength": 0.35,
+		"anims": {"idle": "Flying_Idle", "walk": "Flying_Idle", "run": "Fast_Flying", "hit": "HitReact", "death": "Death", "taunt": "Yes", "spawn": "Fast_Flying"},
+		"base_hp": 2600.0, "hp_per_level": 320.0, "base_damage": 20.0, "damage_per_level": 3.6, "armor": 28.0, "move_speed": 2.8, "run_speed": 6.2,
+		"aggro_range": 22.0, "leash_range": 60.0, "collision_radius": 1.6, "collision_height": 3.4, "xp": 1400, "gold": Vector2i(220, 360), "loot_table": &"gloomwing",
+		"damage_type": &"poison", "resistances": {"poison": 0.75, "fire": -0.3}, "hit_sound": &"hit_heavy", "health_bar_height": 6.0,
+		"attacks": [
+			{"name": "Удар головой", "anim": "Headbutt", "mult": 1.3, "range": 4.5, "radius": 3.2, "windup": 0.65, "cooldown": 2.4, "kind": "melee", "phase": 1},
+			{"name": "Удар когтями", "anim": "Punch", "mult": 1.1, "range": 4.0, "radius": 3.5, "windup": 0.5, "cooldown": 2.0, "kind": "melee", "phase": 1},
+			{"name": "Ядовитое дыхание", "anim": "Headbutt", "mult": 0.45, "range": 12.0, "radius": 1.4, "windup": 1.0, "cooldown": 7.0, "kind": "breath", "status": "poison", "phase": 1, "count": 9, "color": Color(0.45, 1.0, 0.3)},
+			{"name": "Ядовитый дождь", "anim": "Yes", "mult": 1.4, "range": 18.0, "radius": 3.0, "windup": 1.4, "cooldown": 9.0, "kind": "meteor", "status": "poison", "phase": 2, "count": 6, "telegraph": true, "color": Color(0.45, 1.0, 0.3)},
+			{"name": "Призыв волков", "anim": "No", "mult": 0.0, "range": 25.0, "radius": 0.0, "windup": 1.0, "cooldown": 22.0, "kind": "summon", "summon": "wolf", "count": 3, "phase": 2},
+			{"name": "Кольцо гнили", "anim": "Fast_Flying", "mult": 2.0, "range": 8.0, "radius": 8.0, "windup": 1.8, "cooldown": 12.0, "kind": "nova", "status": "poison", "phase": 3, "telegraph": true, "color": Color(0.45, 1.0, 0.3)},
+		]})
 	_monster("dragon_lord", {"display_name": "Дракон-Властелин", "family": &"dragon", "model_path": "res://assets/models/monsters/Dragon_Evolved.glb", "model_scale": 1.6,
 		"is_boss": true, "anims": {"idle": "Flying_Idle", "walk": "Flying_Idle", "run": "Fast_Flying", "hit": "HitReact", "death": "Death", "taunt": "Yes", "spawn": "Fast_Flying"},
 		"base_hp": 2400.0, "hp_per_level": 300.0, "base_damage": 18.0, "damage_per_level": 3.5, "armor": 25.0, "move_speed": 2.8, "run_speed": 6.0,
@@ -408,6 +516,22 @@ func _loot_tables() -> void:
 	_table("skeleton", Vector2i(1, 2), [
 		{"item": "bone_dust", "weight": 4.0, "min": 1, "max": 2}, {"item": "@equipment", "weight": 3.2}, {"item": "@set:bone_lord", "weight": 0.5},
 		{"item": "grimoire", "weight": 0.4}, {"item": "sage_ring", "weight": 0.4}, {"item": "heavy_crossbow", "weight": 0.4}, {"item": "potion_mana_small", "weight": 1.0}, {"item": "@nothing", "weight": 2.0}])
+	_table("wolf", Vector2i(0, 2), [
+		{"item": "wolf_pelt", "weight": 5.0, "min": 1, "max": 2}, {"item": "@equipment", "weight": 2.8}, {"item": "potion_health_small", "weight": 1.0},
+		{"item": "thorn_wand", "weight": 0.25}, {"item": "@nothing", "weight": 2.5}])
+	_table("wolf_alpha", Vector2i(2, 3), [
+		{"item": "wolf_pelt", "weight": 3.0, "min": 2, "max": 4}, {"item": "@equipment", "weight": 4.0}, {"item": "grove_totem", "weight": 0.8},
+		{"item": "oak_staff", "weight": 0.6}, {"item": "warden_buckler", "weight": 0.6}], [{"item": "@equipment"}], {"rarity_bonus": 0.6, "gold_mult": 2.0, "min_rarity": 1})
+	_table("bandit", Vector2i(1, 2), [
+		{"item": "bandit_badge", "weight": 3.5, "min": 1, "max": 2}, {"item": "@equipment", "weight": 3.6}, {"item": "iron_ore", "weight": 1.0, "min": 1, "max": 2},
+		{"item": "moon_wand", "weight": 0.3}, {"item": "potion_health_small", "weight": 1.4}, {"item": "potion_mana_small", "weight": 1.0}, {"item": "@nothing", "weight": 1.6}], [], {"gold_mult": 1.5})
+	_table("bandit_chief", Vector2i(3, 4), [
+		{"item": "bandit_badge", "weight": 2.0, "min": 3, "max": 5}, {"item": "@equipment", "weight": 4.0}, {"item": "storm_staff", "weight": 0.8},
+		{"item": "@set:meadow_warden", "weight": 1.0}, {"item": "elixir_power", "weight": 0.8}], [{"item": "@equipment"}], {"rarity_bonus": 0.9, "gold_mult": 3.0, "min_rarity": 1})
+	_table("gloomwing", Vector2i(3, 4), [
+		{"item": "@equipment", "weight": 4.0}, {"item": "@set:dragonslayer", "weight": 2.0}, {"item": "dragon_scale", "weight": 2.0, "min": 1, "max": 3},
+		{"item": "storm_staff", "weight": 1.0}, {"item": "elixir_power", "weight": 1.0}], [
+		{"item": "@equipment"}, {"item": "@equipment"}, {"item": "dragon_scale", "min": 2, "max": 4}], {"rarity_bonus": 2.2, "gold_mult": 5.0, "min_rarity": 2})
 	_table("chest_common", Vector2i(2, 3), [
 		{"item": "@equipment", "weight": 4.0}, {"item": "potion_health_small", "weight": 2.0, "min": 1, "max": 2}, {"item": "iron_ore", "weight": 2.0, "min": 1, "max": 3},
 		{"item": "meadow_amulet", "weight": 0.6}, {"item": "ember_wand", "weight": 0.4}, {"item": "sylvan_bow", "weight": 0.3}], [], {"rarity_bonus": 0.3, "gold_mult": 2.5})
@@ -465,14 +589,40 @@ func _quests() -> void:
 		"description": "Дракон-Властелин пробудился на древней арене к югу. Его пламя угрожает всей Этерии. Только ты можешь его остановить.",
 		"objective": "Победить Дракона-Властелина", "xp_reward": 1500, "gold_reward": 500, "item_rewards": ["@equipment"], "reward_rarity": 3,
 		"completion_text": "Легенды будут слагать о тебе, герой! Путь в Зачарованный лес теперь открыт."})
+	# ---- meadow side quests for the new wilds
+	_quest("q09_wolves", {"title": "Волчья напасть", "kind": &"kill", "target": &"wolf", "count": 8, "giver": &"captain", "min_level": 2, "requires": ["q01_slimes"],
+		"description": "В северо-восточной чаще расплодились волки. Они режут скот и нападают на путников.",
+		"objective": "Убить волков", "xp_reward": 380, "gold_reward": 80, "item_rewards": ["@equipment"], "reward_rarity": 1,
+		"completion_text": "Ну и шкуры! Пастухи будут тебе благодарны."})
+	_quest("q10_bandits", {"title": "Разбойники на тракте", "kind": &"kill", "target": &"bandit", "count": 8, "giver": &"captain", "min_level": 3, "requires": ["q04_orcs"],
+		"description": "За рекой на юго-востоке обосновалась шайка Чёрного Клыка. Караваны боятся выходить из Дубравы.",
+		"objective": "Разогнать разбойников", "xp_reward": 520, "gold_reward": 120, "item_rewards": ["@equipment"], "reward_rarity": 2,
+		"completion_text": "Тракт снова свободен! Держи награду от торговой гильдии."})
+	_quest("q11_chief", {"title": "Атаман Чёрный Клык", "kind": &"kill", "target": &"bandit_chief", "count": 1, "giver": &"captain", "min_level": 4, "requires": ["q10_bandits"],
+		"description": "Пока атаман жив, шайка соберётся снова. Найди его в разбойничьем лагере.",
+		"objective": "Победить атамана", "xp_reward": 600, "gold_reward": 180, "item_rewards": ["@equipment"], "reward_rarity": 3,
+		"completion_text": "Чёрный Клык повержен! Вся Дубрава говорит о тебе."})
+	# ---- Зачарованный лес
+	_quest("q12_forest_wolves", {"title": "Стая Сумрачной чащи", "kind": &"kill", "target": &"wolf", "count": 12, "giver": &"ranger", "min_level": 5,
+		"description": "Лесничая Велена просит проредить волчьи стаи у лагеря — звери совсем осмелели.",
+		"objective": "Убить волков в лесу", "xp_reward": 900, "gold_reward": 160, "item_rewards": ["@equipment"], "reward_rarity": 2,
+		"completion_text": "Теперь можно спокойно ходить за водой. Спасибо, странник."})
+	_quest("q13_ruins", {"title": "Мертвецы эльфийских руин", "kind": &"kill", "target": &"skeleton", "count": 12, "giver": &"ranger", "min_level": 6, "requires": ["q12_forest_wolves"],
+		"description": "В древних руинах эльфов бродит нежить. Кто-то тревожит сон мёртвых.",
+		"objective": "Упокоить нежить руин", "xp_reward": 1200, "gold_reward": 220, "item_rewards": ["@equipment"], "reward_rarity": 2,
+		"completion_text": "Нежить отступила… но с болот тянет ядом. Там гнездится Мрачнокрыл."})
+	_quest("q14_gloomwing", {"title": "Мрачнокрыл", "kind": &"boss", "target": &"gloomwing", "count": 1, "giver": &"ranger", "min_level": 8, "requires": ["q13_ruins"],
+		"description": "Ядовитый дракон Мрачнокрыл отравляет лес из своего логова на болотах. Останови его.",
+		"objective": "Победить Мрачнокрыла", "xp_reward": 2500, "gold_reward": 700, "item_rewards": ["@equipment"], "reward_rarity": 3,
+		"completion_text": "Лес вздохнул свободно. Ты — настоящая легенда Этерии!"})
 
 
 # =================================================================== regions
 func _regions() -> void:
 	var data := [
-		["emerald_meadows", "Изумрудные луга", 1, 10, Color(0.45, 0.85, 0.35), "Дракон-Властелин", "res://scenes/worlds/emerald_meadows.tscn", "Холмистые луга, ветряные мельницы и деревня Дубрава."],
-		["enchanted_forest", "Зачарованный лес", 10, 20, Color(0.3, 0.6, 0.85), "Древний Энт", "", "Светящиеся грибы и древние руины эльфов."],
-		["desert_sun", "Пустыня забытого солнца", 20, 30, Color(0.95, 0.75, 0.35), "Песчаный Колосс", "", "Барханы, пирамиды и гробницы фараонов."],
+		["emerald_meadows", "Изумрудные луга", 1, 6, Color(0.45, 0.85, 0.35), "Дракон-Властелин", "res://scenes/worlds/emerald_meadows.tscn", "Холмистые луга, ветряные мельницы и деревня Дубрава."],
+		["enchanted_forest", "Зачарованный лес", 5, 12, Color(0.3, 0.6, 0.85), "Мрачнокрыл", "res://scenes/worlds/enchanted_forest.tscn", "Светящиеся грибы и древние руины эльфов."],
+		["desert_sun", "Пустыня забытого солнца", 12, 30, Color(0.95, 0.75, 0.35), "Песчаный Колосс", "", "Барханы, пирамиды и гробницы фараонов."],
 		["ice_mountains", "Ледяные горы", 30, 40, Color(0.6, 0.85, 1.0), "Ледяной Великан", "", "Заснеженные пики и ледяные пещеры."],
 		["burning_hell", "Пылающий ад", 40, 50, Color(1.0, 0.35, 0.15), "Владыка Пепла", "", "Реки лавы и демонические крепости."],
 		["sky_kingdom", "Небесное королевство", 50, 60, Color(0.95, 0.9, 0.55), "Падший бог Этерии", "", "Парящие острова над облаками."],

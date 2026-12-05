@@ -8,11 +8,16 @@ var _regions: VBoxContainer
 
 func _init() -> void:
 	super._init()
-	window_title = "Карта: Изумрудные луга"
+	window_title = "Карта"
 	panel_size = Vector2(1440, 840)
 
 
 func _build(_ctx: Variant) -> void:
+	var rd := GameDB.get_region(GameState.current_region)
+	title_label.text = "Карта: " + (rd.display_name if rd else "Этерия")
+	var w: Node = game_ui.get("world")
+	if w and w.get("map_title") != null:
+		title_label.text = "Карта: " + str(w.get("map_title"))
 	var h := UiTheme.hbox(14)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(h)
@@ -38,7 +43,7 @@ func _build(_ctx: Variant) -> void:
 	side_sc.add_child(side)
 	side.add_child(UiTheme.label("Легенда", 22, UiTheme.GOLD, &"title"))
 	var legend := UiTheme.rich()
-	legend.text = "[color=#fff2c0]▲[/color] Вы   [color=#ff4030]●[/color] Враги   [color=#ff8c1a]●[/color] Элита\n[color=#4ce666]●[/color] Жители ([color=#ffd633]![/color] задание, [color=#80e6ff]?[/color] сдать)\n[color=#ffbf33]■[/color] Сундуки   [color=#b399ff]●[/color] Подземелье   [color=#ff4d33]●[/color] Босс"
+	legend.text = "[color=#fff2c0]▲[/color] Вы   [color=#ff4030]●[/color] Враги   [color=#ff8c1a]●[/color] Элита\n[color=#4ce666]●[/color] Жители ([color=#ffd633]![/color] задание, [color=#80e6ff]?[/color] сдать)\n[color=#ffbf33]■[/color] Сундуки   [color=#b399ff]●[/color] Подземелье   [color=#ff4d33]●[/color] Босс   [color=#73ccff]◆[/color] Телепорт"
 	side.add_child(legend)
 	side.add_child(UiTheme.hsep())
 	side.add_child(UiTheme.label("Этерия", 24, UiTheme.GOLD, &"title"))
@@ -56,6 +61,14 @@ func _build(_ctx: Variant) -> void:
 			("Босс: " + r.boss_name) if r.boss_name != "" else ""]
 		p.add_child(l)
 		_regions.add_child(p)
+	var tp := UiTheme.button("Телепортация…", func() -> void:
+		var pl := game_ui.get("world").get("player") as Player if game_ui.get("world") else null
+		if pl and pl.is_in_combat():
+			notify(Travel.COMBAT_BLOCK)
+			return
+		game_ui.call("replace_window", &"teleport", null), Vector2(0, 52), 19)
+	tp.name = "TeleportButton"
+	side_outer.add_child(tp)
 	var zoom_row := UiTheme.hbox(8)
 	side_outer.add_child(zoom_row)
 	zoom_row.add_child(UiTheme.button("−", func() -> void: _map.zoom = clampf(_map.zoom - 0.25, 1.0, 3.0), Vector2(60, 46)))

@@ -151,7 +151,7 @@ growth_per_level = {
 &"vitality": 1.7
 }
 allowed_weapons = PackedStringArray("staff", "wand")
-allowed_offhands = PackedStringArray("tome")
+allowed_offhands = PackedStringArray("tome", "shield")
 starting_items = PackedStringArray("root_staff", "wanderer_cape", "mystic_leggings")
 default_outfit = {
 "chest": ["Mage:Mage_Body"],

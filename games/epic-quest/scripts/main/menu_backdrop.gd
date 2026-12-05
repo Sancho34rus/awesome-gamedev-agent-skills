@@ -70,6 +70,7 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://assets/shaders/terrain.gdshader")
 	mat.set_shader_parameter(&"noise_tex", nt)
+	mat.set_shader_parameter(&"water_level", -100.0)
 	for mi in terrain.build_meshes(mat):
 		add_child(mi)
 	# scenery

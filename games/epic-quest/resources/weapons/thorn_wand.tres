@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_3vof2"]
+
+[resource]
+script = ExtResource("1_3vof2")
+id = &"thorn_wand"
+display_name = "Жезл шипов"
+description = "Ветвь терновника, послушная воле друида."
+slot = &"main_hand"
+weapon_type = &"wand"
+item_level = 2
+base_stats = {
+&"hp_regen": Vector2(0.3, 0.8),
+&"spell_power": Vector2(10, 13)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:1H_Wand")
+tint = Color(0.4, 0.85, 0.35, 1)
+tint_strength = 0.55
+icon = &"wand"
+class_restriction = PackedStringArray()
+base_price = 40
+source_text = "Слизни, торговцы"

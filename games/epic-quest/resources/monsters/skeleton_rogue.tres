@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_nrqc0"]
+
+[resource]
+script = ExtResource("1_nrqc0")
+id = &"skeleton_rogue"
+display_name = "Скелет-лазутчик"
+family = &"skeleton"
+model_path = "res://assets/models/characters/Skeleton_Rogue.glb"
+model_scale = 0.85
+uses_rig_library = true
+hide_meshes = PackedStringArray()
+weapon_model = "res://assets/models/weapons/dagger.glb"
+offhand_model = "res://assets/models/weapons/dagger.glb"
+anims = {
+&"death": "Death_C_Skeletons",
+&"hit": "Hit_A",
+&"idle": "Idle_Combat",
+&"run": "Running_C",
+&"spawn": "Skeletons_Awaken_Floor",
+&"taunt": "Taunt",
+&"walk": "Walking_D_Skeletons"
+}
+attacks = Array[Dictionary]([{
+"anim": "Dualwield_Melee_Attack_Slice",
+"cooldown": 1.2,
+"kind": "melee",
+"mult": 1.0,
+"name": "Двойной удар",
+"radius": 1.5,
+"range": 1.9,
+"status": "poison",
+"windup": 0.35
+}, {
+"anim": "Dualwield_Melee_Attack_Stab",
+"cooldown": 6.0,
+"kind": "leap",
+"mult": 1.5,
+"name": "Теневой рывок",
+"radius": 1.8,
+"range": 7.0,
+"windup": 0.5
+}])
+base_damage = 10.0
+damage_per_level = 2.6
+armor = 7.0
+resistances = {
+&"fire": -0.2,
+&"holy": -0.5,
+&"poison": 0.9
+}
+move_speed = 2.2
+run_speed = 5.4
+aggro_range = 12.0
+collision_radius = 0.45
+collision_height = 1.9
+xp = 24
+gold = Vector2i(2, 7)
+loot_table = &"skeleton"
+hit_sound = &"hit_bone"
+health_bar_height = 2.4

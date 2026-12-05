@@ -32,6 +32,11 @@ var kills := 0
 var auto_skills: Dictionary = {}      ## skill id -> bool (auto-hunt may cast it); missing = default
 var auto_hunt := false                ## runtime only: the hero fights on his own
 var buffs: Dictionary = {}            ## runtime only: stat -> value (from skills)
+var blessings: Dictionary = {}        ## town blessing id -> seconds left (saved)
+var waystones: Array[StringName] = [] ## attuned teleport stones "region/stone" (saved)
+var pending_waystone: StringName = &"" ## runtime: arrive at this stone after a region change
+var farm_tier: StringName = &""        ## runtime: farm dungeon tier being entered / played
+var dungeon_return: StringName = &""   ## runtime: region to go back to from a farm dungeon
 
 var _stats_cache: Dictionary = {}
 var _dirty := true
@@ -40,6 +45,7 @@ var _dirty := true
 func _ready() -> void:
 	stash.capacity = 80
 	inventory.changed.connect(func() -> void: EventBus.inventory_changed.emit())
+	EventBus.boss_defeated.connect(func(_id: StringName, _r: Array) -> void: refresh_region_unlocks(true))
 	reset_new_game()
 
 
@@ -85,7 +91,13 @@ func reset_new_game() -> void:
 	play_time = 0.0
 	kills = 0
 	buffs.clear()
+	blessings.clear()
+	waystones.clear()
+	pending_waystone = &""
+	farm_tier = &""
+	dungeon_return = &""
 	mark_dirty()
+	EventBus.gold_changed.emit(gold)
 
 
 func create_character(p_name: String, p_class: StringName, p_appearance: Dictionary) -> void:
@@ -216,18 +228,36 @@ func _check_new_skills() -> void:
 	for sk in cd.skills:
 		if sk.unlock_level == level:
 			EventBus.notify.emit("Новая способность: %s" % sk.display_name, Color(1, 0.85, 0.3))
+	refresh_region_unlocks(true)
+
+
+## A region opens at its minimum level, or once the previous region's boss
+## falls (only regions that exist in this version).
+func refresh_region_unlocks(announce := false) -> void:
+	var prev_boss_down := true
 	for r: RegionData in GameDB.regions_sorted():
-		if r.min_level == level and not unlocked_regions.has(r.id):
+		var playable := r.scene_path != ""
+		var open := level >= r.min_level or prev_boss_down
+		if playable and open and not unlocked_regions.has(r.id):
 			unlocked_regions.append(r.id)
-			EventBus.notify.emit("Открыт регион: %s" % r.display_name, Color(0.5, 0.9, 1.0))
+			if announce:
+				EventBus.notify.emit("Открыт регион: %s — используйте камень телепортации" % r.display_name, Color(0.5, 0.9, 1.0))
+		prev_boss_down = _region_boss_defeated(r)
 
 
-## Whether auto-hunt may cast this skill. By default every regular skill is
-## on and the ultimate is off (players usually save it for bosses).
+func _region_boss_defeated(r: RegionData) -> bool:
+	for m: MonsterData in GameDB.monsters.values():
+		if m.is_boss and m.display_name == r.boss_name:
+			return defeated_bosses.has(m.id)
+	return false
+
+
+## Whether auto-battle may cast this skill (every skill, the ultimate too, is
+## on by default; the skills window has a switch per skill).
 func is_auto_skill(sk: SkillData) -> bool:
 	if sk == null:
 		return false
-	return bool(auto_skills.get(sk.id, not sk.is_ultimate))
+	return bool(auto_skills.get(sk.id, true))
 
 
 func set_auto_skill(sk: SkillData, on: bool) -> void:
@@ -424,7 +454,17 @@ func to_dict() -> Dictionary:
 		"pos": [position.x, position.y, position.z] if position != Vector3.INF else [],
 		"hp": hp, "mp": mp, "play_time": play_time, "kills": kills,
 		"auto_skills": _sn_dict_to_str(auto_skills),
+		"blessings": _blessings_out(),
+		"waystones": _sn_arr(waystones),
 	}
+
+
+func _blessings_out() -> Dictionary:
+	var out := {}
+	for id: StringName in blessings:
+		if float(blessings[id]) > 1.0:
+			out[String(id)] = snappedf(float(blessings[id]), 0.1)
+	return out
 
 
 func from_dict(d: Dictionary) -> void:
@@ -475,7 +515,15 @@ func from_dict(d: Dictionary) -> void:
 	var au := SaveUtil.dict(d.get("auto_skills"))
 	for k in au:
 		auto_skills[StringName(str(k))] = SaveUtil.flag(au[k])
+	waystones = SaveUtil.names(d.get("waystones"))
+	refresh_region_unlocks(false)
+	var bl := SaveUtil.dict(d.get("blessings"))
+	for k in bl:
+		var id := StringName(str(k))
+		if Blessings.is_blessing(id):
+			blessings[id] = clampf(SaveUtil.num(bl[k]), 0.0, Blessings.DURATION)
 	mark_dirty()
+	EventBus.gold_changed.emit(gold)
 	hp = SaveUtil.num(d.get("hp"), -1.0)
 	mp = SaveUtil.num(d.get("mp"), -1.0)
 	if hp <= 0.0:

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_4gyga"]
+
+[resource]
+script = ExtResource("1_4gyga")
+id = &"q10_bandits"
+title = "Разбойники на тракте"
+description = "За рекой на юго-востоке обосновалась шайка Чёрного Клыка. Караваны боятся выходить из Дубравы."
+objective = "Разогнать разбойников"
+target = &"bandit"
+count = 8
+giver = &"captain"
+requires = PackedStringArray("q04_orcs")
+min_level = 3
+xp_reward = 520
+gold_reward = 120
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 2
+completion_text = "Тракт снова свободен! Держи награду от торговой гильдии."

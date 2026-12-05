@@ -231,7 +231,7 @@ func _settings_window(w: Node) -> void:
 	var options := w.find_children("*", "OptionButton", true, false)
 	_check(checks.size() >= 7, "settings has %d toggles" % checks.size())
 	_check(sliders.size() >= 8, "settings has %d sliders" % sliders.size())
-	_check(options.size() == 2, "quality + FPS dropdowns")
+	_check(options.size() == 3, "quality, FPS and HP-frame position dropdowns (%d)" % options.size())
 	var key_btns := w.find_children("Key_*", "Button", true, false).size()
 	if Settings.is_mobile():
 		_check(key_btns == 0, "no keyboard rebinding on phones")
@@ -332,7 +332,7 @@ func _world_basics(world: Node) -> void:
 	print("[smoke] enemies=%d npcs=%d chests=%d interactables=%d" % [enemies.size(), get_tree().get_nodes_in_group(&"npcs").size(), get_tree().get_nodes_in_group(&"chests").size(), get_tree().get_nodes_in_group(&"interactable").size()])
 	_check(enemies.size() >= 20, "monsters spawned (%d)" % enemies.size())
 	_check(families.size() >= 3, "3+ monster families %s" % str(families.keys()))
-	_check(get_tree().get_nodes_in_group(&"npcs").size() == 5, "5 town NPCs")
+	_check(get_tree().get_nodes_in_group(&"npcs").size() == 6, "6 town NPCs (%d)" % get_tree().get_nodes_in_group(&"npcs").size())
 	_check(get_tree().get_nodes_in_group(&"bosses").size() == 1, "dragon boss present")
 	_check(world.get("ui") != null and world.get("ui").get("hud") != null, "HUD built")
 	if Settings.is_mobile():
@@ -664,6 +664,7 @@ func _touch_and_settings(world: Node) -> void:
 	Input.parse_input_event(tup)
 	await _frames(2)
 	_check(not swung, "a free touch (camera drag) does not attack")
+	await _attack_tap_toggle(hud, combat)
 	await _hud_layout(hud)
 	await _key(KEY_W, 2)
 	if Settings.is_mobile():
@@ -683,6 +684,50 @@ func _touch_and_settings(world: Node) -> void:
 
 ## Touch buttons must never overlap each other or the menu buttons, and must
 ## stay on screen, on common phone shapes and every UI scale.
+## The big attack button on phones: a tap toggles auto-battle, holding attacks.
+func _attack_tap_toggle(hud: Node, combat: Node) -> void:
+	var btns := hud.find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return c is ActionButton and (c as ActionButton).tap_toggle)
+	_check(btns.size() == 1, "the attack button has tap-to-toggle")
+	if btns.is_empty():
+		return
+	var b := btns[0] as ActionButton
+	# canvas -> window coordinates (the UI is scaled by content_scale_factor)
+	var center := b.get_viewport().get_final_transform() * (b.get_global_transform_with_canvas() * (b.size * 0.5))
+	var was: bool = GameState.auto_hunt
+	await _touch(center)
+	await _frames(3)
+	_check(GameState.auto_hunt != was, "a tap on the attack button switches auto-battle on")
+	await _touch(center)
+	await _frames(3)
+	_check(GameState.auto_hunt == was, "a second tap switches it off")
+	var t := InputEventScreenTouch.new()
+	t.position = center
+	t.pressed = true
+	Input.parse_input_event(t)
+	var attacked := false
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 700:
+		await get_tree().process_frame
+		attacked = attacked or Input.is_action_pressed(&"attack") or bool(combat.call("is_attacking"))
+	var up := t.duplicate() as InputEventScreenTouch
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(3)
+	_check(attacked and GameState.auto_hunt == was, "holding the attack button attacks without toggling auto-battle")
+	# the hero frame sits next to the minimap by default and can be moved
+	var frame: Control = hud.get("_hero_frame")
+	if frame:
+		for pos_i in [2, 0, 1]:
+			settings.hud_frame_pos = pos_i
+			hud.call("_place_hero_frame")
+			var r := frame.get_global_rect()
+			var vw := (hud as Control).size.x
+			var ok: bool = (pos_i == 2 and r.position.x > vw * 0.5) or (pos_i == 0 and r.position.x < 40.0) or (pos_i == 1 and absf(r.get_center().x - vw * 0.5) < 40.0)
+			_check(ok, "hero HP/MP frame position %d is applied (x=%.0f of %.0f)" % [pos_i, r.position.x, vw])
+		settings.hud_frame_pos = 2
+		hud.call("_place_hero_frame")
+
+
 func _hud_layout(hud: Node) -> void:
 	var old_size := get_tree().root.size
 	var old_scale: float = settings.ui_scale

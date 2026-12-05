@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_p6bks"]
+
+[resource]
+script = ExtResource("1_p6bks")
+id = &"warden_buckler"
+display_name = "Щит стража рощи"
+description = "Лёгкий щит, обвитый живым плющом."
+category = 1
+slot = &"off_hand"
+weapon_type = &"shield"
+item_level = 3
+base_stats = {
+&"armor": Vector2(12, 16),
+&"max_hp": Vector2(15, 25),
+&"spell_power": Vector2(3, 6)
+}
+visual_parts = PackedStringArray("Knight:Round_Shield")
+tint = Color(0.35, 0.7, 0.3, 1)
+tint_strength = 0.6
+icon = &"shield"
+class_restriction = PackedStringArray()
+base_price = 50
+source_text = "Торговцы, монстры"
