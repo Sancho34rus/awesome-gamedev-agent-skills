@@ -623,8 +623,17 @@ func _on_prompt(text: String, available: bool) -> void:
 	_prompt_label.text = ("[E]  " if not InputState.touch_mode else "") + text
 
 
-func _on_target(_t: Node) -> void:
-	pass
+func _on_target(t: Node) -> void:
+	# the frame itself is filled every frame in _process; here it just "pops"
+	# so switching targets (Tab / tap) is easy to notice
+	if t == null or not is_instance_valid(t) or t.is_in_group(&"bosses"):
+		return
+	_target_panel.pivot_offset = _target_panel.size * 0.5
+	_target_panel.scale = Vector2(1.08, 1.08)
+	_target_panel.modulate.a = 0.55
+	var tw := _target_panel.create_tween().set_parallel()
+	tw.tween_property(_target_panel, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_target_panel, "modulate:a", 1.0, 0.12)
 
 
 func _on_boss_engaged(boss: Node) -> void:

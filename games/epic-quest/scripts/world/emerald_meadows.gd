@@ -341,10 +341,11 @@ func _scatter_nature() -> void:
 				elif r < 0.18 and fd > 0.5:
 					kind = "twisted"
 				var s := rng.randf_range(0.85, 1.35)
+				var yaw := rng.randf() * TAU   # drawn before the skip: identical random sequence on every preset
 				if border and keep_roll > border_keep:
 					z += step
-					continue   # same random sequence on every preset, so the playable area is identical
-				(lists[kind] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * s), Vector3(px, h - 0.15, pz)))
+					continue
+				(lists[kind] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)).scaled(Vector3.ONE * s), Vector3(px, h - 0.15, pz)))
 				if maxf(absf(px), absf(pz)) < 118.0:
 					Vegetation.add_cylinder_collider(nature_root, Vector3(px, h, pz), 0.38 * s, 5.0)
 			z += step

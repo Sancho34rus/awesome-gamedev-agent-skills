@@ -26,13 +26,13 @@ static func font(kind: StringName) -> Font:
 	var files: Array = []
 	match kind:
 		&"title":
-			files = ["philosopher-cyrillic-700-normal", "philosopher-latin-700-normal"]
+			files = ["philosopher-cyrillic-700-normal", "philosopher-latin-700-normal", "dejavu-sans-symbols-bold"]
 		&"logo":
-			files = ["ruslan-display-cyrillic-400-normal", "ruslan-display-latin-400-normal"]
+			files = ["ruslan-display-cyrillic-400-normal", "ruslan-display-latin-400-normal", "dejavu-sans-symbols-bold"]
 		&"bold":
-			files = ["pt-sans-cyrillic-700-normal", "pt-sans-latin-700-normal"]
+			files = ["pt-sans-cyrillic-700-normal", "pt-sans-latin-700-normal", "dejavu-sans-symbols-bold"]
 		_:
-			files = ["pt-sans-cyrillic-400-normal", "pt-sans-latin-400-normal"]
+			files = ["pt-sans-cyrillic-400-normal", "pt-sans-latin-400-normal", "dejavu-sans-symbols"]
 	var primary: FontFile = null
 	var fallbacks: Array[Font] = []
 	for f: String in files:

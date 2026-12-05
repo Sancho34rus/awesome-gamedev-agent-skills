@@ -86,7 +86,8 @@ func _physics_process(delta: float) -> void:
 	var step := velocity * delta
 	var to_pos := from + step
 	if velocity.length() > 0.01:
-		look_at(to_pos, Vector3.UP if absf(velocity.normalized().y) < 0.98 else Vector3.RIGHT)
+		var vdir := velocity.normalized()
+		global_basis = Basis.looking_at(vdir, Vector3.UP if absf(vdir.y) < 0.98 else Vector3.RIGHT)
 	# world obstacle
 	var space := get_world_3d().direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(from, to_pos, 1)

@@ -48,8 +48,7 @@ static func execute(skill: SkillData, caster: Node3D, target: Node3D) -> void:
 				_ticking_zone(skill, caster, stats, false, center)
 			else:
 				var tg := Vfx.telegraph(center, skill.radius, 0.25, Color(col.r, col.g, col.b, 0.8))
-				var delay_timer := caster.get_tree().create_timer(0.25)
-				delay_timer.timeout.connect(func() -> void:
+				_later(caster, 0.25, func() -> void:
 					if not is_instance_valid(caster):
 						return
 					if skill.vfx == &"pillar":
@@ -165,10 +164,11 @@ static func _chain(skill: SkillData, caster: Node3D, stats: Dictionary, target: 
 		visited.append(current)
 		var hit_pos := current.global_position + Vector3.UP * 1.0
 		var delay := 0.12 * i
-		var cur := current
+		var cur_ref: WeakRef = weakref(current)
 		var pp := prev_pos
-		caster.get_tree().create_timer(delay).timeout.connect(func() -> void:
-			if not is_instance_valid(cur) or not is_instance_valid(caster):
+		_later(caster, delay, func() -> void:
+			var cur: Node3D = cur_ref.get_ref() as Node3D
+			if cur == null or not is_instance_valid(caster):
 				return
 			if melee_dance:
 				var to_dir := (cur.global_position - caster.global_position)
@@ -193,7 +193,7 @@ static func _chain(skill: SkillData, caster: Node3D, stats: Dictionary, target: 
 				next = n
 		current = next
 	if melee_dance:
-		caster.get_tree().create_timer(0.12 * skill.count + 0.15).timeout.connect(func() -> void:
+		_later(caster, 0.12 * skill.count + 0.15, func() -> void:
 			if is_instance_valid(caster) and caster.global_position.distance_to(start_pos) > 25.0:
 				caster.global_position = start_pos)
 
@@ -215,7 +215,7 @@ static func _dash(skill: SkillData, caster: Node3D, stats: Dictionary, fwd: Vect
 	if skill.buff_stats.size() > 0:
 		_apply_buff(skill, caster)
 	if skill.damage_mult > 0.0:
-		caster.get_tree().create_timer(0.2).timeout.connect(func() -> void:
+		_later(caster, 0.2, func() -> void:
 			if not is_instance_valid(caster):
 				return
 			var p := caster.global_position
@@ -230,7 +230,7 @@ static func _leap(skill: SkillData, caster: Node3D, stats: Dictionary, fwd: Vect
 	if target and is_instance_valid(target) and caster.global_position.distance_to(target.global_position) <= skill.reach + 1.0:
 		dest = target.global_position - fwd * 0.8
 	caster.call("leap_to", dest, skill.impact_delay)
-	caster.get_tree().create_timer(skill.impact_delay).timeout.connect(func() -> void:
+	_later(caster, skill.impact_delay, func() -> void:
 		if not is_instance_valid(caster):
 			return
 		var p := caster.global_position
@@ -256,7 +256,7 @@ static func _ticking_zone(skill: SkillData, caster: Node3D, stats: Dictionary, f
 	if not follow_caster:
 		Vfx.telegraph(center, skill.radius, skill.duration, Color(skill.color.r, skill.color.g, skill.color.b, 0.5))
 	for i in ticks:
-		caster.get_tree().create_timer(skill.tick_interval * i + 0.05).timeout.connect(func() -> void:
+		_later(caster, skill.tick_interval * i + 0.05, func() -> void:
 			if not is_instance_valid(caster) or not is_instance_valid(zone):
 				return
 			var p := caster.global_position if follow_caster else center
@@ -279,7 +279,7 @@ static func _meteors(skill: SkillData, caster: Node3D, stats: Dictionary, center
 		var land := center + off
 		land.y = CombatMath.ground_height(caster.get_world_3d(), land, center.y)
 		var delay := skill.duration * float(i) / skill.count
-		caster.get_tree().create_timer(delay).timeout.connect(func() -> void:
+		_later(caster, delay, func() -> void:
 			if not is_instance_valid(caster):
 				return
 			var start := land + Vector3(-4, 16, -4)
@@ -326,3 +326,18 @@ static func _trap(skill: SkillData, caster: Node3D, pos: Vector3) -> void:
 	Vfx.scene().add_child(trap)
 	pos.y = CombatMath.ground_height(caster.get_world_3d(), pos, caster.global_position.y)
 	trap.global_position = pos
+
+
+## Runs `fn` after `delay` seconds via a Timer parented to `owner`: the call is
+## dropped if the owner is freed first (no "lambda capture was freed" errors when
+## the world unloads mid-cast) and it respects pause like the rest of the game.
+static func _later(owner: Node, delay: float, fn: Callable) -> void:
+	if owner == null or not owner.is_inside_tree():
+		return
+	var t := Timer.new()
+	t.one_shot = true
+	t.wait_time = maxf(delay, 0.001)
+	t.timeout.connect(fn)
+	t.timeout.connect(t.queue_free)
+	owner.add_child(t)
+	t.start()

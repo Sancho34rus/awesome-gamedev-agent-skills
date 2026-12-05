@@ -21,6 +21,7 @@
 - Philosopher — Jovanny Lemonad.
 - PT Sans — ParaType.
 - Ruslan Display — Denis Masharov.
+- DejaVu Sans (символы: стрелки, звёзды, значки; свободная лицензия Bitstream Vera / DejaVu) — DejaVu fonts team.
 Тексты лицензий лежат в assets/fonts/.
 
 ## Движок

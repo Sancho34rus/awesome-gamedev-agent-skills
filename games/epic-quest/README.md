@@ -50,6 +50,8 @@ All models, sounds and fonts are committed, so no download is needed.
 godot --headless --path . --import                                   # once, on a fresh checkout
 godot --headless --path . --script res://tools/smoke_test.gd         # desktop playthrough
 godot --headless --path . --script res://tools/smoke_test.gd -- --mobile-ui   # phone UI (20:9, touch)
+godot --headless --path . --script res://tools/systems_test.gd       # every class, item, quest, recipe (~2.5 min)
+godot --headless --path . --script res://tools/systems_test.gd -- --only=soak   # one section
 godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cost at a quality preset (0-3)
 ```
 
@@ -75,6 +77,28 @@ It uses its own save and settings files, so it never touches a player's real sav
 `--mobile-ui` makes a desktop build behave like a phone: touch HUD from the
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
+
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 132 checks,
+and **any engine or script error logged during the run is a failure**:
+
+- **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
+  must exist in the bundled fonts, so no "tofu" boxes appear on devices without
+  system fonts. Every icon id must be drawn by `IconPainter`.
+- **Items.** Every item at every rarity needs a name, a tooltip, a price and a 3D
+  model, and must fit on the hero model.
+- **Classes.** Each of the six classes casts all five skills twice next to real
+  monsters, then attacks with real key presses.
+- **Quests.** The whole chain from q01 to q08, through the NPC dialogue buttons.
+- **Talents.** Every talent is ranked, then reset for gold.
+- **Trade and crafting.** Sell, buy back, "sell all junk", buy, salvage, every
+  forge and alchemy recipe, and the stash.
+- **World.** All three chests, including the locked one, and every area.
+- **Soak.** A 25-second fight against live monster AI at the orc camp.
+- **Presets.** The collision layout of the playable world must be identical on
+  the Low and Ultra presets.
+
+`--only=` takes one of: fonts, items, classes, quests, talents, trade, chests,
+soak, presets.
 
 ## Settings
 

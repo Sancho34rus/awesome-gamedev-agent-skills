@@ -652,6 +652,11 @@ func apply_status(s: StringName, dur: float, power: float, source: Node3D, base:
 func take_damage(info: DamageInfo) -> void:
 	if state == State.DEAD:
 		return
+	# leashed and running home: evade instead of being stun-locked by re-engages
+	if state == State.RETURN and global_position.distance_to(home) > data.leash_range * 0.7:
+		if not info.is_dot:
+			Vfx.damage_number(global_position + Vector3.UP * (data.health_bar_height * TIER_SCALE[tier] * 0.85), "Уклонение", Color(0.8, 0.9, 1.0))
+		return
 	var resist := float(data.resistances.get(info.type, data.resistances.get(String(info.type), 0.0)))
 	var amount := CombatMath.mitigate(info.amount, info.type, armor, resist)
 	if _now() < _blocking_until and not info.is_dot:
