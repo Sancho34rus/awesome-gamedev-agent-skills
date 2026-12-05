@@ -518,6 +518,7 @@ func _show_details() -> void:
 			_details_card.visible = false
 		_detail_icon.icon_id = &"filter_all"
 		_detail_icon.rarity = -1
+		_detail_icon.rank = 1
 		_detail_icon.tint = Color(1, 1, 1, 0.25)
 		_detail_name.text = "Предмет не выбран"
 		_details.text = "[color=#c4b8e6]Выберите предмет, чтобы увидеть характеристики и сравнение с надетым снаряжением.\nДвойное касание по предмету — быстро надеть или использовать.[/color]"
@@ -529,6 +530,7 @@ func _show_details() -> void:
 	_detail_icon.icon_id = d.icon
 	_detail_icon.tint = d.tint if d.tint != Color.WHITE else Rarity.color(_selected.rarity).lerp(Color.WHITE, 0.5)
 	_detail_icon.rarity = _selected.rarity
+	_detail_icon.rank = d.rank
 	_detail_name.text = _selected.display_name()
 	_detail_name.add_theme_color_override("font_color", Rarity.color(_selected.rarity).lerp(Color.WHITE, 0.2))
 	_details.text = ItemTooltip.describe(_selected, not equipped)

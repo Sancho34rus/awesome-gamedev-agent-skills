@@ -7,7 +7,7 @@ var _status: Label
 func _init() -> void:
 	super._init()
 	window_title = "Меню"
-	panel_size = Vector2(560, 600)
+	panel_size = Vector2(580, 660)
 
 
 func _build(ctx: Variant) -> void:
@@ -17,6 +17,16 @@ func _build(ctx: Variant) -> void:
 	body.add_child(v)
 	v.add_child(UiTheme.button("Продолжить", close, Vector2(0, 60), 22))
 	v.add_child(UiTheme.button("Настройки", func() -> void: game_ui.call("replace_window", &"settings", null), Vector2(0, 60), 22))
+	var extra := UiTheme.hbox(12)
+	v.add_child(extra)
+	var bb := UiTheme.button("Бестиарий", func() -> void: game_ui.call("replace_window", &"bestiary", null), Vector2(0, 60), 22)
+	bb.name = "OpenBestiary"
+	bb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	extra.add_child(bb)
+	var nb := UiTheme.button("Что нового", func() -> void: game_ui.call("replace_window", &"whats_new", null), Vector2(0, 60), 22)
+	nb.name = "OpenWhatsNew"
+	nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	extra.add_child(nb)
 	v.add_child(UiTheme.button("Сохранить игру", _save, Vector2(0, 60), 22))
 	v.add_child(UiTheme.button("Главное меню", _to_menu, Vector2(0, 60), 22))
 	if not Settings.is_mobile():

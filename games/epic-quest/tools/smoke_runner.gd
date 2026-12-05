@@ -380,7 +380,7 @@ func _world_basics(world: Node) -> void:
 func _windows(world: Node) -> void:
 	_section("Windows")
 	var ui: Node = world.get("ui")
-	for id: StringName in [&"inventory", &"character", &"skills", &"quests", &"map", &"pause", &"settings", &"stash"]:
+	for id: StringName in [&"inventory", &"character", &"skills", &"quests", &"map", &"pause", &"settings", &"stash", &"bestiary", &"whats_new"]:
 		ui.call("open_window", id, null)
 		await _frames(3)
 		_check(ui.get("current") != null and not get_tree().paused, "window %s opens, the world keeps running" % id)
@@ -424,7 +424,7 @@ func _windows(world: Node) -> void:
 	settings.text_scale = settings.TEXT_SCALE_MAX
 	settings.apply()
 	await _frames(2)
-	for id: StringName in [&"inventory", &"character", &"skills", &"quests", &"map", &"pause", &"settings", &"stash"]:
+	for id: StringName in [&"inventory", &"character", &"skills", &"quests", &"map", &"pause", &"settings", &"stash", &"bestiary", &"whats_new"]:
 		ui.call("open_window", id, null)
 		await _fits(ui, "%s at 125%% UI scale, 140%% text" % id)
 		ui.call("close_window")
@@ -839,6 +839,7 @@ func _finish() -> void:
 		get_tree().current_scene.queue_free()
 	await _frames(5)
 	ModelLibrary.clear()
+	IconPainter.clear_cache()
 	await _frames(2)
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	if orphans > 0:

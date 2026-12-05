@@ -66,6 +66,7 @@ func set_item(it: ItemInstance, price := -1) -> void:
 		_icon.icon_id = placeholder
 		_icon.tint = Color(1, 1, 1, 0.18)
 		_icon.rarity = -1
+		_icon.rank = 1
 		_qty.text = ""
 		_upg.text = ""
 		_new_dot.visible = false
@@ -76,6 +77,7 @@ func set_item(it: ItemInstance, price := -1) -> void:
 		_icon.icon_id = d.icon
 		_icon.tint = d.tint if d.tint != Color.WHITE else Rarity.color(it.rarity).lerp(Color.WHITE, 0.5)
 		_icon.rarity = it.rarity
+		_icon.rank = d.rank
 		_qty.text = str(it.quantity) if it.quantity > 1 else ""
 		_upg.text = "+%d" % it.upgrade if it.upgrade > 0 else ""
 		_new_dot.visible = it.is_new

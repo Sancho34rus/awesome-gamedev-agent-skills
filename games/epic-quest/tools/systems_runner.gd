@@ -230,6 +230,8 @@ func _run() -> void:
 		await _mouse_controls()
 	if _want(only, ["", "gfx"]):
 		await _gfx_round()
+	if _want(only, ["", "art"]):
+		await _art_round()
 	_finish()
 
 
@@ -523,8 +525,8 @@ func _gfx_round() -> void:
 	if en:
 		var rim := false
 		for mi2 in ModelLibrary.meshes(en):
-			var m := mi2.get_active_material(0) as StandardMaterial3D
-			if m and m.rim_enabled:
+			var m := mi2.get_active_material(0) as ShaderMaterial
+			if m and m.shader and m.shader.resource_path == ModelLibrary.CREATURE_SHADER and _fparam(m, &"rim_amount") > 0.0:
 				rim = true
 		_check(rim, "monsters use the rim-lit creature material")
 	# loot lies on the ground as the item itself, not a coloured ring
@@ -552,6 +554,197 @@ func _gfx_round() -> void:
 	_check(vp.msaa_3d == Viewport.MSAA_2X and vp.mesh_lod_threshold <= 1.5, "medium preset: MSAA x2 and fine mesh LOD")
 	Settings.apply_preset(q0)
 	_no_errors("gfx round")
+
+
+# ------------------------------------------------------------------ art update: icons, AO, creature looks, ranks, bestiary
+func _art_round() -> void:
+	_section("Painted icons, baked AO, creature materials, rank finish, bestiary")
+	# --- baked ambient occlusion in vertex colours (heroes, monsters, weapons)
+	for path: String in ["res://assets/models/characters/Knight.glb", "res://assets/models/monsters/Dragon.glb", "res://assets/models/weapons/sword_1handed.glb"]:
+		var tpl := ModelLibrary.template(path)
+		var lo := 1.0
+		var hi := 0.0
+		var n := 0
+		var vc := true
+		for mi in ModelLibrary.meshes(tpl):
+			for si in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(si)
+				var cols: Variant = arr[Mesh.ARRAY_COLOR]
+				if cols == null:
+					continue
+				for c: Color in (cols as PackedColorArray):
+					lo = minf(lo, c.r)
+					hi = maxf(hi, c.r)
+					n += 1
+				var sm := mi.mesh.surface_get_material(si) as StandardMaterial3D
+				if sm and not sm.vertex_color_use_as_albedo:
+					vc = false
+		_check(n > 0 and lo < 0.85 and hi > 0.95, "%s: AO baked into vertex colours (%d verts, %.2f..%.2f)" % [path.get_file(), n, lo, hi])
+		_check(vc, "%s: imported materials multiply albedo by the baked AO" % path.get_file())
+	# --- shaders compile (the dummy renderer still parses them)
+	var cs := load(ModelLibrary.CREATURE_SHADER) as Shader
+	var hs := load("res://assets/shaders/hero_part.gdshader") as Shader
+	var cu := cs.get_shader_uniform_list().map(func(u: Dictionary) -> String: return str(u["name"]))
+	var hu := hs.get_shader_uniform_list().map(func(u: Dictionary) -> String: return str(u["name"]))
+	_check(cu.has("kind") and cu.has("glow_strength") and cu.has("detail"), "creature shader compiles (%d uniforms)" % cu.size())
+	_check(hu.has("rank") and hu.has("rank_color") and hu.has("ao_amount"), "hero shader compiles with the rank finish (%d uniforms)" % hu.size())
+	# --- material kinds per surface and family
+	var kinds := {}
+	for pair: Array in [["res://assets/models/monsters/Wolf.glb", &"wolf"], ["res://assets/models/monsters/Dragon.glb", &"dragon"],
+			["res://assets/models/monsters/GreenBlob.glb", &"slime"], ["res://assets/models/monsters/Orc.glb", &"orc"],
+			["res://assets/models/characters/Skeleton_Warrior.glb", &"skeleton"]]:
+		var tpl2 := ModelLibrary.template(pair[0])
+		for mi in ModelLibrary.meshes(tpl2):
+			for si in mi.mesh.get_surface_count():
+				var sm := mi.mesh.surface_get_material(si) as StandardMaterial3D
+				if sm:
+					kinds["%s/%s" % [pair[1], sm.resource_name]] = ModelLibrary.creature_kind(sm, pair[1])
+	_check(kinds.get("wolf/Wolf", -1) == ModelLibrary.Kind.FUR, "wolves get fur")
+	_check(kinds.get("dragon/Dragon_Main", -1) == ModelLibrary.Kind.SCALES and kinds.get("dragon/Dragon_Horn", -1) == ModelLibrary.Kind.BONE, "dragons get scales and bone horns")
+	_check(kinds.get("slime/Green_Main", -1) == ModelLibrary.Kind.SLIME and kinds.get("slime/Eye_White", -1) == ModelLibrary.Kind.EYE, "slimes get gel and glassy eyes")
+	_check(kinds.get("orc/Orc_Main", -1) == ModelLibrary.Kind.SKIN and kinds.get("orc/Metal", -1) == ModelLibrary.Kind.METAL and kinds.get("orc/Gold", -1) == ModelLibrary.Kind.GOLD, "orcs get hide, steel and gold")
+	_check(kinds.values().has(ModelLibrary.Kind.BONE_TEX), "skeletons get textured bone")
+	# --- in the world: monster materials, glowing elite eyes, hero rank finish
+	_new_hero(&"knight", 40)
+	var r3 := ItemInstance.make(&"iron_sword_r3", 1)
+	GameState.inventory.add(r3)
+	var eq: Dictionary = GameState.equip(r3)
+	_check(bool(eq.get("ok", false)), "a level-40 knight wears a rank III sword (%s)" % eq.get("msg", ""))
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	await _secs(1.0)
+	var ranked := false
+	for mi in ModelLibrary.meshes(player.model):
+		for si in (mi.mesh.get_surface_count() if mi.mesh else 0):
+			var m := mi.get_surface_override_material(si) as ShaderMaterial
+			if m and _fparam(m, &"rank") == 3.0:
+				ranked = true
+	_check(ranked, "the rank III sword in the hero's hand carries the rune finish")
+	# the same finish on a rank III sword lying on the ground; a plain one keeps its materials
+	var drop := LootDrop.spawn_item(player.global_position + Vector3(1.5, 0.5, 0), ItemInstance.make(&"iron_sword_r3", 1))
+	var plain_drop := LootDrop.spawn_item(player.global_position + Vector3(-1.5, 0.5, 0), ItemInstance.make(&"iron_sword", 1))
+	await _frames(3)
+	var drop_rank := 0.0
+	for mi in ModelLibrary.meshes(drop):
+		for si in (mi.mesh.get_surface_count() if mi.mesh else 0):
+			var m := mi.get_surface_override_material(si) as ShaderMaterial
+			if m:
+				drop_rank = maxf(drop_rank, _fparam(m, &"rank"))
+	var plain_shader := false
+	for mi in ModelLibrary.meshes(plain_drop):
+		for si in (mi.mesh.get_surface_count() if mi.mesh else 0):
+			if mi.get_surface_override_material(si) is ShaderMaterial:
+				plain_shader = true
+	_check(drop_rank == 3.0 and not plain_shader, "a rank III sword on the ground shows its runes, a rank I one stays plain")
+	drop.queue_free()
+	plain_drop.queue_free()
+	var en := _nearest_enemy(player)
+	var creature := false
+	var patterned := false
+	if en:
+		for mi in ModelLibrary.meshes(en):
+			var m := mi.get_active_material(0) as ShaderMaterial
+			if m and m.shader and m.shader.resource_path == ModelLibrary.CREATURE_SHADER:
+				creature = true
+			var ps: Variant = mi.get_instance_shader_parameter(&"pattern_scale")
+			if ps != null and float(ps) > 0.0:
+				patterned = true
+	_check(creature and patterned, "monsters wear the procedural creature material with a per-mesh pattern scale")
+	var eye_src: StandardMaterial3D = null
+	for mi in ModelLibrary.meshes(ModelLibrary.template("res://assets/models/monsters/GreenBlob.glb")):
+		for si in mi.mesh.get_surface_count():
+			var sm := mi.mesh.surface_get_material(si) as StandardMaterial3D
+			if sm and sm.resource_name.contains("Eye"):
+				eye_src = sm
+	if eye_src:
+		var elite := ModelLibrary.creature_material(eye_src, Color.WHITE, 0.0, &"slime", Color(1, 0.7, 0.2), 1.4) as ShaderMaterial
+		var plain := ModelLibrary.creature_material(eye_src, Color.WHITE, 0.0, &"slime") as ShaderMaterial
+		_check(_fparam(elite, &"glow_strength") > 1.0 and _fparam(plain, &"glow_strength") == 0.0, "elite and boss eyes glow, ordinary ones do not")
+	var q0 := Settings.quality
+	Settings.quality = 0
+	_check(ModelLibrary.creature_detail() == 0.0, "low graphics keep creatures flat (cheap on weak phones)")
+	Settings.quality = q0
+	# --- bestiary: kills, ranks, rewards, damage bonus, save round trip
+	GameState.bestiary.clear()
+	Bestiary.invalidate()
+	var wolves := Bestiary.monsters_of(&"wolf")
+	_check(wolves.size() >= 3 and Bestiary.families().size() >= 5, "bestiary knows %d families, %d wolves" % [Bestiary.families().size(), wolves.size()])
+	var g0 := GameState.gold
+	var ranks_up := 0
+	for i in 20:
+		if Bestiary.record_kill(wolves[i % wolves.size()].id, &"wolf") > 0:
+			ranks_up += 1
+	_check(ranks_up == 1 and Bestiary.rank(&"wolf") == 1 and GameState.gold == g0 + Bestiary.reward_gold(1, GameState.level), "20 wolf kills: rank «Охотник» and its gold reward (+%d)" % (GameState.gold - g0))
+	_check(is_equal_approx(Bestiary.damage_bonus(&"wolf"), 1.03) and is_equal_approx(Bestiary.defense_mult(&"wolf"), 0.97) and Bestiary.rank(&"orc") == 0, "rank 1 gives +3% damage / -3% damage taken against that family only")
+	var dump := GameState.to_dict()
+	GameState.bestiary.clear()
+	Bestiary.invalidate()
+	GameState.from_dict(JSON.parse_string(JSON.stringify(dump)))
+	_check(Bestiary.family_kills(&"wolf") == 20 and Bestiary.rank(&"wolf") == 1, "bestiary survives a save/load round trip")
+	if en:
+		var before := Bestiary.kills_of(en.data.id)
+		en.take_damage(DamageInfo.make(999999.0, &"physical", player))
+		await _secs(0.5)
+		_check(Bestiary.kills_of(en.data.id) == before + 1, "killing %s writes it into the bestiary" % en.data.display_name)
+	# --- windows: pause -> bestiary, family switch, monster cards; what's new
+	var ui: Node = world.get("ui")
+	ui.call("open_window", &"pause", null)
+	await _frames(3)
+	var bb := ui.get("current").find_child("OpenBestiary", true, false) as Button
+	_check(bb != null, "pause menu has a «Бестиарий» button")
+	if bb:
+		bb.pressed.emit()
+		await _frames(4)
+	var win: Node = ui.get("current")
+	_check(ui.get("current_id") == &"bestiary" and win.find_child("Fam_wolf", true, false) != null, "the bestiary window lists the families")
+	if win:
+		var cards := win.find_children("Mon_*", "", true, false)
+		_check(cards.size() >= 3, "monster cards are shown (%d)" % cards.size())
+		var fb := win.find_child("Fam_dragon", true, false) as Button
+		if fb:
+			fb.pressed.emit()
+			await _frames(3)
+			var title := win.find_child("FamilyTitle", true, false) as RichTextLabel
+			_check(title != null and title.text.contains("Драконы"), "choosing a family shows its page")
+		_check(_fits_screen(win), "bestiary window fits the screen")
+	ui.call("close_window")
+	await _frames(2)
+	Settings.seen_update = ""
+	ui.call("open_window", &"pause", null)
+	await _frames(3)
+	var nb := ui.get("current").find_child("OpenWhatsNew", true, false) as Button
+	if nb:
+		nb.pressed.emit()
+		await _frames(4)
+	_check(ui.get("current_id") == &"whats_new" and ui.get("current").find_child("UpdateTitle", true, false) != null and Settings.seen_update != "", "«Что нового» opens from the pause menu and is marked as read")
+	ui.call("close_window")
+	await _frames(2)
+	# --- icon views with rank gems and dimmed skill buttons draw without errors
+	var iv := IconView.new()
+	iv.size = Vector2(80, 80)
+	iv.icon_id = &"sword"
+	iv.rarity = 4
+	iv.rank = 6
+	(ui as Node).add_child(iv)
+	await _frames(3)
+	iv.queue_free()
+	_no_errors("art round")
+
+
+## Shader parameter as float; unset parameters (null) count as 0.
+static func _fparam(m: ShaderMaterial, pname: StringName) -> float:
+	var v: Variant = m.get_shader_parameter(pname)
+	return 0.0 if v == null else float(v)
+
+
+## The window's panel lies inside the viewport.
+func _fits_screen(win: Node) -> bool:
+	var p := win.find_child("Panel", true, false) as Control
+	if p == null:
+		return true
+	var vr := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	var r := p.get_global_rect()
+	return vr.grow(2.0).encloses(r)
 
 
 # ------------------------------------------------------------------ talents up to level 100
@@ -1354,6 +1547,14 @@ func _fonts_and_icons() -> void:
 		if not known.has(id):
 			unknown.append("%s (%s)" % [id, used[id]])
 	_check(unknown.is_empty(), "IconPainter draws all %d icon ids used by data%s" % [used.size(), "" if unknown.is_empty() else ", unknown: " + ", ".join(unknown)])
+	# painted icons (tools/gen/icons.py) exist for every id, families included
+	for f in Bestiary.families():
+		used[Bestiary.family_icon(f)] = "bestiary " + String(f)
+	var unpainted: Array[String] = []
+	for id: StringName in used:
+		if not IconPainter.has_texture(id):
+			unpainted.append(String(id))
+	_check(unpainted.is_empty(), "every icon id has a painted texture (%d ids)%s" % [used.size(), "" if unpainted.is_empty() else ", missing: " + ", ".join(unpainted)])
 
 
 func _collect_gd(dir: String, out: Array[String]) -> void:
@@ -2542,6 +2743,7 @@ func _finish() -> void:
 		get_tree().current_scene.queue_free()
 	await _frames(5)
 	ModelLibrary.clear()
+	IconPainter.clear_cache()
 	await _frames(2)
 	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	if orphans > 0:

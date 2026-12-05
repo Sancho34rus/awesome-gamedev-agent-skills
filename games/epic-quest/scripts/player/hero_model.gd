@@ -234,7 +234,8 @@ func _apply_materials(mi: MeshInstance3D, src: String, tint: Color, tint_strengt
 				glow_col = Rarity.color(item.rarity)
 			if item.upgrade >= 5:
 				glow = maxf(glow, 0.2 + item.upgrade * 0.04)
-		var key := "%s|%s|%s|%.2f|%.2f|%d" % [src, orig.get_instance_id(), tint.to_html(), tint_strength, glow, item.rarity if item else -1]
+		var rank := item.data().rank if item and item.data() else 1
+		var key := "%s|%s|%s|%.2f|%.2f|%d|%d" % [src, orig.get_instance_id(), tint.to_html(), tint_strength, glow, item.rarity if item else -1, rank]
 		var mat: ShaderMaterial = _materials.get(key)
 		if mat == null:
 			mat = ShaderMaterial.new()
@@ -263,6 +264,8 @@ func _apply_materials(mi: MeshInstance3D, src: String, tint: Color, tint_strengt
 				mat.set_shader_parameter(&"metallic_amount", metal)
 			mat.set_shader_parameter(&"glow_strength", glow)
 			mat.set_shader_parameter(&"glow_color", glow_col)
+			mat.set_shader_parameter(&"rank", rank)
+			mat.set_shader_parameter(&"rank_color", ItemData.rank_color(rank))
 			_materials[key] = mat
 		mi.set_surface_override_material(s, mat)
 

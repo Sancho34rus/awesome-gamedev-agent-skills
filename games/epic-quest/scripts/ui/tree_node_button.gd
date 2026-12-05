@@ -25,6 +25,7 @@ var maxed := false
 
 
 func _init(px := 76.0) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	custom_minimum_size = Vector2(px, px)
 	size = Vector2(px, px)
 	focus_mode = Control.FOCUS_NONE
@@ -51,7 +52,7 @@ func _draw() -> void:
 	draw_circle(c, r - 2.0, fill)
 	var inner := r * 0.62
 	IconPainter.paint(self, Rect2(c - Vector2(inner, inner), Vector2(inner, inner) * 2.0), icon_id,
-		tint if not locked else Color(0.55, 0.52, 0.62))
+		tint if not locked else Color(0.55, 0.52, 0.62), locked)
 	if locked:
 		draw_circle(c, r - 2.0, Color(0.05, 0.03, 0.10, 0.45))
 		UiIcon.paint(self, Rect2(c - Vector2(r, r) * 0.42, Vector2(r, r) * 0.84), &"lock", Color(0.85, 0.82, 0.92))

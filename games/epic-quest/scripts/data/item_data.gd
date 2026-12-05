@@ -50,3 +50,13 @@ func category_name() -> String:
 		Category.CONSUMABLE: return "Расходник"
 		Category.MATERIAL: return "Материал"
 		_: return "Задание"
+
+
+## Signature colour of each gear rank (runes, sparks and filigree on the model,
+## the gem on the item icon).
+static func rank_color(rank: int) -> Color:
+	return [Color(0.8, 0.8, 0.8), Color(0.8, 0.8, 0.8), Color(0.62, 0.82, 1.0), Color(0.25, 0.95, 1.0),
+		Color(1.0, 0.42, 0.1), Color(0.65, 0.72, 1.0), Color(1.0, 0.84, 0.35)][clampi(rank, 0, 6)]
+
+
+const RANK_NUMERALS: Array[String] = ["", "I", "II", "III", "IV", "V", "VI"]

@@ -190,6 +190,44 @@ gamepad covers combat, pause and closing windows.
   runs it on the exported Linux build.
 - **Monsters** have 30% more health and deal 20% more damage than their data
   says, and give 15% more experience.
+- **Painted icons (update 1.6).** All 69 item, skill, talent and bestiary
+  icons are painted by `tools/gen/icons.py` into `assets/icons/items/`. Each
+  shape gets a height field (round, ridge or plate bevel), surface detail
+  (wood grain, brushed steel, leather, weave, stone), one key light with
+  specular, a sky/ground reflection on metal, an outline and cast shadows.
+  It renders at 4× and downsamples. Parts flagged as tinted go to a grey
+  `<id>_t.png` layer that the game multiplies by the item colour: a red cloak
+  and a blue cloak share one icon. The slot backdrop is a radial glow in the
+  rarity colour. Legendary items get corner sparks. Rank II–VI gear shows a
+  rank gem with its numeral. Any id without a PNG falls back to the vector
+  `IconPainter`.
+- **Baked ambient occlusion.** The import scripts (`tools/import/`) bake AO
+  into the vertex colours of heroes, monsters and weapons: 14 rays per vertex
+  through a 64³ voxel grid of the model. Body parts occlude everything.
+  Accessories the game may hide (hats, weapons, mugs) only shade themselves.
+- **Creature materials.** Monsters use `assets/shaders/creature.gdshader`,
+  which picks a material per surface:
+  - fur for wolves (strands, dark tips, light belly);
+  - scales for dragons (cells, glossy plates, pale belly, grazing sheen);
+  - glossy gel for slimes (inner glow, drifting bubbles);
+  - mottled hide for orcs;
+  - cracked bone for skeletons;
+  - brushed steel, gold, wood and leather for their gear.
+
+  Elite and boss eyes glow in the tier colour. On the Low preset the
+  procedural detail is switched off.
+- **Rank finish on the hero.** Rank II gear is engraved. Rank III has glowing
+  runes, IV ember veins, V twinkling sparks and VI gold filigree with a slow
+  sheen. The finish shows on armour, on the weapon in hand and on rank gear
+  lying on the ground.
+- **Bestiary.** Open it from Меню → «Бестиарий». Every kill is counted per
+  monster. Kills of one family give lore ranks: Охотник at 20, Следопыт at 75,
+  Истребитель at 250 and Гроза рода at 800. Each rank gives +3% damage
+  against that family, −3% damage taken from it, and a one-time gold reward.
+  Undefeated monsters show as "???". Kills are saved. Rules:
+  `scripts/progression/bestiary.gd`.
+- **Что нового.** The main menu and the pause menu open the notes for the
+  current update. The main menu button has a red dot until you read them.
 - **HUD** follows `docs/ui_reference/hud.png`: a round portrait with the level
   badge and HP/MP pills top left, the quest card under it, round menu buttons
   (Умения, Инвентарь, Персонаж, Настройки) left of the round minimap with the
@@ -222,7 +260,8 @@ gamepad covers combat, pause and closing windows.
 | `scripts/data/` | Resource classes: items, classes, skills, talents, monsters, quests, regions, recipes |
 | `resources/` | 384 generated `.tres` data files (`tools/generate_data.gd`, `tools/generate_classes.gd`, the Python generators in `tools/gen/`: rank gear, monsters, loot tables, quests) |
 | `scripts/data/talent_extra.gd` | Talent rows 4–5 of every class branch and the shared Мастерство branch, added when GameDB loads |
-| `tools/import/` | Import script that smooths hero and monster models (Loop subdivision) |
+| `tools/import/` | Import scripts: smooth hero and monster models (Loop subdivision), bake vertex AO into them and into weapons |
+| `tools/gen/icons.py`, `tools/gen/icon_engine.py` | Offline painter for the item / skill icons (numpy, pillow, scipy) |
 | `scripts/player/`, `scripts/combat/` | Hero controller, modular hero model, camera, skills, VFX, projectiles |
 | `scripts/enemies/` | Enemy AI and the multi-phase boss |
 | `scripts/world/` | Procedural terrain, vegetation, the Emerald Meadows layout, NPCs, chests, spawners |
@@ -242,7 +281,7 @@ godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cos
 ```
 
 `smoke_test.gd` plays the whole slice through the real scenes and buttons, like
-a player would. It runs 177 checks on desktop and 182 on mobile:
+a player would. It runs 183 checks on desktop and 188 on mobile:
 
 - **Main menu.** The menu without a save. Every setting, which must apply live
   and persist. The "About" screen with its licenses.
@@ -264,12 +303,13 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 725 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 757 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
   must exist in the bundled fonts, so no "tofu" boxes appear on devices without
-  system fonts. Every icon id must be drawn by `IconPainter`.
+  system fonts. Every icon id must be drawn by `IconPainter` and have a
+  painted texture.
 - **Items.** Every item at every rarity needs a name, a tooltip, a price and a 3D
   model, and must fit on the hero model.
 - **Classes.** Each of the six classes casts all five skills twice next to real
@@ -299,6 +339,14 @@ and **any engine or script error logged during the run is a failure**:
   smoothed wolf and hero meshes (skin weights kept), contact shadows and the
   rim-lit monster material, a dropped sword showing as a sword with a rarity
   outline and a camera-facing ray, and MSAA with fine LOD on the phone preset.
+- **Art update.** Baked AO in hero, monster and weapon vertex colours, with
+  materials that use it. The creature and hero shaders compile. Each surface
+  gets the right material: fur, scales, gel, hide, steel, gold, bone. Monsters
+  in the world wear the creature material with a per-mesh pattern scale.
+  Elite eyes glow. The Low preset is flat. A rank III sword carries runes in
+  the hero's hand and on the ground, while a rank I one stays plain. Bestiary checks: ranks, gold rewards, the damage bonus,
+  the save round trip, a real kill recorded, the window from the pause menu
+  with family pages and cards, and «Что нового».
 - **Trade and crafting.** Sell, buy back, "sell all junk", buy, salvage, every
   forge and alchemy recipe, and the stash.
 - **World.** All three chests, including the locked one, and every area.
@@ -326,7 +374,7 @@ left behind.
 
 `--only=` takes one or more (comma-separated) of: fonts, items, classes,
 quests, talents, trade, chests, soak, presets, keys, saves, auto, detour,
-travel, regions, round, farm, craft, mouse, gfx.
+travel, regions, round, farm, craft, mouse, gfx, art.
 
 ## Export
 

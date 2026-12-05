@@ -51,28 +51,97 @@ static func clear() -> void:
 	_rig_lib = null
 
 
-## Creature look: the imported flat material gets a soft rim light, gentle
-## specular and a touch of back-lit translucency, tinted per monster type.
-## Shared between all monsters with the same source material and tint.
-static func creature_material(src: StandardMaterial3D, tint := Color.WHITE, strength := 0.0) -> StandardMaterial3D:
-	var key := "%d|%s|%.2f" % [src.get_instance_id(), tint.to_html(), strength]
-	var m: StandardMaterial3D = _creature_mats.get(key)
-	if m:
-		return m
-	m = src.duplicate() as StandardMaterial3D
-	if strength > 0.0:
-		m.albedo_color = src.albedo_color.lerp(tint, strength)
-	m.roughness = clampf(src.roughness, 0.45, 0.8)
-	m.metallic_specular = 0.45
-	m.rim_enabled = true
-	m.rim = 0.35
-	m.rim_tint = 0.55
-	m.backlight_enabled = true
-	m.backlight = m.albedo_color.darkened(0.55)
-	m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+## Creature look: the flat imported colour becomes a procedural material
+## (creature.gdshader) - fur for wolves, scales for dragons, glossy glowing
+## gel for slimes, mottled hide for orcs, bone for skeletons - with the baked
+## AO, rim light and per-monster tint. Shared between all monsters with the
+## same source material, family, tint and glow.
+const CREATURE_SHADER := "res://assets/shaders/creature.gdshader"
+enum Kind { SKIN, FUR, SCALES, SLIME, METAL, GOLD, WOOD, LEATHER, BONE, EYE, HAIR, WET, CLOTH_TEX, BONE_TEX }
+
+
+static func creature_material(src: StandardMaterial3D, tint := Color.WHITE, strength := 0.0, family := &"beast",
+		glow := Color(1.0, 0.45, 0.1), glow_strength := 0.0) -> Material:
+	var detail := creature_detail()
+	var key := "%d|%s|%.2f|%s|%s|%.2f|%.2f" % [src.get_instance_id(), tint.to_html(), strength, family, glow.to_html(), glow_strength, detail]
+	var cached: Material = _creature_mats.get(key)
+	if cached:
+		return cached
+	var kind := creature_kind(src, family)
+	var m := ShaderMaterial.new()
+	m.shader = load(CREATURE_SHADER)
+	var base := src.albedo_color
+	if strength > 0.0 and src.albedo_texture == null:
+		base = base.lerp(tint, strength)
+	m.set_shader_parameter(&"kind", kind)
+	m.set_shader_parameter(&"base_color", base)
+	m.set_shader_parameter(&"accent_color", _accent(kind, base, family))
+	m.set_shader_parameter(&"detail", detail)
+	if src.albedo_texture:
+		m.set_shader_parameter(&"use_tex", true)
+		m.set_shader_parameter(&"albedo_tex", src.albedo_texture)
+		m.set_shader_parameter(&"tex_tint", tint)
+		m.set_shader_parameter(&"tex_tint_strength", strength)
+	var is_glowing_part := kind == Kind.EYE or kind == Kind.SLIME
+	if glow_strength > 0.0 and is_glowing_part:
+		m.set_shader_parameter(&"glow_color", glow)
+		m.set_shader_parameter(&"glow_strength", glow_strength)
+	m.set_shader_parameter(&"rim_amount", 0.4 if kind == Kind.SLIME else 0.3)
 	_creature_mats[key] = m
 	return m
+
+
+## Graphics "Низкое" keeps the flat look (cheaper on weak phones).
+static func creature_detail() -> float:
+	var st := Engine.get_main_loop() as SceneTree
+	var settings: Node = st.root.get_node_or_null(^"Settings") if st else null
+	if settings == null:
+		return 1.0
+	return 0.0 if int(settings.get(&"quality")) <= 0 else 1.0
+
+
+## Material kind for one surface, from its imported name and the family.
+static func creature_kind(src: StandardMaterial3D, family: StringName) -> int:
+	var n := src.resource_name.to_lower()
+	if src.albedo_texture:
+		return Kind.BONE_TEX if family == &"skeleton" else Kind.CLOTH_TEX
+	if n.contains("eye"):
+		return Kind.EYE
+	if n.contains("gold"):
+		return Kind.GOLD
+	if n.contains("metal"):
+		return Kind.METAL
+	if n.contains("wood"):
+		return Kind.WOOD
+	if n.contains("belt"):
+		return Kind.LEATHER
+	if n.contains("horn") or n.contains("mushroomking"):
+		return Kind.BONE
+	if n.contains("hair"):
+		return Kind.HAIR
+	if n.contains("mouth") or n.contains("tongue"):
+		return Kind.WET
+	match family:
+		&"wolf":
+			return Kind.FUR
+		&"dragon":
+			return Kind.SCALES
+		&"slime":
+			return Kind.SLIME
+		&"skeleton":
+			return Kind.BONE
+	return Kind.SKIN
+
+
+static func _accent(kind: int, base: Color, family: StringName) -> Color:
+	match kind:
+		Kind.FUR:
+			return base.lightened(0.45)
+		Kind.SCALES:
+			return Color(0.95, 0.82, 0.55) if family == &"dragon" else base.lightened(0.4)
+		Kind.SLIME:
+			return base.lightened(0.55)
+	return base.lightened(0.3)
 
 
 static func rig_library() -> AnimationLibrary:

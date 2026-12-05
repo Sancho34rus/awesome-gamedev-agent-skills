@@ -6,6 +6,7 @@ extends RefCounted
 ## inventory icons and previews.
 
 const CHAR_DIR := "res://assets/models/characters/"
+const HERO_SHADER := preload("res://assets/shaders/hero_part.gdshader")
 
 
 ## Returns a Node3D centred on the origin whose largest side equals `size`.
@@ -37,6 +38,38 @@ static func build(d: ItemData, rarity := 0, size := 1.0) -> Node3D:
 		content.scale *= s
 		content.position = -box.get_center() * s
 	return root
+
+
+## Gear of rank II+ lying on the ground or shown in a preview gets the same
+## finish as on the hero (engraving, runes, embers, sparks, filigree): its
+## materials are swapped for the hero part shader with the rank set.
+static func apply_rank_finish(root: Node3D, d: ItemData) -> int:
+	if d == null or d.rank < 2 or not d.is_equipment():
+		return 0
+	var done := 0
+	for mi in ModelLibrary.meshes(root):
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(s) as StandardMaterial3D
+			if src == null:
+				continue
+			var mat := ShaderMaterial.new()
+			mat.shader = HERO_SHADER
+			if src.albedo_texture:
+				mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
+			else:
+				mat.set_shader_parameter(&"tint", src.albedo_color)
+				mat.set_shader_parameter(&"tint_strength", 1.0)
+			if d.tint_strength > 0.0:
+				mat.set_shader_parameter(&"tint", d.tint)
+				mat.set_shader_parameter(&"tint_strength", d.tint_strength)
+			mat.set_shader_parameter(&"metallic_amount", 0.35)
+			mat.set_shader_parameter(&"rank", d.rank)
+			mat.set_shader_parameter(&"rank_color", ItemData.rank_color(d.rank))
+			mi.set_surface_override_material(s, mat)
+			done += 1
+	return done
 
 
 static func _part_mesh(spec: String) -> MeshInstance3D:

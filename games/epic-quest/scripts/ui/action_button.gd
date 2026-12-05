@@ -34,6 +34,7 @@ var _flash := 0.0
 
 
 func _init(p_action: StringName = &"", p_icon: StringName = &"sword", p_radius := 48.0) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	action = p_action
 	icon_id = p_icon
 	radius = p_radius
@@ -117,7 +118,7 @@ func _draw() -> void:
 	draw_circle(c, r * 0.82, Color(0.08, 0.12, 0.28, 0.5))
 	var icon_r := r * 0.62
 	var dim := locked or unaffordable
-	IconPainter.paint(self, Rect2(c - Vector2.ONE * icon_r, Vector2.ONE * icon_r * 2.0), icon_id, icon_tint if not dim else icon_tint.darkened(0.5))
+	IconPainter.paint(self, Rect2(c - Vector2.ONE * icon_r, Vector2.ONE * icon_r * 2.0), icon_id, icon_tint, dim)
 	if cooldown > 0.0 and cooldown_total > 0.0:
 		var frac := clampf(cooldown / cooldown_total, 0.0, 1.0)
 		var pts := PackedVector2Array([c])

@@ -17,7 +17,58 @@ var r: Rect2
 var tint := Color.WHITE
 
 
-static func paint(canvas: CanvasItem, rect: Rect2, id: StringName, color := Color.WHITE) -> void:
+const TEX_DIR := "res://assets/icons/items/"
+## Set false to force the vector fallback (tests compare both paths).
+static var use_textures := true
+static var _tex: Dictionary = {}   ## id -> [under, tint, over] textures, [] when the id has no painted icon
+
+
+## Painted icon layers for `id` (tools/gen/icons.py): the base, a grey layer
+## multiplied by the item colour, and highlights on top. Empty when missing.
+static func textures(id: StringName) -> Array:
+	if _tex.has(id):
+		return _tex[id]
+	var out: Array = []
+	var base := TEX_DIR + String(id) + ".png"
+	if id != &"" and ResourceLoader.exists(base):
+		out.append(load(base))
+		for suffix: String in ["_t", "_o"]:
+			var pth := TEX_DIR + String(id) + suffix + ".png"
+			out.append(load(pth) if ResourceLoader.exists(pth) else null)
+	_tex[id] = out
+	return out
+
+
+static func has_texture(id: StringName) -> bool:
+	return not textures(id).is_empty()
+
+
+## Drops the cached textures (called on quit with the other static caches).
+static func clear_cache() -> void:
+	_tex.clear()
+
+
+## `color` tints the item-coloured parts; its alpha fades the whole icon
+## (empty-slot placeholders). `dim` darkens it (locked / unaffordable).
+static func paint(canvas: CanvasItem, rect: Rect2, id: StringName, color := Color.WHITE, dim := false) -> void:
+	if use_textures:
+		var layers := textures(id)
+		if not layers.is_empty():
+			var r := rect.grow(rect.size.x * 0.06)
+			var v := 0.45 if dim else 1.0
+			var base_mod := Color(v, v, v, color.a)
+			if color.a < 0.5:
+				# placeholder silhouettes: a faint monochrome ghost of the item
+				base_mod = Color(0.75, 0.8, 0.95, color.a * 1.6)
+			canvas.draw_texture_rect(layers[0], r, false, base_mod)
+			if layers[1]:
+				var tm := Color(color.r * v, color.g * v, color.b * v, color.a) if color.a >= 0.5 else base_mod
+				canvas.draw_texture_rect(layers[1], r, false, tm)
+			if layers[2]:
+				canvas.draw_texture_rect(layers[2], r, false, base_mod)
+			return
+	if dim:
+		color = color.darkened(0.5)
 	var p := IconPainter.new()
 	p.ci = canvas
 	p.r = rect

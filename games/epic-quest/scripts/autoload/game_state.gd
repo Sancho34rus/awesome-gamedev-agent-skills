@@ -29,6 +29,7 @@ var hp := -1.0
 var mp := -1.0
 var play_time := 0.0
 var kills := 0
+var bestiary: Dictionary = {}         ## monster id -> kills (saved), see Bestiary
 var auto_skills: Dictionary = {}      ## skill id -> bool (auto-hunt may cast it); missing = default
 var auto_hunt := false                ## runtime only: the hero fights on his own
 var buffs: Dictionary = {}            ## runtime only: stat -> value (from skills)
@@ -91,6 +92,8 @@ func reset_new_game() -> void:
 	mp = -1.0
 	play_time = 0.0
 	kills = 0
+	bestiary.clear()
+	Bestiary.invalidate()
 	buffs.clear()
 	blessings.clear()
 	waystones.clear()
@@ -507,6 +510,7 @@ func to_dict() -> Dictionary:
 		"blessings": _blessings_out(),
 		"waystones": _sn_arr(waystones),
 		"professions": _sn_dict_to_str(professions),
+		"bestiary": _sn_dict_to_str(bestiary),
 	}
 
 
@@ -567,6 +571,12 @@ func from_dict(d: Dictionary) -> void:
 	for k in au:
 		auto_skills[StringName(str(k))] = SaveUtil.flag(au[k])
 	waystones = SaveUtil.names(d.get("waystones"))
+	var bs := SaveUtil.dict(d.get("bestiary"))
+	for k in bs:
+		var n := SaveUtil.integer(bs[k])
+		if n > 0 and GameDB.get_monster(StringName(str(k))) != null:
+			bestiary[StringName(str(k))] = mini(n, 100000000)
+	Bestiary.invalidate()
 	var pr := SaveUtil.dict(d.get("professions"))
 	for k in pr:
 		if Crafting.PROFESSIONS.has(StringName(str(k))):

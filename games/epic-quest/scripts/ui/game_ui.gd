@@ -20,6 +20,8 @@ const WINDOWS := {
 	&"teleport": "res://scripts/ui/windows/teleport_window.gd",
 	&"dungeons": "res://scripts/ui/windows/dungeon_window.gd",
 	&"workshop": "res://scripts/ui/windows/workshop_window.gd",
+	&"bestiary": "res://scripts/ui/windows/bestiary_window.gd",
+	&"whats_new": "res://scripts/ui/windows/whats_new_window.gd",
 }
 const HOTKEYS := {&"menu_inventory": &"inventory", &"menu_skills": &"skills", &"menu_quests": &"quests",
 	&"menu_map": &"map", &"menu_character": &"character"}
@@ -262,6 +264,7 @@ func show_rare_item(it: ItemInstance) -> void:
 	icon.icon_id = d.icon
 	icon.tint = d.tint if d.tint != Color.WHITE else col.lerp(Color.WHITE, 0.4)
 	icon.rarity = it.rarity
+	icon.rank = d.rank
 	h.add_child(icon)
 	var v := UiTheme.vbox(4)
 	h.add_child(v)

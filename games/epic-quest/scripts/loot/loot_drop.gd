@@ -81,6 +81,7 @@ func _ready() -> void:
 		# the real item model, big enough to recognise from the game camera,
 		# slightly tilted so a blade never shows only its edge
 		_visual = ItemVisuals.build(dat, item.rarity, 1.05 if dat.is_equipment() else 0.62)
+		ItemVisuals.apply_rank_finish(_visual, dat)
 		add_child(_visual)
 		_visual.position.y = HOVER
 		(_visual.get_child(0) as Node3D).rotation.z = 0.32

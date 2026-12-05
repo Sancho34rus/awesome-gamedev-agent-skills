@@ -273,6 +273,7 @@ func _craft_row(d: ItemData) -> Button:
 	icon.icon_id = d.icon
 	icon.tint = d.tint
 	icon.rarity = maxi(d.min_rarity, 1)
+	icon.rank = d.rank
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(icon)

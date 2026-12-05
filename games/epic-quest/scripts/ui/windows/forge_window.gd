@@ -149,6 +149,7 @@ func _fill_recipes() -> void:
 		icon.tint = d.tint
 		var rr: Vector2i = r.get("rarity", Vector2i(d.min_rarity, d.min_rarity))
 		icon.rarity = rr.x
+		icon.rank = d.rank
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(icon)
 		var lv := UiTheme.vbox(2)

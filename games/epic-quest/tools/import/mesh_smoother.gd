@@ -16,25 +16,37 @@ const QUANT := 100000.0
 static func smooth_mesh(src: ArrayMesh, strength := 0.85) -> ArrayMesh:
 	if src == null or src.get_blend_shape_count() > 0:
 		return src
-	var out := ArrayMesh.new()
-	out.resource_name = src.resource_name
+	return build(src, surfaces(src, true, strength))
+
+
+## Surface data of `src` ready for build(): Loop-subdivided when `smooth`,
+## otherwise the original arrays. Each entry: arrays, lods, prim, flags, mat, name.
+static func surfaces(src: ArrayMesh, smooth: bool, strength := 0.85) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for s in src.get_surface_count():
 		var arrays := src.surface_get_arrays(s)
 		var prim := src.surface_get_primitive_type(s)
 		var fmt := src.surface_get_format(s)
-		var mat := src.surface_get_material(s)
 		var res: Array = []
 		var lods := {}
-		if prim == Mesh.PRIMITIVE_TRIANGLES and arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() >= 3:
+		if smooth and prim == Mesh.PRIMITIVE_TRIANGLES and arrays[Mesh.ARRAY_INDEX] != null and (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() >= 3:
 			res = _subdivide(arrays, strength, (fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) != 0, lods)
 		if res.is_empty():
 			res = arrays
 			lods = {}
-		var flags := fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		out.add_surface_from_arrays(prim, res, [], lods, flags)
+		out.append({"arrays": res, "lods": lods, "prim": prim, "flags": fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS,
+			"mat": src.surface_get_material(s), "name": src.surface_get_name(s)})
+	return out
+
+
+static func build(src: ArrayMesh, surfs: Array[Dictionary]) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	out.resource_name = src.resource_name
+	for sd: Dictionary in surfs:
+		out.add_surface_from_arrays(sd["prim"], sd["arrays"], [], sd["lods"], sd["flags"])
 		var idx := out.get_surface_count() - 1
-		out.surface_set_material(idx, mat)
-		out.surface_set_name(idx, src.surface_get_name(s))
+		out.surface_set_material(idx, sd["mat"])
+		out.surface_set_name(idx, sd["name"])
 	return out
 
 

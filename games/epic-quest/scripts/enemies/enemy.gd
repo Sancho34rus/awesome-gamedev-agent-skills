@@ -162,13 +162,24 @@ func _build_model(sc: float) -> void:
 	if tier >= 2:
 		_overlay.set_shader_parameter(&"rim", 0.9 if tier == 3 else 0.6)
 		_overlay.set_shader_parameter(&"rim_color", TIER_COLORS[tier])
+	# bosses and elites get glowing eyes (slimes a glowing core) in the tier colour
+	var eye_glow := 0.0
+	var eye_col := Color(1.0, 0.45, 0.1)
+	if tier >= 2:
+		eye_glow = 2.5 if tier == 3 else 1.4
+		eye_col = TIER_COLORS[tier]
+	elif data.family == &"dragon":
+		eye_glow = 0.6
 	for mi in _meshes:
 		mi.material_overlay = _overlay
 		if mi.mesh:
+			var longest := mi.mesh.get_aabb().get_longest_axis_size()
+			if longest > 0.001:
+				mi.set_instance_shader_parameter(&"pattern_scale", 2.2 / longest)
 			for s in mi.mesh.get_surface_count():
 				var m := mi.get_active_material(s) as StandardMaterial3D
 				if m:
-					mi.set_surface_override_material(s, ModelLibrary.creature_material(m, data.tint, data.tint_strength))
+					mi.set_surface_override_material(s, ModelLibrary.creature_material(m, data.tint, data.tint_strength, data.family, eye_col, eye_glow))
 	if tier >= 2:
 		_aura = Vfx.emitter(self, TIER_COLORS[tier], 12, 0.25, 1.2, Vector3(0, 1.2, 0), Vector3(data.collision_radius, 0.2, data.collision_radius) * sc)
 		if _aura:
@@ -599,7 +610,7 @@ func _do_attack(delta: float) -> void:
 
 
 func _hit_info(mult: float, a: Dictionary) -> DamageInfo:
-	var info := DamageInfo.make(damage * mult * damage_buff * randf_range(0.9, 1.1), data.damage_type, self)
+	var info := DamageInfo.make(damage * mult * damage_buff * randf_range(0.9, 1.1) * Bestiary.defense_mult(data.family), data.damage_type, self)
 	var st := StringName(a.get("status", ""))
 	if st != &"":
 		info.with_status(st, float(a.get("status_chance", 0.4)), float(a.get("status_duration", 2.0 if st != &"stun" else 1.0)), float(a.get("status_power", 0.3)))
@@ -702,6 +713,8 @@ func take_damage(info: DamageInfo) -> void:
 			Audio.play_at(&"shield_hit", global_position, 0.1, -2.0)
 			Vfx.burst(global_position + Vector3.UP * 1.2 + _facing * 0.5, Color(1, 0.9, 0.6), 10, 4.0, 0.12, 0.25)
 	amount = _modify_incoming(amount, info)
+	if is_instance_valid(info.source) and info.source is Player:
+		amount *= Bestiary.damage_bonus(data.family)
 	amount = maxf(1.0, round(amount))
 	hp -= amount
 	_bar_visible_until = _now() + 6.0
@@ -787,6 +800,7 @@ func die(killer: Node3D) -> void:
 	var xp := int(data.xp * TIER_XP[tier] * (1.0 + (level - 1) * 0.08) * 1.15)
 	GameState.add_xp(xp)
 	GameState.kills += 1
+	Bestiary.record_kill(data.id, data.family)
 	Vfx.damage_number(global_position + Vector3.UP * (data.health_bar_height + 0.4), "+%d опыта" % xp, Color(0.75, 0.55, 1.0))
 	EventBus.enemy_killed.emit(data.id, data.family, global_position, level, tier)
 	_drop_loot()

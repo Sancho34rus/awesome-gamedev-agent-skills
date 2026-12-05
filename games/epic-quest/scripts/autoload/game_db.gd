@@ -43,6 +43,7 @@ func _ready() -> void:
 ## on exit).
 func _exit_tree() -> void:
 	ModelLibrary.clear()
+	IconPainter.clear_cache()
 	Vegetation._mesh_cache.clear()
 	MeshKit._cache.clear()
 	Vfx._slash_meshes.clear()

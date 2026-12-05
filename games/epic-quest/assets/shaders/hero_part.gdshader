@@ -19,14 +19,19 @@ uniform float glow_strength = 0.0;
 
 uniform float realism = 1.0;       // 0 = flat toon colours, 1 = material shading below
 uniform float rim_amount = 0.22;
+uniform int rank = 1;              // gear rank I-VI: engraved, then glowing runes, sparks, divine filigree
+uniform vec4 rank_color : source_color = vec4(0.4, 0.85, 1.0, 1.0);
+uniform float ao_amount = 0.85;    // baked vertex-colour occlusion (see tools/import/ao_baker.gd)
 
 const vec3 SKIN_REF = vec3(0.92, 0.53, 0.34); // KayKit skin tone in linear space
 
 varying vec3 obj_pos;
 varying float rel_h;
+varying float baked_ao;
 
 void vertex() {
 	obj_pos = VERTEX;
+	baked_ao = COLOR.r;
 	rel_h = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - NODE_POSITION_WORLD.y;
 }
 
@@ -113,14 +118,54 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(hb) * r1 + dFdy(hb) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
+	// gear rank finish on armour and weapons (never on skin, hair or eyes)
+	vec3 rank_emit = vec3(0.0);
+	if (rank >= 2 && m.r < 0.5 && m.g < 0.5 && m.b < 0.5) {
+		float rk = float(rank - 1);              // 1..5
+		float field = vnoise(obj_pos * 9.0) * 0.6 + vnoise(obj_pos * 19.0) * 0.4;
+		float iso = abs(fract(field * 7.0) - 0.5);
+		float gate = smoothstep(0.42, 0.58, vnoise(obj_pos * 5.0 + vec3(3.1)));
+		float lines = (1.0 - smoothstep(0.0, 0.06, iso)) * gate;
+		// II: engraved grooves; III+: the grooves glow and pulse
+		c *= 1.0 - lines * 0.35;
+		float pulse = 0.7 + 0.3 * sin(TIME * 2.2 + field * 9.0);
+		if (rank >= 3) {
+			rank_emit += rank_color.rgb * lines * (0.35 + 0.35 * (rk - 2.0)) * pulse;
+		}
+		// IV+: ember veins in the crevices
+		if (rank >= 4) {
+			float vein = 1.0 - smoothstep(0.0, 0.08, abs(vnoise(obj_pos * 14.0) - 0.5));
+			rank_emit += rank_color.rgb * vein * (1.0 - baked_ao) * 0.9;
+		}
+		// V+: twinkling star sparks
+		if (rank >= 5) {
+			vec3 cell = floor(obj_pos * 70.0);
+			float star = step(0.985, hash3(cell)) * (0.5 + 0.5 * sin(TIME * 4.0 + hash3(cell + 7.0) * 40.0));
+			rank_emit += mix(rank_color.rgb, vec3(1.0), 0.6) * star * 2.0;
+		}
+		// VI: polished gold filigree and a slow divine sheen
+		if (rank >= 6) {
+			c = mix(c, vec3(1.0, 0.78, 0.32) * (0.8 + 0.3 * field), lines * 0.8);
+			metal = max(metal, lines);
+			float sweep = pow(0.5 + 0.5 * sin(rel_h * 3.0 - TIME * 1.5), 12.0);
+			rank_emit += rank_color.rgb * sweep * 0.25;
+		}
+		rough = mix(rough, rough * 0.7, min(rk * 0.2, 1.0));
+	}
+	// baked occlusion: creases and seams darken albedo a little and ambient fully
+	float occ = mix(1.0, baked_ao, ao_amount);
+	c *= mix(1.0, occ, 0.55);
+	AO = occ;
+	AO_LIGHT_AFFECT = 0.25;
 	ALBEDO = c;
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	RIM = rim_amount * realism;
 	RIM_TINT = 0.4;
+	EMISSION = rank_emit;
 	if (glow_strength > 0.0) {
 		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
 		float pulse = 0.75 + 0.25 * sin(TIME * 3.0);
-		EMISSION = glow_color.rgb * glow_strength * (rim * pulse + 0.08);
+		EMISSION += glow_color.rgb * glow_strength * (rim * pulse + 0.08);
 	}
 }

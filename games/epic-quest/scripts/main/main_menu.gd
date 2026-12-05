@@ -4,11 +4,13 @@ extends Node
 
 const WORLD_SCENE := "res://scenes/worlds/emerald_meadows.tscn"
 const CREATOR_SCENE := "res://scenes/main/character_creator.tscn"
+const WhatsNew := preload("res://scripts/ui/windows/whats_new_window.gd")
 
 var backdrop: MenuBackdrop
 var ui: Control
 var _window: UiWindow
 var _confirm: Control
+var _news_dot: Control
 var _hero: HeroModel
 
 
@@ -115,13 +117,27 @@ func _build_ui(has_save: bool) -> void:
 		col.add_child(il)
 	col.add_child(UiTheme.button("Новая игра", func() -> void: _new_game(has_save), Vector2(420, 64), 24))
 	col.add_child(UiTheme.button("Настройки", _settings, Vector2(420, 64), 24))
-	col.add_child(UiTheme.button("Об игре", _about, Vector2(420, 64), 24))
+	var info_row := UiTheme.hbox(10)
+	info_row.custom_minimum_size.x = 420
+	info_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(info_row)
+	var about := UiTheme.button("Об игре", _about, Vector2(205, 64), 22)
+	about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_row.add_child(about)
+	var news := UiTheme.button("Что нового", _whats_new, Vector2(205, 64), 22)
+	news.name = "WhatsNew"
+	news.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_row.add_child(news)
+	if WhatsNew.is_unread():
+		_news_dot = UiTheme.red_dot(16.0)
+		_news_dot.position = Vector2(8, 8)
+		news.add_child(_news_dot)
 	if not Settings.is_mobile():
 		col.add_child(UiTheme.button("Выход", func() -> void: get_tree().quit(), Vector2(420, 64), 24))
 	for c in col.get_children():
 		if c is Button:
 			(c as Button).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var ver := UiTheme.label("Вертикальный срез · Изумрудные луга · v0.1", 15, UiTheme.TEXT_DIM)
+	var ver := UiTheme.label("Версия %s · 7 регионов · герои до 100 уровня" % WhatsNew.VERSION, 15, UiTheme.TEXT_DIM)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -172,6 +188,20 @@ func _settings() -> void:
 	var w := (load("res://scripts/ui/windows/settings_window.gd") as GDScript).new() as UiWindow
 	ui.add_child(w)
 	w.setup(self, null)
+	w.closed.connect(func() -> void:
+		w.queue_free()
+		_window = null)
+	_window = w
+
+
+func _whats_new() -> void:
+	if _window:
+		return
+	var w := WhatsNew.new() as UiWindow
+	ui.add_child(w)
+	w.setup(self, null)
+	if is_instance_valid(_news_dot):
+		_news_dot.queue_free()
 	w.closed.connect(func() -> void:
 		w.queue_free()
 		_window = null)
