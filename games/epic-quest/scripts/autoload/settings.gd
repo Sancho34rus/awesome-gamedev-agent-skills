@@ -34,6 +34,9 @@ var hud_frame_pos := 0      ## hero HP/MP panel: 0 top-left, 1 top-centre, 2 top
 var difficulty := 1
 var autosave := true
 var vibration := true        ## short vibration on heavy hits (phones)
+## Opening a window (bag, map, shop…) pauses the world. Off by default: the
+## hero keeps fighting (auto-battle, the attacked target) while you look around.
+var pause_in_menus := false
 ## Auto-loot picks up equipment only from this rarity on (0 all, 1 green, 2 blue, 3 purple).
 ## Gold, materials and potions are always picked up.
 var pickup_min_rarity := 0
@@ -169,7 +172,7 @@ func save_settings() -> void:
 	for key in ["quality", "render_scale", "shadows", "vegetation_density", "particle_density", "view_distance",
 			"post_effects", "fps_limit", "master_volume", "sfx_volume", "music_volume", "camera_sensitivity",
 			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale", "text_scale", "hud_frame_pos",
-			"difficulty", "autosave", "vibration", "pickup_min_rarity", "control_mode"]:
+			"difficulty", "autosave", "vibration", "pickup_min_rarity", "control_mode", "pause_in_menus"]:
 		cfg.set_value("settings", key, get(key))
 	cfg.set_value("settings", "layout_version", LAYOUT_VERSION)
 	for action: StringName in key_binds:
@@ -198,6 +201,7 @@ func reset_defaults() -> void:
 	difficulty = 1
 	autosave = true
 	vibration = true
+	pause_in_menus = false
 	pickup_min_rarity = 0
 	control_mode = 0
 	apply_preset(1 if is_mobile() else 2, false)

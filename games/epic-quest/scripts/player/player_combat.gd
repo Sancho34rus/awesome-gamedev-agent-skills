@@ -82,9 +82,28 @@ func _process(delta: float) -> void:
 			SkillExecutor.execute(p["skill"], player, tgt)
 	_validate_target()
 	_update_ring()
-	if player.is_dead() or InputState.ui_blocking:
+	if player.is_dead():
+		return
+	if InputState.ui_blocking:
+		_fight_behind_menu()
 		return
 	_read_input()
+
+
+## With a window open (and the world running) the hero keeps hitting the target
+## he was fighting, as long as it is alive and in reach. Auto-battle and a
+## clicked attack order steer him on their own.
+func _fight_behind_menu() -> void:
+	if GameState.auto_hunt or player.state != Player.State.NORMAL or player.status.is_disabled() or is_attacking():
+		return
+	if player.click_mover and player.click_mover.order != ClickMover.Order.NONE:
+		return
+	var t := target as Enemy
+	if t == null or not is_instance_valid(t) or t.is_dead() or not t.is_inside_tree():
+		return
+	if t.global_position.distance_to(player.global_position) > player.auto_hunt.attack_range(t) + 0.3:
+		return
+	basic_attack()
 
 
 func _read_input() -> void:

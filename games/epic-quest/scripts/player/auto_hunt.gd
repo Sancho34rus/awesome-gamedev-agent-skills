@@ -98,9 +98,7 @@ func _process(delta: float) -> void:
 		move_dir = Vector3.ZERO
 		_stuck = 0.0
 		return
-	if InputState.ui_blocking:
-		move_dir = Vector3.ZERO
-		return
+	# an open window (bag, map, shop) does not stop the hunt
 	_think -= delta
 	if _think > 0.0:
 		_track_stuck(delta)

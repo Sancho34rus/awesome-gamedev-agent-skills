@@ -168,6 +168,7 @@ func _build(_ctx: Variant) -> void:
 	var extra := _section(grid, &"extra", "Дополнительно")
 	_box(extra, "Показывать урон", "damage_numbers")
 	_box(extra, "Автоподбор предметов", "auto_pickup")
+	_box(extra, "Пауза при открытом окне", "pause_in_menus")
 	var pick := OptionButton.new()
 	pick.name = "PickupRarity"
 	pick.focus_mode = Control.FOCUS_NONE

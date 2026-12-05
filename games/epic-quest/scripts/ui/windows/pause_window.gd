@@ -6,11 +6,11 @@ var _status: Label
 
 func _init() -> void:
 	super._init()
-	window_title = "Пауза"
+	window_title = "Меню"
 	panel_size = Vector2(560, 600)
 
 
-func _build(_ctx: Variant) -> void:
+func _build(ctx: Variant) -> void:
 	var v := UiTheme.vbox(12)
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -21,7 +21,10 @@ func _build(_ctx: Variant) -> void:
 	v.add_child(UiTheme.button("Главное меню", _to_menu, Vector2(0, 60), 22))
 	if not Settings.is_mobile():
 		v.add_child(UiTheme.button("Выйти из игры", _quit, Vector2(0, 60), 22))
-	_status = UiTheme.label("Игра сохраняется автоматически каждые 45 секунд.", 16, UiTheme.TEXT_DIM)
+	var note := "Игра сохраняется автоматически каждые 45 секунд."
+	if not bool(game_ui.call("should_pause", &"pause", ctx)):
+		note += "\nБой продолжается за окном (пауза — в настройках, «Дополнительно»)."
+	_status = UiTheme.label(note, 16, UiTheme.TEXT_DIM)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_status)

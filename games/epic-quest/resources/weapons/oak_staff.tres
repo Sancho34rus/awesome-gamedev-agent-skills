@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_i82gj")
 id = &"oak_staff"
-display_name = "Посох древнего дуба"
+display_name = "Дубовый посох"
 description = "Вырезан из ветви дуба, пережившего тысячу зим."
 slot = &"main_hand"
 weapon_type = &"staff"

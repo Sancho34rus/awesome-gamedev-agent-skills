@@ -162,7 +162,7 @@ func _items() -> void:
 		"base_stats": {"spell_power": Vector2(17, 22), "max_mp": Vector2(15, 25)}, "visual_parts": ["Mage:1H_Wand"],
 		"tint": Color(0.7, 0.8, 1.0), "tint_strength": 0.6, "icon": &"wand", "base_price": 95, "damage_type": &"arcane",
 		"description": "Серебряный жезл, светящийся в темноте.", "source_text": "Скелеты, сундуки"})
-	_item("weapons", "oak_staff", "Посох древнего дуба", W, {"slot": &"main_hand", "weapon_type": &"staff", "two_handed": true, "item_level": 4,
+	_item("weapons", "oak_staff", "Дубовый посох", W, {"slot": &"main_hand", "weapon_type": &"staff", "two_handed": true, "item_level": 4,
 		"base_stats": {"spell_power": Vector2(18, 23), "vitality": Vector2(2, 4), "hp_regen": Vector2(0.6, 1.2)}, "model_path": "res://assets/models/weapons/Skeleton_Staff.glb",
 		"tint": Color(0.55, 0.4, 0.2), "tint_strength": 0.6, "icon": &"staff", "base_price": 85,
 		"description": "Вырезан из ветви дуба, пережившего тысячу зим.", "source_text": "Орки, сундуки"}.merged(bone_grip))

@@ -82,7 +82,14 @@ All models, sounds and fonts are committed, so no download is needed.
 | Potions HP / MP | Q / F | D-pad down / D-pad left | buttons |
 | Auto-battle on/off | H | left stick click | tap the big attack button (hold = attack) |
 | Inventory, skills, quests, map, hero | I, N, L, M, C | Back (inventory) | top bar |
-| Pause / close window | Esc | Start / B | ☰ / Back |
+| Menu / close window | Esc | Start / B | ☰ / Back |
+
+Windows (bag, hero, skills, map, shops, menu) do not pause the game: the hero
+keeps fighting behind them. Auto-battle goes on hunting, a clicked attack
+order goes on, and without either the hero keeps hitting the target he was
+fighting while it is in reach. Dying closes the window. Settings →
+Дополнительно → "Пауза при открытом окне" brings back the pause. On phones
+the game always pauses when the app goes to the background.
 
 **Mouse controls work like Lineage 2** (the default on PC): the cursor stays
 free. A left click on the ground walks the hero there and shows a green ring.
@@ -142,7 +149,18 @@ gamepad covers combat, pause and closing windows.
   found staves and wands in only about 15% of drops: their two weapon types
   were outnumbered by armour pieces about five to one. Now it is about 35%.
   There are also three druid-only weapons (Жезл шипов рощи, Посох древнего
-  дуба, Посох лунной рощи) and a druid totem.
+  дуба, Посох лунной рощи), a druid totem and a druid shield (Щит из коры
+  древня). Druids wear shields and totems with a wand; staves take both hands.
+  Every weapon's tooltip says which classes can use it.
+- **Exported builds keep text resources as text**
+  (`editor/export/convert_text_resources_to_binary=false`). The Godot 4.7
+  binary conversion dropped every PackedStringArray in exports: classes lost
+  their weapon lists (tooltips said "Для классов: никому", nobody could equip
+  new weapons, druids never got weapon drops), their starting items, talent
+  branch names and attack combos, and gear lost its class locks and looks. The
+  editor and the tests never saw it. Now `EpicQuest --headless -- --self-check`
+  runs `DataCheck` on the loaded data and exits with code 1 on any problem; CI
+  runs it on the exported Linux build.
 - **Monsters** have 30% more health and deal 20% more damage than their data
   says, and give 15% more experience.
 - **HUD** follows `docs/ui_reference/hud.png`: a round portrait with the level
@@ -195,7 +213,7 @@ godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cos
 ```
 
 `smoke_test.gd` plays the whole slice through the real scenes and buttons, like
-a player would. It runs 175 checks on desktop and 180 on mobile:
+a player would. It runs 177 checks on desktop and 182 on mobile:
 
 - **Main menu.** The menu without a save. Every setting, which must apply live
   and persist. The "About" screen with its licenses.
@@ -217,7 +235,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 593 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 597 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits

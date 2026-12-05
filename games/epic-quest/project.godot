@@ -25,6 +25,12 @@ SaveManager="*res://scripts/autoload/save_manager.gd"
 Audio="*res://scripts/autoload/audio.gd"
 SceneRouter="*res://scripts/autoload/scene_router.gd"
 
+[editor]
+
+; text resources stay text in exports: the 4.7 binary conversion drops
+; PackedStringArray values (class weapons, item class locks, model parts)
+export/convert_text_resources_to_binary=false
+
 [debug]
 
 gdscript/warnings/unused_parameter=0

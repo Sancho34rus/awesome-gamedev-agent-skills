@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_drd"]
+
+[resource]
+script = ExtResource("1_drd")
+id = &"bark_shield"
+display_name = "Щит из коры древня"
+description = "Кора древня сама затягивает трещины. Щит друида: держит удары и питает заклинания силой леса."
+category = 1
+slot = &"off_hand"
+weapon_type = &"shield"
+item_level = 6
+base_stats = {
+&"armor": Vector2(18, 24),
+&"max_hp": Vector2(30, 45),
+&"spell_power": Vector2(8, 12),
+&"hp_regen": Vector2(0.5, 1.0)
+}
+visual_parts = PackedStringArray("Knight:Round_Shield")
+tint = Color(0.45, 0.32, 0.18, 1)
+tint_strength = 0.7
+icon = &"shield"
+class_restriction = PackedStringArray("druid")
+base_price = 115
+source_text = "Монстры (только для друида)"

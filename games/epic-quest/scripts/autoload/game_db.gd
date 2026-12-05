@@ -33,6 +33,8 @@ func _ready() -> void:
 		for res in _load_dir(DIRS[key]):
 			_register(key, res)
 	print("[GameDB] classes=%d items=%d monsters=%d loot=%d quests=%d" % [classes.size(), items.size(), monsters.size(), loot_tables.size(), quests.size()])
+	if OS.get_cmdline_user_args().has("--self-check") or OS.get_cmdline_args().has("--self-check"):
+		DataCheck.run_and_quit.call_deferred(get_tree())
 
 
 ## On quit, release everything held in static caches before the engine shuts

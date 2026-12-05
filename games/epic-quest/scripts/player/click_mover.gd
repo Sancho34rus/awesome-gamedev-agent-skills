@@ -218,8 +218,8 @@ func _process(delta: float) -> void:
 	if not InputState.clicking() or player.is_dead():
 		cancel()
 		return
-	if InputState.ui_blocking or player.state != Player.State.NORMAL or player.status.is_disabled():
-		return
+	if player.state != Player.State.NORMAL or player.status.is_disabled():
+		return   # an open window does not cancel the order: the hero keeps hitting
 	if InputState.move_vector().length() > 0.15:
 		cancel()   # the keyboard takes over
 		return

@@ -114,6 +114,10 @@ jobs:
         working-directory: ${{ env.PROJECT }}
         run: timeout 120 build/linux/EpicQuest.x86_64 --headless --quit-after 600
 
+      - name: Check the exported game data (classes, weapons, gear looks)
+        working-directory: ${{ env.PROJECT }}
+        run: timeout 120 build/linux/EpicQuest.x86_64 --headless -- --self-check
+
       - name: Export Android (debug-signed APK)
         id: android
         continue-on-error: true

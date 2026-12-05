@@ -1,6 +1,7 @@
 extends CanvasLayer
-## Root of the in-game UI. Owns the HUD and opens/closes windows (pausing the
-## world meanwhile), handles menu hotkeys, the death screen, the boss victory
+## Root of the in-game UI. Owns the HUD and opens/closes windows (the world
+## keeps running unless Settings.pause_in_menus is on or the app went to the
+## background), handles menu hotkeys, the death screen, the boss victory
 ## popup and the rare-loot popup.
 
 const WINDOWS := {
@@ -86,9 +87,18 @@ func open_window(id: StringName, ctx: Variant = null) -> void:
 	current_id = id
 	InputState.ui_blocking = true
 	InputState.joy = Vector2.ZERO
-	get_tree().paused = true
+	get_tree().paused = should_pause(id, ctx)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible = false
+
+
+## Windows do not stop the fight: the hero keeps hunting and hitting his target
+## behind the bag or the map. The pause menu opened because the phone app went
+## to the background (and every window with the setting on) pauses the world.
+func should_pause(id: StringName, ctx: Variant = null) -> bool:
+	if Settings.pause_in_menus:
+		return true
+	return id == &"pause" and ctx is Dictionary and (ctx as Dictionary).get("background", false)
 
 
 func _close_current(resume: bool) -> void:
@@ -129,7 +139,9 @@ func _notification(what: int) -> void:
 		_toggle_pause()
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if current == null and (_death == null or not _death.visible) and is_inside_tree() and Settings.is_mobile():
-			open_window(&"pause", null)
+			open_window(&"pause", {"background": true})
+		elif current and Settings.is_mobile() and is_inside_tree():
+			get_tree().paused = true   # the app is hidden: never fight unattended
 
 
 func _toggle_pause() -> void:
@@ -178,6 +190,9 @@ func _on_player_died() -> void:
 	await get_tree().create_timer(1.6).timeout
 	if world == null or not (world.get("player") as Player).is_dead():
 		return
+	if current:   # killed behind an open window: the death screen replaces it
+		_close_current(false)
+		get_tree().paused = false
 	if _death == null:
 		_death = Control.new()
 		_death.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

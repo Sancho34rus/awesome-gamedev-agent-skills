@@ -722,6 +722,41 @@ func _feedback_round() -> void:
 	var cell := float(inv.get("_cell"))
 	_check(cell <= (92.0 if InputState.touch_mode else 84.0) and cell >= 64.0, "bag cells are compact (%.0f px)" % cell)
 	ui.call("close_window")
+	await _frames(2)
+	# windows do not stop the fight
+	var foe := _nearest_enemy(player)
+	if foe:
+		player.place_at(foe.global_position + Vector3(0, 0, 1.6), 0.0)
+		await _frames(3)
+		player.combat.set_target(foe)
+		var hp0 := foe.hp
+		ui.call("open_window", &"inventory")
+		await _secs(2.5)
+		_check(ui.get("current") != null and not get_tree().paused, "the bag is open and the world keeps running")
+		_check(foe.is_dead() or foe.hp < hp0, "behind the bag the hero keeps hitting his target (%.0f -> %.0f HP)" % [hp0, foe.hp])
+		ui.call("close_window")
+		await _frames(3)
+		var foe2 := _nearest_enemy(player)
+		if foe2:
+			player.place_at(foe2.global_position + Vector3(0, 0, 6.0), 0.0)
+			await _frames(3)
+			GameState.auto_hunt = true
+			var hp2 := foe2.hp
+			ui.call("open_window", &"map")
+			await _secs(5.0)
+			_check(foe2.is_dead() or foe2.hp < hp2, "behind the map auto-battle walks up and fights (%.0f -> %.0f HP)" % [hp2, foe2.hp])
+			ui.call("close_window")
+			GameState.auto_hunt = false
+	else:
+		_check(false, "a monster to fight behind the menu")
+	Settings.pause_in_menus = true
+	ui.call("open_window", &"skills")
+	await _frames(3)
+	_check(get_tree().paused, "the \"Пауза при открытом окне\" setting pauses the world")
+	ui.call("close_window")
+	await _frames(2)
+	Settings.pause_in_menus = false
+	_check(not get_tree().paused, "closing resumes the world")
 	_no_errors("feedback round")
 
 
@@ -1995,6 +2030,14 @@ func _workshop_and_professions() -> void:
 	_check(ItemTooltip.describe(helm, false).contains("все классы"), "armour tooltip: all classes")
 	var only_druid := GameDB.get_item(&"ancient_oak_staff")
 	_check(only_druid != null and Crafting.classes_for(only_druid) == ([&"druid"] as Array[StringName]), "druid-only staves exist")
+	var bark := GameDB.get_item(&"bark_shield")
+	var wand := LootGenerator.create(&"thorn_wand", 6, 1)
+	GameState.equip(wand, false)
+	_check(bark != null and Crafting.classes_for(bark) == ([&"druid"] as Array[StringName]) and GameState.can_equip(LootGenerator.create(&"bark_shield", 6, 1))["ok"], "the druid has his own shield and wears it with a wand")
+	var shields := GameDB.items.values().filter(func(d: ItemData) -> bool: return d.slot == &"off_hand" and GameState.can_equip(LootGenerator.create(d.id, 6, 1))["ok"])
+	_check(shields.size() >= 6, "the druid can wear %d off-hands (shields and totems)" % shields.size())
+	var dp := DataCheck.problems()
+	_check(dp.is_empty(), "data self-check: every weapon has its classes, every class its weapons %s" % ", ".join(dp))
 	# druid weapon drops: a fair share and a guaranteed one at most every few drops
 	LootGenerator.drops_since_weapon = 0
 	var weapons := 0

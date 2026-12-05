@@ -383,11 +383,20 @@ func _windows(world: Node) -> void:
 	for id: StringName in [&"inventory", &"character", &"skills", &"quests", &"map", &"pause", &"settings", &"stash"]:
 		ui.call("open_window", id, null)
 		await _frames(3)
-		_check(ui.get("current") != null and get_tree().paused, "window %s opens and pauses" % id)
+		_check(ui.get("current") != null and not get_tree().paused, "window %s opens, the world keeps running" % id)
 		await _fits(ui, String(id))
 		ui.call("close_window")
 		await _frames(2)
-	_check(not get_tree().paused, "game resumes after closing")
+	_check(not get_tree().paused, "game runs after closing")
+	# the old behaviour is one switch away
+	settings.pause_in_menus = true
+	ui.call("open_window", &"map", null)
+	await _frames(3)
+	_check(get_tree().paused, "with \"Пауза при открытом окне\" a window pauses the world")
+	ui.call("close_window")
+	await _frames(2)
+	_check(not get_tree().paused, "and closing it resumes")
+	settings.pause_in_menus = false
 	# hotkeys
 	await _key(KEY_I)
 	await _frames(3)
