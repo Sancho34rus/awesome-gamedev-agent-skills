@@ -46,6 +46,9 @@ func _build(_ctx: Variant) -> void:
 		_save())
 	_row("Ограничение FPS", fps)
 	_check("Показывать FPS", "show_fps")
+	if not Settings.is_mobile():
+		_check("Полноэкранный режим", "fullscreen")
+	_slider("Масштаб интерфейса", "ui_scale", 0.8, 1.25, 0.05, true, false)
 	var note := UiTheme.label("* применяется при следующей загрузке локации", 15, UiTheme.TEXT_DIM)
 	_rows.add_child(note)
 	_header("Звук")
@@ -61,6 +64,13 @@ func _build(_ctx: Variant) -> void:
 	var keys := UiTheme.rich()
 	keys.text = "[color=#b0a890]ПК: WASD — движение · Пробел — прыжок · Shift — перекат · ЛКМ/J — атака · ПКМ/K — сильная атака · 1–4 — навыки · R — ультимейт · E — взаимодействие · Tab — цель · Q/F — зелья · I/N/L/M/C — меню · Esc — пауза · Alt — курсор\nТелефон: левый джойстик — движение, свайп справа — камера, кнопки справа — бой.[/color]"
 	_rows.add_child(keys)
+	var bottom := UiTheme.hbox(12)
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom.add_child(UiTheme.button("Сбросить по умолчанию", func() -> void:
+		Settings.reset_defaults()
+		_rebuild(), Vector2(320, 56)))
+	bottom.add_child(UiTheme.button("Готово", close, Vector2(200, 56)))
+	_rows.add_child(bottom)
 
 
 func _header(t: String) -> void:
@@ -80,7 +90,9 @@ func _row(label: String, ctrl: Control) -> void:
 	_rows.add_child(h)
 
 
-func _slider(label: String, prop: String, mn: float, mx: float, step: float, percent: bool) -> void:
+## `live` = apply while dragging; otherwise apply when the drag ends (UI scale
+## would otherwise move the slider under the finger).
+func _slider(label: String, prop: String, mn: float, mx: float, step: float, percent: bool, live := true) -> void:
 	var h := UiTheme.hbox(10)
 	var s := HSlider.new()
 	s.min_value = mn
@@ -96,10 +108,17 @@ func _slider(label: String, prop: String, mn: float, mx: float, step: float, per
 	h.add_child(val)
 	var fmt := func(v: float) -> String: return ("%d%%" % int(round(v * 100))) if percent else ("%.2f" % v)
 	val.text = fmt.call(s.value)
-	s.value_changed.connect(func(v: float) -> void:
-		Settings.set(prop, v)
-		val.text = fmt.call(v)
-		_save())
+	if live:
+		s.value_changed.connect(func(v: float) -> void:
+			Settings.set(prop, v)
+			val.text = fmt.call(v)
+			_save())
+	else:
+		s.value_changed.connect(func(v: float) -> void: val.text = fmt.call(v))
+		s.drag_ended.connect(func(changed: bool) -> void:
+			if changed:
+				Settings.set(prop, s.value)
+				_save())
 	_row(label, h)
 
 
@@ -120,6 +139,18 @@ func _save() -> void:
 
 func _save_and_rebuild() -> void:
 	_save()
-	for c in _rows.get_children():
+	_rebuild()
+
+
+## Rebuilds the whole page (after a preset or reset), keeping the scroll offset.
+func _rebuild() -> void:
+	var scroll := 0
+	for c in body.get_children():
+		if c is ScrollContainer:
+			scroll = (c as ScrollContainer).scroll_vertical
+		body.remove_child(c)
 		c.queue_free()
 	_build(null)
+	for c in body.get_children():
+		if c is ScrollContainer:
+			(c as ScrollContainer).set_deferred(&"scroll_vertical", scroll)

@@ -88,6 +88,18 @@ func notify(text: String, col := UiTheme.BAD) -> void:
 	EventBus.notify.emit(text, col)
 
 
+## Width the panel really gets on this screen (UI scale shrinks the canvas).
+func available_width() -> float:
+	var vp := get_viewport_rect().size.x if is_inside_tree() else 1600.0
+	return minf(panel_size.x, vp - 40.0)
+
+
+## Number of item-grid columns that fit next to `reserved` pixels of other
+## content (detail panes, paper doll). Keeps windows on screen on phones.
+func grid_columns(max_cols: int, reserved: float, cell := 82.0, min_cols := 4) -> int:
+	return clampi(int((available_width() - reserved) / cell), min_cols, max_cols)
+
+
 ## Scrollable grid of ItemSlots for a list of items.
 static func item_grid(columns: int) -> Array:
 	var scroll := ScrollContainer.new()

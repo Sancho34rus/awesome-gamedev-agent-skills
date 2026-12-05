@@ -120,6 +120,25 @@ func _on_open_ui(ui_name: StringName, ctx: Variant) -> void:
 			open_window(ui_name, ctx)
 
 
+## Android back button / app sent to background.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_toggle_pause()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if current == null and (_death == null or not _death.visible) and is_inside_tree() and Settings.is_mobile():
+			open_window(&"pause", null)
+
+
+func _toggle_pause() -> void:
+	if current:
+		if current_id == &"settings":
+			replace_window(&"pause", null)
+		else:
+			close_window()
+	elif _death == null or not _death.visible:
+		open_window(&"pause", null)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey or event is InputEventJoypadButton):
 		return

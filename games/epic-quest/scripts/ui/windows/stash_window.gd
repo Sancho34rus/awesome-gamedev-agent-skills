@@ -27,7 +27,7 @@ func _build(_ctx: Variant) -> void:
 	h.add_child(lv)
 	_bag_label = UiTheme.label("", 22, UiTheme.GOLD, &"title")
 	lv.add_child(_bag_label)
-	var g1: Array = UiWindow.item_grid(8)
+	var g1: Array = UiWindow.item_grid(clampi(int((available_width() - 120.0) * 0.5 / 82.0), 4, 8))
 	lv.add_child(g1[0])
 	_bag_grid = g1[1]
 	var rv := UiTheme.vbox(6)
@@ -35,7 +35,7 @@ func _build(_ctx: Variant) -> void:
 	h.add_child(rv)
 	_stash_label = UiTheme.label("", 22, UiTheme.GOLD, &"title")
 	rv.add_child(_stash_label)
-	var g2: Array = UiWindow.item_grid(8)
+	var g2: Array = UiWindow.item_grid(clampi(int((available_width() - 120.0) * 0.5 / 82.0), 4, 8))
 	rv.add_child(g2[0])
 	_stash_grid = g2[1]
 	var foot := UiTheme.hbox(10)

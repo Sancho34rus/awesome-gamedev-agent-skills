@@ -318,6 +318,7 @@ func _scatter_nature() -> void:
 	for key in ["common", "pine", "birch", "dead", "twisted", "bush", "bush_f", "rock_b", "rock_m", "grass", "grass_t", "flower1", "flower3", "clover", "fern", "mush"]:
 		lists[key] = [] as Array[Transform3D]
 	# trees
+	var border_keep: float = [0.5, 0.75, 1.0, 1.0][clampi(Settings.quality, 0, 3)]
 	var step := 5.5
 	var x := -half
 	while x < half:
@@ -326,6 +327,9 @@ func _scatter_nature() -> void:
 			var px := x + rng.randf_range(-2.2, 2.2)
 			var pz := z + rng.randf_range(-2.2, 2.2)
 			var fd := _forest_density(px, pz)
+			var keep_roll := rng.randf()
+			# decorative border forest (outside the playable area) is thinned on weak presets
+			var border := maxf(absf(px), absf(pz)) >= 118.0
 			if rng.randf() < fd and not _blocked(px, pz, 1.5):
 				var h := ground(px, pz)
 				var kind := "common"
@@ -337,6 +341,9 @@ func _scatter_nature() -> void:
 				elif r < 0.18 and fd > 0.5:
 					kind = "twisted"
 				var s := rng.randf_range(0.85, 1.35)
+				if border and keep_roll > border_keep:
+					z += step
+					continue   # same random sequence on every preset, so the playable area is identical
 				(lists[kind] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * s), Vector3(px, h - 0.15, pz)))
 				if maxf(absf(px), absf(pz)) < 118.0:
 					Vegetation.add_cylinder_collider(nature_root, Vector3(px, h, pz), 0.38 * s, 5.0)
@@ -411,6 +418,9 @@ func _scatter_nature() -> void:
 		var all: Array[Transform3D] = lists[key]
 		var variants: Array = files[key]
 		var shadows := not (key in ["grass", "grass_t", "clover", "mush", "fern", "flower1", "flower3"])
+		# tree/bush shadows are the most expensive shadow casters: only on high presets
+		if key in ["common", "pine", "birch", "dead", "twisted", "bush", "bush_f"] and Settings.quality < 2:
+			shadows = false
 		for vi in variants.size():
 			var subset: Array[Transform3D] = []
 			for i in range(vi, all.size(), variants.size()):

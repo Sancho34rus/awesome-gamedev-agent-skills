@@ -97,7 +97,10 @@ func _build(_ctx: Variant) -> void:
 	_bag_page = UiTheme.vbox(8)
 	_bag_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_bag_page)
-	var filters := UiTheme.hbox(6)
+	# wraps onto a second line on narrow (phone / large UI scale) screens
+	var filters := HFlowContainer.new()
+	filters.add_theme_constant_override("h_separation", 6)
+	filters.add_theme_constant_override("v_separation", 6)
 	_bag_page.add_child(filters)
 	for f: Array in FILTERS:
 		var fid := String(f[1])
@@ -106,9 +109,6 @@ func _build(_ctx: Variant) -> void:
 		b.button_pressed = fid == _filter
 		filters.add_child(b)
 		_filter_buttons.append(b)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filters.add_child(spacer)
 	var sort := OptionButton.new()
 	sort.focus_mode = Control.FOCUS_NONE
 	sort.add_theme_font_size_override("font_size", 16)
@@ -121,7 +121,7 @@ func _build(_ctx: Variant) -> void:
 			sort.select(0)
 			_refresh_bag())
 	filters.add_child(sort)
-	var gl: Array = UiWindow.item_grid(9)
+	var gl: Array = UiWindow.item_grid(grid_columns(9, 610.0 + 150.0))
 	_bag_page.add_child(gl[0])
 	_grid = gl[1]
 	var foot := UiTheme.hbox(8)

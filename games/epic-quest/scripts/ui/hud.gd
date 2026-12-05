@@ -385,6 +385,10 @@ func _build_feeds() -> void:
 
 # =================================================================== updates
 func _process(delta: float) -> void:
+	# touch mode can be switched from anywhere (game UI start-up on phones, first
+	# touch, keyboard use); keep the touch-only controls in sync with it
+	if _touch_shown != (1 if InputState.touch_mode else 0):
+		_update_touch_visibility()
 	if player == null or not is_instance_valid(player):
 		return
 	# HP chip lag
@@ -506,6 +510,23 @@ func _refresh_quests() -> void:
 		c.queue_free()
 	var qs := Quests.active_quests()
 	if qs.is_empty():
+		var hint := UiTheme.rich(380)
+		hint.add_theme_font_size_override("normal_font_size", 17)
+		hint.add_theme_constant_override("outline_size", 4)
+		hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var any_available := false
+		for q: QuestData in GameDB.quests.values():
+			if Quests.state(q.id) == "available":
+				any_available = true
+				break
+		if any_available:
+			hint.text = "[color=#f5cc6a]Нет активных заданий[/color]\n[color=#e8e0d0]• Ищите жителей со знаком [b]«!»[/b][/color]"
+		elif Quests.completed.size() < GameDB.quests.size():
+			hint.text = "[color=#f5cc6a]Нет активных заданий[/color]\n[color=#e8e0d0]• Наберитесь опыта — новые задания откроются позже[/color]"
+		else:
+			return
+		_quest_box.add_child(hint)
 		return
 	var head := UiTheme.label("Задания", 20, UiTheme.GOLD, &"title")
 	_quest_box.add_child(head)
@@ -607,6 +628,9 @@ func _on_target(_t: Node) -> void:
 
 
 func _on_boss_engaged(boss: Node) -> void:
+	if boss == null:   # fight reset or boss died
+		_hide_boss()
+		return
 	_boss = boss
 	_boss_panel.visible = true
 	_boss_name.text = String(boss.get("display_name"))
@@ -631,7 +655,11 @@ func _apply_settings() -> void:
 	_update_touch_visibility()
 
 
+var _touch_shown := -1
+
+
 func _update_touch_visibility() -> void:
+	_touch_shown = 1 if InputState.touch_mode else 0
 	for c in _touch_only:
 		c.visible = InputState.touch_mode
 

@@ -1,8 +1,9 @@
 extends Node
 ## JSON save game with versioning, backup and autosave (also on Android pause).
 
-const SAVE_PATH := "user://savegame.json"
-const BACKUP_PATH := "user://savegame.bak.json"
+## Variables (not consts) so automated tests can use their own files.
+var save_path := "user://savegame.json"
+var backup_path := "user://savegame.bak.json"
 const VERSION := 1
 const AUTOSAVE_INTERVAL := 45.0
 
@@ -28,7 +29,7 @@ func _notification(what: int) -> void:
 
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(save_path)
 
 
 func save_game() -> bool:
@@ -44,11 +45,11 @@ func save_game() -> bool:
 		"state": GameState.to_dict(),
 		"quests": Quests.to_dict(),
 	}
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(BACKUP_PATH))
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if FileAccess.file_exists(save_path):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(backup_path))
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f == null:
-		push_error("SaveManager: cannot write %s (%d)" % [SAVE_PATH, FileAccess.get_open_error()])
+		push_error("SaveManager: cannot write %s (%d)" % [save_path, FileAccess.get_open_error()])
 		return false
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
@@ -56,9 +57,9 @@ func save_game() -> bool:
 
 
 func load_game() -> bool:
-	var data := _read(SAVE_PATH)
+	var data := _read(save_path)
 	if data.is_empty():
-		data = _read(BACKUP_PATH)
+		data = _read(backup_path)
 	if data.is_empty():
 		return false
 	data = _migrate(data)
@@ -68,7 +69,7 @@ func load_game() -> bool:
 
 
 func delete_save() -> void:
-	for p in [SAVE_PATH, BACKUP_PATH]:
+	for p in [save_path, backup_path]:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 

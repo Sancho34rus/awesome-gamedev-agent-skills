@@ -84,7 +84,7 @@ func _build_ui() -> void:
 	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_edit.add_theme_font_size_override("font_size", 22)
 	nh.add_child(_name_edit)
-	nh.add_child(UiTheme.button("Иное", _random_name, Vector2(80, 48), 17))
+	nh.add_child(UiTheme.button("Случайное", _random_name, Vector2(140, 48), 17))
 	left.add_child(UiTheme.label("Пол", 20, UiTheme.GOLD, &"title"))
 	var gh := UiTheme.hbox(8)
 	left.add_child(gh)
@@ -155,7 +155,7 @@ func _build_ui() -> void:
 	bar.offset_right = -20
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	ui.add_child(bar)
-	bar.add_child(UiTheme.button("Назад", func() -> void: SceneRouter.goto("res://scenes/main/main_menu.tscn", "Главное меню"), Vector2(200, 64), 22))
+	bar.add_child(UiTheme.button("Назад", _back, Vector2(200, 64), 22))
 	var anims := UiTheme.button("Показать приёмы", _show_off, Vector2(260, 64), 22)
 	bar.add_child(anims)
 	var start := UiTheme.button("Начать приключение", _start, Vector2(380, 64), 26)
@@ -308,7 +308,13 @@ func _show_off() -> void:
 		hero.play_action(pool[randi() % pool.size()], 1.0)
 
 
+var _starting := false
+
+
 func _start() -> void:
+	if _starting:
+		return
+	_starting = true
 	var n := _name_edit.text.strip_edges()
 	if n == "":
 		n = NAMES[String(look["gender"])][0]
@@ -318,7 +324,20 @@ func _start() -> void:
 	SceneRouter.goto(WORLD_SCENE, "Изумрудные луга")
 
 
+func _back() -> void:
+	SceneRouter.goto("res://scenes/main/main_menu.tscn", "Главное меню")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and (event.is_action_pressed(&"pause_menu") or event.is_action_pressed(&"ui_cancel")):
+		_back()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		_rotating = (event as InputEventMouseButton).pressed
 	elif event is InputEventScreenTouch:

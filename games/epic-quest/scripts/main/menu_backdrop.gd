@@ -163,4 +163,5 @@ func _process(delta: float) -> void:
 	var yaw := 0.35 + (sin(_t * 0.07) * 0.25 if orbit else 0.0)
 	var target_pos := focus + Vector3(sin(yaw) * distance, height - focus.y + 0.6 * sin(_t * 0.11) * (1.0 if orbit else 0.2), cos(yaw) * distance)
 	camera.position = camera.position.lerp(target_pos, minf(1.0, delta * 2.0)) if _t > 0.1 else target_pos
-	camera.look_at(focus)
+	if not camera.position.is_equal_approx(focus):
+		camera.basis = Basis.looking_at(focus - camera.position, Vector3.UP)

@@ -3,7 +3,7 @@ extends Node
 
 signal changed
 
-const PATH := "user://settings.cfg"
+var path := "user://settings.cfg"
 const QUALITY_NAMES := ["Низкое", "Среднее", "Высокое", "Ультра"]
 
 var quality := 2
@@ -23,19 +23,25 @@ var damage_numbers := true
 var show_fps := false
 var auto_pickup := true
 var camera_shake := true
+var fullscreen := false
+var ui_scale := 1.0
 
 
 func _ready() -> void:
 	if is_mobile():
 		apply_preset(1, false)
+		ui_scale = 1.15
 	else:
 		apply_preset(2, false)
 	load_settings()
 	apply()
 
 
+## True on phones/tablets. `-- --mobile-ui` on the command line forces the
+## mobile UI on desktop (for testing touch layouts).
 static func is_mobile() -> bool:
-	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") \
+		or OS.get_cmdline_user_args().has("--mobile-ui")
 
 
 func apply_preset(q: int, emit := true) -> void:
@@ -60,7 +66,18 @@ func apply() -> void:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		vp.msaa_3d = Viewport.MSAA_2X if quality >= 2 else Viewport.MSAA_DISABLED
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+		# switch to simplified LOD meshes earlier on weak devices
+		vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0][clampi(quality, 0, 3)]
 	Engine.max_fps = fps_limit
+	var root := get_tree().root if is_inside_tree() else null
+	if root:
+		root.content_scale_factor = clampf(ui_scale, 0.8, 1.25)
+		if not is_mobile() and DisplayServer.get_name() != "headless":
+			var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+			var cur := DisplayServer.window_get_mode()
+			var is_full := cur == DisplayServer.WINDOW_MODE_FULLSCREEN or cur == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+			if fullscreen != is_full:
+				DisplayServer.window_set_mode(want)
 	_set_bus(&"Master", master_volume)
 	_set_bus(&"SFX", sfx_volume)
 	_set_bus(&"Music", music_volume)
@@ -94,14 +111,33 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for key in ["quality", "render_scale", "shadows", "vegetation_density", "particle_density", "view_distance",
 			"post_effects", "fps_limit", "master_volume", "sfx_volume", "music_volume", "camera_sensitivity",
-			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake"]:
+			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "ui_scale"]:
 		cfg.set_value("settings", key, get(key))
-	cfg.save(PATH)
+	cfg.save(path)
+
+
+## Restores every option to the defaults for this device and saves them.
+func reset_defaults() -> void:
+	master_volume = 0.8
+	sfx_volume = 0.9
+	music_volume = 0.55
+	camera_sensitivity = 1.0
+	invert_y = false
+	damage_numbers = true
+	show_fps = false
+	auto_pickup = true
+	camera_shake = true
+	fullscreen = false
+	ui_scale = 1.15 if is_mobile() else 1.0
+	fps_limit = 60
+	apply_preset(1 if is_mobile() else 2, false)
+	apply()
+	save_settings()
 
 
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(PATH) != OK:
+	if cfg.load(path) != OK:
 		return
 	for key in cfg.get_section_keys("settings"):
 		if key in self:

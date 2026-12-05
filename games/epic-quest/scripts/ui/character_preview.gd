@@ -92,8 +92,8 @@ func _place_camera() -> void:
 		return
 	var dist := 6.2 / zoom
 	var look_y := 1.0 + (zoom - 1.0) * 0.5
-	camera.position = Vector3(0, look_y + 0.25, dist)
-	camera.look_at(Vector3(0, look_y, 0))
+	var pos := Vector3(0, look_y + 0.25, dist)
+	camera.transform = Transform3D(Basis.looking_at(Vector3(0, look_y, 0) - pos, Vector3.UP), pos)
 
 
 func show_hero(look: Dictionary, class_id: StringName, equipment: Dictionary) -> void:

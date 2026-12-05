@@ -1,0 +1,89 @@
+# Epic Quest — Путь героя
+
+A 3D fantasy action-RPG made with **Godot 4.7** with the skills in this repository.
+The UI is in Russian. This is the vertical slice: the **Emerald Meadows** region
+and the town of **Dubrava** (Дубрава). It contains 6 classes, 8 quests, 3 monster
+families, a three-phase dragon boss, loot with rarities and sets, crafting,
+a stash, a talent tree, and saving.
+
+## Run
+
+```sh
+godot --path games/epic-quest            # play (desktop)
+godot --path games/epic-quest --editor   # open in the editor
+```
+
+On a fresh checkout, import the assets once with `godot --headless --path . --import`.
+All models, sounds and fonts are committed, so no download is needed.
+`tools/fetch_assets.py` re-creates them from the original CC0 sources.
+
+## Controls
+
+| Action | Keyboard / mouse | Gamepad | Touch |
+|---|---|---|---|
+| Move / camera | WASD / mouse | left / right stick | left joystick / drag |
+| Attack / heavy attack | LMB or J / RMB or K | A·B / B·X | buttons |
+| Skills 1–4, ultimate | 1–4, R | | skill buttons |
+| Dodge, jump | Shift, Space | B, A | buttons |
+| Interact, next target | E, Tab | | button / tap |
+| Potions HP / MP | Q / F | | buttons |
+| Inventory, skills, quests, map, hero | I, N, L, M, C | | top bar |
+| Pause | Esc | Start | ☰ |
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `scripts/autoload/` | EventBus, Settings, GameDB, GameState, Quests, SaveManager, Audio, SceneRouter |
+| `scripts/data/` | Resource classes: items, classes, skills, talents, monsters, quests, regions, recipes |
+| `resources/` | 146 generated `.tres` data files (`tools/generate_data.gd`, `tools/generate_classes.gd`) |
+| `scripts/player/`, `scripts/combat/` | Hero controller, modular hero model, camera, skills, VFX, projectiles |
+| `scripts/enemies/` | Enemy AI and the multi-phase boss |
+| `scripts/world/` | Procedural terrain, vegetation, the Emerald Meadows layout, NPCs, chests, spawners |
+| `scripts/ui/` | Theme, HUD, minimap, touch controls, all windows (`windows/`) |
+| `scripts/main/` | Main menu with a 3D backdrop, character creator |
+| `assets/` | CC0 models, sounds, OFL fonts, shaders (see `CREDITS.md`) |
+
+## Tests
+
+```sh
+godot --headless --path . --import                                   # once, on a fresh checkout
+godot --headless --path . --script res://tools/smoke_test.gd         # desktop playthrough
+godot --headless --path . --script res://tools/smoke_test.gd -- --mobile-ui   # phone UI (20:9, touch)
+godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cost at a quality preset (0-3)
+```
+
+`smoke_test.gd` plays the whole slice through the real scenes and buttons, like
+a player would. It runs 159 checks on desktop and 164 on mobile:
+
+- **Main menu.** The menu without a save. Every setting, which must apply live
+  and persist. The "About" screen with its licenses.
+- **Character creator.** All six classes, each of which must look different, plus
+  the appearance options.
+- **World.** Movement and jumping with real key presses. Every window, which must
+  fit on screen even at 125% UI scale.
+- **Economy.** Quests through dialogue, buying, and upgrading at the forge.
+- **Equipment.** Equipping armour, which must change the 3D model; two-handed
+  weapons; and stats.
+- **Combat.** Kills, XP, loot, levelling, skills, cooldowns and potions.
+- **Boss.** The dragon's three phases, the victory window and "Take all".
+- **Touch and death.** Touch controls, death and respawn.
+- **Save loop.** Pause, main menu, the overwrite prompt, Continue, and the
+  save/load round-trip (position, boss state).
+
+It uses its own save and settings files, so it never touches a player's real save.
+`--mobile-ui` makes a desktop build behave like a phone: touch HUD from the
+start, the Android back button, pause when the app goes to the background, no
+"Quit" button, and a larger UI scale.
+
+## Settings
+
+The settings screen offers quality presets (Low/Medium for phones, High, and
+Ultra for PC), render scale, shadows, vegetation density, particles, view
+distance, post-effects, FPS limit, a FPS counter, fullscreen (PC), UI scale,
+three volume sliders, camera sensitivity, invert Y, camera shake, damage
+numbers, and auto-pickup. Settings are saved to `user://settings.cfg`.
+
+On weak presets, the decorative border forest is thinned. Tree shadows are
+turned off, and meshes switch to their simplified LODs earlier. The playable
+area stays identical on every preset.

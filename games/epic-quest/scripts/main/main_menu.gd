@@ -138,6 +138,8 @@ func _continue() -> void:
 
 
 func _new_game(has_save: bool) -> void:
+	if is_instance_valid(_confirm) or _window:
+		return
 	if not has_save:
 		SceneRouter.goto(CREATOR_SCENE, "Создание героя")
 		return
@@ -159,7 +161,7 @@ func _new_game(has_save: bool) -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(h)
 	h.add_child(UiTheme.button("Создать нового героя", func() -> void: SceneRouter.goto(CREATOR_SCENE, "Создание героя"), Vector2(280, 56)))
-	h.add_child(UiTheme.button("Отмена", func() -> void: _confirm.queue_free(), Vector2(160, 56)))
+	h.add_child(UiTheme.button("Отмена", _close_confirm, Vector2(160, 56)))
 	ui.add_child(_confirm)
 
 
@@ -196,3 +198,31 @@ func _about() -> void:
 		w.queue_free()
 		_window = null)
 	_window = w
+
+
+func _close_confirm() -> void:
+	if is_instance_valid(_confirm):
+		_confirm.queue_free()
+	_confirm = null
+
+
+## Esc / gamepad B / Android "back": close the top-most popup. On Android, back
+## on the bare menu leaves the game (the usual platform behaviour).
+func _back() -> void:
+	if _window:
+		_window.close()
+	elif is_instance_valid(_confirm):
+		_close_confirm()
+	elif Settings.is_mobile():
+		get_tree().quit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"pause_menu") or event.is_action_pressed(&"ui_cancel"):
+		_back()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()

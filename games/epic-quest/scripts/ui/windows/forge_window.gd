@@ -52,7 +52,7 @@ func _build(ctx: Variant) -> void:
 	var h := UiTheme.hbox(14)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(h)
-	var gl: Array = UiWindow.item_grid(9)
+	var gl: Array = UiWindow.item_grid(grid_columns(9, 480.0 + 110.0))
 	_grid_scroll = gl[0]
 	_grid = gl[1]
 	h.add_child(_grid_scroll)

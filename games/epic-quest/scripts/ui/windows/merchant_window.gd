@@ -49,7 +49,7 @@ func _build(ctx: Variant) -> void:
 	var h := UiTheme.hbox(14)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(h)
-	var gl: Array = UiWindow.item_grid(9)
+	var gl: Array = UiWindow.item_grid(grid_columns(9, 470.0 + 110.0))
 	h.add_child(gl[0])
 	_grid = gl[1]
 	var det := PanelContainer.new()

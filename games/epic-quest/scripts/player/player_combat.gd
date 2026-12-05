@@ -300,7 +300,9 @@ func _update_ring() -> void:
 func use_potion(health: bool) -> bool:
 	if potion_cd > 0.0 or player.is_dead():
 		return false
-	var ids: Array[StringName] = [&"potion_health", &"potion_health_small"] if health else [&"potion_mana_small"]
+	var ids: Array[StringName] = [&"potion_mana_small"]
+	if health:
+		ids = [&"potion_health", &"potion_health_small"]
 	for id in ids:
 		if GameState.inventory.count(id) > 0:
 			return consume_item(GameState.inventory.items[_index_of(id)])

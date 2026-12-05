@@ -25,9 +25,17 @@ func _build(_ctx: Variant) -> void:
 	_map.world = game_ui.get("world")
 	_map.process_mode = Node.PROCESS_MODE_ALWAYS
 	frame.add_child(_map)
+	# side column scrolls so the window fits short (phone) screens
+	var side_outer := UiTheme.vbox(8)
+	side_outer.custom_minimum_size.x = 400
+	h.add_child(side_outer)
+	var side_sc := ScrollContainer.new()
+	side_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_outer.add_child(side_sc)
 	var side := UiTheme.vbox(8)
-	side.custom_minimum_size.x = 400
-	h.add_child(side)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_sc.add_child(side)
 	side.add_child(UiTheme.label("Легенда", 22, UiTheme.GOLD, &"title"))
 	var legend := UiTheme.rich()
 	legend.text = "[color=#fff2c0]▲[/color] Вы   [color=#ff4030]●[/color] Враги   [color=#ff8c1a]●[/color] Элита\n[color=#4ce666]●[/color] Жители ([color=#ffd633]![/color] задание, [color=#80e6ff]?[/color] сдать)\n[color=#ffbf33]■[/color] Сундуки   [color=#b399ff]●[/color] Подземелье   [color=#ff4d33]●[/color] Босс"
@@ -49,7 +57,7 @@ func _build(_ctx: Variant) -> void:
 		p.add_child(l)
 		_regions.add_child(p)
 	var zoom_row := UiTheme.hbox(8)
-	side.add_child(zoom_row)
+	side_outer.add_child(zoom_row)
 	zoom_row.add_child(UiTheme.button("−", func() -> void: _map.zoom = clampf(_map.zoom - 0.25, 1.0, 3.0), Vector2(60, 46)))
 	zoom_row.add_child(UiTheme.button("+", func() -> void: _map.zoom = clampf(_map.zoom + 0.25, 1.0, 3.0), Vector2(60, 46)))
 	zoom_row.add_child(UiTheme.label("Масштаб", 18, UiTheme.TEXT_DIM))
