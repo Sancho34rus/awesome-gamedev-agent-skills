@@ -175,6 +175,7 @@ func _build_hero_frame() -> void:
 
 func _build_top_right() -> void:
 	var col := UiTheme.vbox(8)
+	_top_right_col = col
 	col.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	col.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	col.offset_right = -16
@@ -322,43 +323,91 @@ func _build_bottom() -> void:
 	_touch_only.append(_joystick)
 
 
+## Touch layout of the action buttons, relative to the attack button centre
+## (bottom-right corner). Skills sit on an arc around the attack button with a
+## guaranteed gap between neighbours; utility buttons form a second ring to the
+## left, so nothing overlaps and the thumb reaches the skills without stretching.
+const ATTACK_CENTER := Vector2(-125, -125)
+const SKILL_ARC_RADIUS := 170.0
+const SKILL_ANGLES: Array[float] = [190.0, 152.0, 114.0, 76.0]
+const ACTION_SPOTS := {
+	&"ultimate": Vector2(-290, -78), &"heavy_attack": Vector2(-285, 55), &"dodge": Vector2(-415, 45),
+	&"jump": Vector2(-415, -60), &"target_next": Vector2(-435, -165), &"interact": Vector2(-295, -205),
+	&"potion_hp": Vector2(-555, 50), &"potion_mp": Vector2(-555, -35),
+}
+const LOOT_FEED_MAX := 4
+var _actions_anchor: Control
+var _top_right_col: Control
+
+
 func _build_actions() -> void:
 	var anchor := Control.new()
 	anchor.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(anchor)
-	var corner := Vector2(-130, -130)
-	_attack_btn = _action(anchor, &"attack", &"sword", 72.0, corner, "ЛКМ")
+	_actions_anchor = anchor
+	var a0 := ATTACK_CENTER
+	_attack_btn = _action(anchor, &"attack", &"sword", 72.0, a0, "ЛКМ")
 	var cd := GameState.class_data()
 	if cd and cd.basic_attack:
 		_attack_btn.icon_id = cd.basic_attack.icon
-	var heavy := _action(anchor, &"heavy_attack", &"greatsword", 40.0, corner + Vector2(-175, 30), "ПКМ")
+	var heavy := _action(anchor, &"heavy_attack", &"greatsword", 40.0, a0 + ACTION_SPOTS[&"heavy_attack"], "ПКМ")
 	if cd and cd.heavy_attack:
 		heavy.icon_id = cd.heavy_attack.icon
 	var keys := ["1", "2", "3", "4", "R"]
 	var actions: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"ultimate"]
-	var angles := [180.0, 150.0, 120.0, 90.0]
 	for i in 4:
-		var a := deg_to_rad(angles[i])
-		var pos := corner + Vector2(cos(a), -sin(a)) * 150.0 + Vector2(0, 0)
-		if i == 0:
-			pos = corner + Vector2(-150, -55)
-		var b := _action(anchor, actions[i], &"sword", 44.0, pos, keys[i])
+		var ang := deg_to_rad(SKILL_ANGLES[i])
+		var b := _action(anchor, actions[i], &"sword", 44.0, a0 + Vector2(cos(ang), -sin(ang)) * SKILL_ARC_RADIUS, keys[i])
 		_skill_buttons.append(b)
-	var ult := _action(anchor, &"ultimate", &"holy", 50.0, corner + Vector2(-250, -150), "R")
+	var ult := _action(anchor, &"ultimate", &"holy", 50.0, a0 + ACTION_SPOTS[&"ultimate"], "R")
 	ult.accent = Color(1.0, 0.55, 0.2)
 	_skill_buttons.append(ult)
-	var dodge := _action(anchor, &"dodge", &"roll", 38.0, corner + Vector2(10, -175), "Shift")
+	var dodge := _action(anchor, &"dodge", &"roll", 38.0, a0 + ACTION_SPOTS[&"dodge"], "Shift")
 	dodge.accent = Color(0.7, 0.85, 1.0)
-	var jump := _action(anchor, &"jump", &"leap", 34.0, corner + Vector2(-300, 55), "Пробел")
+	var jump := _action(anchor, &"jump", &"leap", 34.0, a0 + ACTION_SPOTS[&"jump"], "Пробел")
 	jump.accent = Color(0.7, 0.85, 1.0)
-	var target := _action(anchor, &"target_next", &"crit", 30.0, corner + Vector2(-95, -265), "Tab")
+	var target := _action(anchor, &"target_next", &"crit", 32.0, a0 + ACTION_SPOTS[&"target_next"], "Tab")
 	target.accent = Color(1, 0.5, 0.4)
-	_potion_hp = _action(anchor, &"potion_hp", &"potion_red", 32.0, corner + Vector2(-390, 40), "Q")
-	_potion_mp = _action(anchor, &"potion_mp", &"potion_blue", 32.0, corner + Vector2(-465, 40), "F")
-	_interact_btn = _action(anchor, &"interact", &"key", 40.0, corner + Vector2(-330, -70), "E")
+	_potion_hp = _action(anchor, &"potion_hp", &"potion_red", 34.0, a0 + ACTION_SPOTS[&"potion_hp"], "Q")
+	_potion_mp = _action(anchor, &"potion_mp", &"potion_blue", 34.0, a0 + ACTION_SPOTS[&"potion_mp"], "F")
+	_interact_btn = _action(anchor, &"interact", &"key", 40.0, a0 + ACTION_SPOTS[&"interact"], "E")
 	_interact_btn.visible = false
 	_interact_btn.accent = Color(0.5, 1.0, 0.6)
+	resized.connect(_layout_actions)
+	_layout_actions.call_deferred()
+
+
+## Shrinks the action cluster when the screen is short (high UI scale, wide
+## phones) so it never reaches the minimap/menu column above it.
+func _layout_actions() -> void:
+	if _actions_anchor == null or _top_right_col == null:
+		return
+	var top := 0.0
+	var left := 0.0
+	for c in _actions_anchor.get_children():
+		var ctl := c as Control
+		top = minf(top, ctl.position.y)
+		left = minf(left, ctl.position.x)
+	var col_bottom := _top_right_col.position.y + _top_right_col.get_combined_minimum_size().y
+	var avail := size.y - col_bottom - 14.0
+	var s := clampf(avail / maxf(1.0, -top), 0.6, 1.0)
+	s = minf(s, clampf((size.x - 480.0) / maxf(1.0, -left), 0.6, 1.0))   # keep clear of the joystick zone
+	_actions_anchor.scale = Vector2.ONE * s
+
+
+## Screen rectangles of every visible, tappable HUD control (for layout tests).
+func tappable_rects() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c in _actions_anchor.get_children():
+		var b := c as ActionButton
+		if b and b.visible:
+			var center := b.get_global_rect().get_center()
+			out.append({"name": String(b.action), "center": center, "radius": b.radius * _actions_anchor.scale.x, "rect": b.get_global_rect()})
+	for b in _menu_buttons:
+		if b.is_visible_in_tree():
+			out.append({"name": String(b.get_meta(&"label")), "rect": b.get_global_rect()})
+	return out
 
 
 func _action(parent: Control, action: StringName, icon: StringName, r: float, center: Vector2, key: String) -> ActionButton:
@@ -381,11 +430,10 @@ func _build_feeds() -> void:
 	_notify_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_notify_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_notify_box)
+	# the loot feed lives on the left under the quest tracker: on the right it
+	# covered the menu buttons, in the centre it hid the fight
 	_loot_box = UiTheme.vbox(4)
-	_loot_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	_loot_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_loot_box.offset_right = -20
-	_loot_box.offset_top = -60
+	_loot_box.position = Vector2(18, 300)
 	_loot_box.custom_minimum_size = Vector2(340, 0)
 	_loot_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_loot_box)
@@ -397,6 +445,7 @@ func _process(delta: float) -> void:
 	# touch, keyboard use); keep the touch-only controls in sync with it
 	if _touch_shown != (1 if InputState.touch_mode else 0):
 		_update_touch_visibility()
+	_loot_box.position.y = _quest_box.position.y + _quest_box.size.y + 12.0
 	if player == null or not is_instance_valid(player):
 		return
 	# HP chip lag
@@ -492,14 +541,14 @@ func _refresh_frame() -> void:
 func _on_hp(hp: float, max_hp: float) -> void:
 	_hp_bar.max_value = maxf(1.0, max_hp)
 	_hp_bar.value = maxf(0.0, hp)
-	_hp_text.text = "%d / %d" % [int(ceilf(maxf(hp, 0.0))), int(max_hp)]
+	_hp_text.text = HudFormat.pair(hp, max_hp)
 
 
 func _on_mp(mp: float, max_mp: float) -> void:
 	_mp_bar.max_value = maxf(1.0, max_mp)
 	_mp_bar.value = maxf(0.0, mp)
 	var cd := GameState.class_data()
-	_mp_text.text = "%s %d / %d" % [cd.resource_label if cd else "Мана", int(mp), int(max_mp)]
+	_mp_text.text = "%s %s" % [cd.resource_label if cd else "Мана", HudFormat.pair(mp, max_mp)]
 
 
 func _refresh_xp() -> void:
@@ -613,7 +662,7 @@ func _on_item_looted(it: ItemInstance) -> void:
 	var l := UiTheme.label(txt, 19, Rarity.color(it.rarity), &"bold")
 	h.add_child(l)
 	_loot_box.add_child(p)
-	while _loot_box.get_child_count() > 6:
+	while _loot_box.get_child_count() > LOOT_FEED_MAX:
 		var first := _loot_box.get_child(0)
 		_loot_box.remove_child(first)
 		first.queue_free()
@@ -684,6 +733,7 @@ func _apply_settings() -> void:
 	_refresh_key_hints()
 	_fps.visible = Settings.show_fps
 	_update_touch_visibility()
+	_layout_actions.call_deferred()
 
 
 var _touch_shown := -1

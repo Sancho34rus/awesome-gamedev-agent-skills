@@ -640,6 +640,24 @@ func _touch_and_settings(world: Node) -> void:
 	await _frames(30)
 	InputState.joy = Vector2.ZERO
 	_check(player.global_position.distance_to(p0) > 0.5, "virtual joystick moves the hero")
+	# on a phone every touch is also emulated as a left click; steering or
+	# dragging the camera must never swing the weapon
+	var combat: Node = player.get("combat")
+	await _frames(40)
+	var tch := InputEventScreenTouch.new()
+	tch.position = Vector2(900, 260)
+	tch.pressed = true
+	Input.parse_input_event(tch)
+	var swung := false
+	for i in 12:
+		await get_tree().process_frame
+		swung = swung or Input.is_action_pressed(&"attack") or bool(combat.call("is_attacking"))
+	var tup := tch.duplicate() as InputEventScreenTouch
+	tup.pressed = false
+	Input.parse_input_event(tup)
+	await _frames(2)
+	_check(not swung, "a free touch (camera drag) does not attack")
+	await _hud_layout(hud)
 	await _key(KEY_W, 2)
 	if Settings.is_mobile():
 		_check(InputState.touch_mode, "mobile stays in touch mode")
@@ -654,6 +672,51 @@ func _touch_and_settings(world: Node) -> void:
 	_check(sun != null and sun.shadow_enabled == false, "shadows toggle applies live")
 	settings.shadows = true
 	settings.apply()
+
+
+## Touch buttons must never overlap each other or the menu buttons, and must
+## stay on screen, on common phone shapes and every UI scale.
+func _hud_layout(hud: Node) -> void:
+	var old_size := get_tree().root.size
+	var old_scale: float = settings.ui_scale
+	var bad: Array[String] = []
+	var combos := 0
+	for sz: Vector2i in [Vector2i(2400, 1080), Vector2i(1920, 1080), Vector2i(2340, 1080), Vector2i(2960, 1440), Vector2i(1280, 800)]:
+		for sc: float in [1.0, 1.15, 1.25]:
+			get_tree().root.size = sz
+			settings.ui_scale = sc
+			settings.apply()
+			await _frames(3)
+			combos += 1
+			var vr := (hud as Control).get_viewport_rect()
+			var rects: Array[Dictionary] = hud.call("tappable_rects")
+			for i in rects.size():
+				var a: Dictionary = rects[i]
+				if a.has("radius"):
+					var c: Vector2 = a["center"]
+					var r: float = a["radius"]
+					if not vr.grow(1.0).encloses(Rect2(c - Vector2.ONE * r, Vector2.ONE * r * 2.0)):
+						bad.append("%s off screen at %s x%.2f" % [a["name"], sz, sc])
+				for j in range(i + 1, rects.size()):
+					var b: Dictionary = rects[j]
+					var hit := false
+					if a.has("radius") and b.has("radius"):
+						hit = (a["center"] as Vector2).distance_to(b["center"]) < float(a["radius"]) + float(b["radius"]) + 4.0
+					elif a.has("radius") or b.has("radius"):
+						var circ: Dictionary = a if a.has("radius") else b
+						var box: Rect2 = (b if a.has("radius") else a)["rect"]
+						var cc: Vector2 = circ["center"]
+						var nearest := Vector2(clampf(cc.x, box.position.x, box.end.x), clampf(cc.y, box.position.y, box.end.y))
+						hit = nearest.distance_to(cc) < float(circ["radius"]) + 4.0
+					else:
+						hit = (a["rect"] as Rect2).grow(-1.0).intersects(b["rect"])
+					if hit:
+						bad.append("%s overlaps %s at %s x%.2f" % [a["name"], b["name"], sz, sc])
+	_check(bad.is_empty(), "touch HUD: no overlapping or off-screen buttons (%d screen shapes)%s" % [combos, ("  " + ", ".join(bad.slice(0, 6))) if not bad.is_empty() else ""])
+	get_tree().root.size = old_size
+	settings.ui_scale = old_scale
+	settings.apply()
+	await _frames(3)
 
 
 func _death_and_respawn(world: Node) -> void:
