@@ -18,7 +18,7 @@ func _build(_ctx: Variant) -> void:
 	body.add_child(h)
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.05, 0.06), UiTheme.GOLD_DIM, 2, 10, 0, 4))
+	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.045, 0.1), UiTheme.FRAME, 2, 10, 6, 4))
 	h.add_child(frame)
 	_map = Minimap.new()
 	_map.full_map = true

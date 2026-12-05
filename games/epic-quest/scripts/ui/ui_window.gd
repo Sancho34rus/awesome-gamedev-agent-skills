@@ -38,7 +38,7 @@ func setup(ui: Node, ctx: Variant) -> void:
 	panel = PanelContainer.new()
 	var vp := get_viewport_rect().size if is_inside_tree() else Vector2(1600, 900)
 	panel.custom_minimum_size = Vector2(minf(panel_size.x, vp.x - 40), minf(panel_size.y, vp.y - 30))
-	panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, UiTheme.GOLD_DIM, 3, 14, 12, 16))
+	panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, UiTheme.FRAME, 3, 14, 22, 16))
 	center.add_child(panel)
 	var outer := UiTheme.vbox(10)
 	panel.add_child(outer)

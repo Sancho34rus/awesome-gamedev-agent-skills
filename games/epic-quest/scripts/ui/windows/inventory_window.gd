@@ -52,7 +52,7 @@ func _build(_ctx: Variant) -> void:
 		lcol.add_child(_make_equip_slot(s))
 	var preview_frame := PanelContainer.new()
 	preview_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var pf := UiTheme.box(Color(0.1, 0.09, 0.1, 0.9), UiTheme.GOLD_DIM, 2, 12, 0, 0)
+	var pf := UiTheme.box(Color(0.06, 0.09, 0.2, 0.9), UiTheme.FRAME_DIM, 2, 12, 8, 0)
 	preview_frame.add_theme_stylebox_override("panel", pf)
 	eq.add_child(preview_frame)
 	var bg := TextureRect.new()

@@ -207,9 +207,9 @@ func _talent_button(t: TalentData) -> Control:
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 84)
 	var border := UiTheme.GOLD if rank > 0 else (UiTheme.GOOD if can else Color(0.3, 0.28, 0.26))
-	b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.1, 0.085, 0.08), border, 2, 10, 2, 6))
-	b.add_theme_stylebox_override("hover", UiTheme.box(Color(0.16, 0.12, 0.09), border.lightened(0.2), 2, 10, 3, 6))
-	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.06, 0.05, 0.05), border, 2, 10, 1, 6))
+	b.add_theme_stylebox_override("normal", UiTheme.box(Color(0.06, 0.085, 0.19), border, 2, 10, 2, 6))
+	b.add_theme_stylebox_override("hover", UiTheme.box(Color(0.1, 0.15, 0.32), border.lightened(0.2), 2, 10, 3, 6))
+	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(0.03, 0.05, 0.12), border, 2, 10, 1, 6))
 	var h := UiTheme.hbox(10)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	h.offset_left = 8

@@ -87,9 +87,9 @@ func setup(ui: Node, p_world: Node) -> void:
 
 
 # =================================================================== layout
-func _panel(bg := Color(0.06, 0.055, 0.07, 0.72)) -> PanelContainer:
+func _panel(bg := Color(0.035, 0.05, 0.12, 0.74)) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(bg, Color(UiTheme.GOLD_DIM, 0.8), 2, 10, 4, 10))
+	p.add_theme_stylebox_override("panel", UiTheme.box(bg, Color(UiTheme.FRAME, 0.75), 2, 10, 6, 10))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
@@ -121,11 +121,16 @@ func _build_hero_frame() -> void:
 	frame.add_child(h)
 	var portrait_bg := PanelContainer.new()
 	portrait_bg.custom_minimum_size = Vector2(84, 84)
-	portrait_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.09, 0.07), UiTheme.GOLD, 3, 42, 0, 4))
+	portrait_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.09, 0.2), UiTheme.GOLD, 3, 42, 0, 4))
 	portrait_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(portrait_bg)
 	_portrait = IconView.new()
 	portrait_bg.add_child(_portrait)
+	var art := Portraits.view(GameState.class_id, String(GameState.appearance.get("gender", "female")), true)
+	if art:   # painted portrait when the class has one, the class icon otherwise
+		portrait_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.09, 0.2), UiTheme.GOLD, 3, 42, 0, 1))
+		_portrait.visible = false
+		portrait_bg.add_child(art)
 	var v := UiTheme.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)

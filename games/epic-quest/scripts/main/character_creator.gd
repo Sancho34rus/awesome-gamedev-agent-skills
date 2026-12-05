@@ -52,7 +52,7 @@ func _ready() -> void:
 # =================================================================== UI
 func _side_panel(left: bool) -> VBoxContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.055, 0.07, 0.86), UiTheme.GOLD_DIM, 2, 14, 10, 16))
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.04, 0.055, 0.13, 0.88), UiTheme.FRAME, 2, 14, 16, 16))
 	if left:
 		p.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 		p.offset_left = 20
@@ -115,15 +115,33 @@ func _build_ui() -> void:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		b2.add_child(v)
+		# painted portrait filling the card (follows the chosen gender)
+		var art := TextureRect.new()
+		art.name = "Art"
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.offset_left = 3
+		art.offset_top = 3
+		art.offset_right = -3
+		art.offset_bottom = -3
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b2.add_child(art)
+		b2.move_child(art, 0)
 		var icon := IconView.new()
+		icon.name = "Icon"
 		icon.custom_minimum_size = Vector2(60, 60)
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon.icon_id = cd.icon
 		icon.tint = cd.color
 		v.add_child(icon)
+		var plate := PanelContainer.new()
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		plate.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.05, 0.13, 0.78), Color(cd.color, 0.0), 0, 6, 0, 2))
+		v.add_child(plate)
 		var l := UiTheme.label(cd.display_name, 17, cd.color.lerp(Color.WHITE, 0.4), &"bold")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		v.add_child(l)
+		plate.add_child(l)
 		var c2 := cid
 		b2.pressed.connect(func() -> void: _set_class(c2))
 		grid.add_child(b2)
@@ -254,7 +272,25 @@ func _set_gender(g: String) -> void:
 	if changed and NAMES["male" if g == "female" else "female"].has(_name_edit.text):
 		_name_edit.text = NAMES[g][randi() % 6]
 	_refresh_options()
+	_refresh_class_art()
 	_rebuild_hero()
+
+
+## Shows each class card's portrait for the current gender (icon if no art).
+func _refresh_class_art() -> void:
+	for cid: StringName in _class_buttons:
+		var b: Button = _class_buttons[cid]
+		var tex := Portraits.texture(cid, String(look.get("gender", "female")))
+		var art := b.find_child("Art", true, false) as TextureRect
+		var icon := b.find_child("Icon", true, false) as Control
+		if art:
+			art.texture = tex
+			art.modulate = Color.WHITE if cid == class_id else Color(0.62, 0.66, 0.8)
+		if icon:
+			icon.modulate.a = 0.0 if tex else 1.0   # keep the layout, hide the icon over art
+		var v := icon.get_parent() as BoxContainer if icon else null
+		if v:
+			v.alignment = BoxContainer.ALIGNMENT_END if tex else BoxContainer.ALIGNMENT_CENTER
 
 
 func _set_class(cid: StringName) -> void:
@@ -272,6 +308,7 @@ func _set_class(cid: StringName) -> void:
 		s += "\n[b]Оружие:[/b] " + ", ".join(weapons)
 		_class_info.text = s
 	_refresh_options()
+	_refresh_class_art()
 	_rebuild_hero()
 	hero.play_action(&"Cheer", 1.0)
 

@@ -6,3 +6,4 @@ export_presets.cfg.bak
 /android/build/
 # asset download cache (tools/fetch_assets.py)
 .asset_cache/
+.art_src/

@@ -1,15 +1,20 @@
 class_name UiTheme
 extends RefCounted
-## Fantasy UI theme built in code (dark enamel panels with gold trim) plus
+## Fantasy UI theme built in code (deep-blue arcane panels with a glowing
+## blue-violet frame and gold accents) plus
 ## small widget factories so windows stay short and consistent.
 ## Fonts: Philosopher (headings), PT Sans (body), Ruslan Display (logo) — all OFL.
 
 const GOLD := Color(0.96, 0.80, 0.42)
 const GOLD_DIM := Color(0.62, 0.50, 0.28)
+const FRAME := Color(0.42, 0.58, 1.0)        ## glowing window frame
+const FRAME_DIM := Color(0.26, 0.34, 0.62)
+const ARCANE := Color(0.66, 0.46, 1.0)       ## violet highlight
+const GLOW := Color(0.30, 0.45, 1.0, 0.38)   ## outer glow (box shadows)
 const TEXT := Color(0.94, 0.91, 0.84)
-const TEXT_DIM := Color(0.68, 0.65, 0.60)
-const PANEL := Color(0.075, 0.07, 0.09, 0.93)
-const PANEL_LIGHT := Color(0.14, 0.12, 0.13, 0.95)
+const TEXT_DIM := Color(0.66, 0.70, 0.80)
+const PANEL := Color(0.040, 0.055, 0.125, 0.94)
+const PANEL_LIGHT := Color(0.075, 0.10, 0.21, 0.95)
 const GOOD := Color(0.45, 0.95, 0.45)
 const BAD := Color(1.0, 0.42, 0.38)
 const HP := Color(0.86, 0.16, 0.18)
@@ -56,7 +61,7 @@ static func box(bg: Color, border := GOLD_DIM, width := 2, radius := 10, shadow 
 	sb.border_color = border
 	sb.set_border_width_all(width)
 	sb.set_corner_radius_all(radius)
-	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_color = GLOW if border.b > border.r else Color(0, 0, 0, 0.45)
 	sb.shadow_size = shadow
 	sb.set_content_margin_all(margin)
 	sb.anti_aliasing = true
@@ -74,12 +79,13 @@ static func get_theme() -> Theme:
 	t.set_stylebox("panel", "Panel", box(PANEL))
 	t.set_stylebox("panel", "PanelContainer", box(PANEL))
 	# buttons
-	var normal := box(Color(0.20, 0.14, 0.10, 0.95), GOLD_DIM, 2, 8, 3, 10)
-	normal.bg_color = Color(0.22, 0.16, 0.11)
-	var hover := box(Color(0.32, 0.22, 0.13), GOLD, 2, 8, 4, 10)
-	var pressed := box(Color(0.14, 0.10, 0.07), GOLD, 2, 8, 1, 10)
-	var disabled := box(Color(0.12, 0.11, 0.11, 0.8), Color(0.3, 0.28, 0.25), 2, 8, 0, 10)
-	var focus := box(Color(0, 0, 0, 0), GOLD, 2, 8, 0, 10)
+	var normal := box(Color(0.10, 0.19, 0.44), FRAME, 2, 9, 4, 10)
+	normal.border_blend = true
+	var hover := box(Color(0.16, 0.28, 0.62), Color(0.65, 0.78, 1.0), 2, 9, 7, 10)
+	var pressed := box(Color(0.07, 0.12, 0.30), GOLD, 2, 9, 2, 10)
+	var disabled := box(Color(0.08, 0.09, 0.15, 0.85), Color(0.22, 0.25, 0.36), 2, 9, 0, 10)
+	disabled.shadow_size = 0
+	var focus := box(Color(0, 0, 0, 0), GOLD, 2, 9, 0, 10)
 	focus.draw_center = false
 	for type_name: String in ["Button", "OptionButton", "MenuButton"]:
 		t.set_stylebox("normal", type_name, normal)
@@ -87,10 +93,10 @@ static func get_theme() -> Theme:
 		t.set_stylebox("pressed", type_name, pressed)
 		t.set_stylebox("disabled", type_name, disabled)
 		t.set_stylebox("focus", type_name, focus)
-		t.set_color("font_color", type_name, TEXT)
-		t.set_color("font_hover_color", type_name, GOLD)
+		t.set_color("font_color", type_name, Color(0.95, 0.96, 1.0))
+		t.set_color("font_hover_color", type_name, Color(1.0, 0.93, 0.72))
 		t.set_color("font_pressed_color", type_name, GOLD)
-		t.set_color("font_disabled_color", type_name, Color(0.5, 0.48, 0.45))
+		t.set_color("font_disabled_color", type_name, Color(0.45, 0.48, 0.58))
 		t.set_font("font", type_name, font(&"bold"))
 	# labels
 	t.set_color("font_color", "Label", TEXT)
@@ -101,23 +107,25 @@ static func get_theme() -> Theme:
 	t.set_font("bold_font", "RichTextLabel", font(&"bold"))
 	t.set_font("normal_font", "RichTextLabel", font(&"body"))
 	# line edit
-	var le := box(Color(0.06, 0.05, 0.06, 0.95), GOLD_DIM, 2, 8, 0, 10)
+	var le := box(Color(0.03, 0.04, 0.10, 0.95), FRAME_DIM, 2, 8, 0, 10)
 	t.set_stylebox("normal", "LineEdit", le)
-	t.set_stylebox("focus", "LineEdit", box(Color(0.06, 0.05, 0.06, 0.95), GOLD, 2, 8, 0, 10))
+	t.set_stylebox("focus", "LineEdit", box(Color(0.03, 0.04, 0.10, 0.95), FRAME, 2, 8, 4, 10))
 	t.set_color("font_color", "LineEdit", TEXT)
 	# progress bars
-	t.set_stylebox("background", "ProgressBar", box(Color(0.05, 0.04, 0.05, 0.9), Color(0.25, 0.2, 0.15), 2, 6, 0, 0))
+	t.set_stylebox("background", "ProgressBar", box(Color(0.03, 0.035, 0.08, 0.9), Color(0.2, 0.26, 0.45), 2, 6, 0, 0))
 	t.set_stylebox("fill", "ProgressBar", box(GOLD, Color(0, 0, 0, 0), 0, 6, 0, 0))
 	# sliders
-	var groove := box(Color(0.05, 0.04, 0.05), GOLD_DIM, 1, 4, 0, 4)
+	var groove := box(Color(0.03, 0.04, 0.10), FRAME_DIM, 1, 4, 0, 4)
 	t.set_stylebox("slider", "HSlider", groove)
-	t.set_stylebox("grabber_area", "HSlider", box(GOLD_DIM, Color(0, 0, 0, 0), 0, 4, 0, 4))
-	t.set_stylebox("grabber_area_highlight", "HSlider", box(GOLD, Color(0, 0, 0, 0), 0, 4, 0, 4))
+	t.set_stylebox("grabber_area", "HSlider", box(Color(0.35, 0.5, 1.0), Color(0, 0, 0, 0), 0, 4, 0, 4))
+	t.set_stylebox("grabber_area_highlight", "HSlider", box(ARCANE, Color(0, 0, 0, 0), 0, 4, 0, 4))
 	# tabs
-	t.set_stylebox("tab_selected", "TabBar", box(Color(0.3, 0.2, 0.12), GOLD, 2, 8, 0, 10))
-	t.set_stylebox("tab_unselected", "TabBar", box(Color(0.12, 0.1, 0.09), GOLD_DIM, 1, 8, 0, 10))
-	t.set_stylebox("tab_hovered", "TabBar", box(Color(0.22, 0.16, 0.1), GOLD, 1, 8, 0, 10))
-	t.set_color("font_selected_color", "TabBar", GOLD)
+	var tab_sel := box(Color(0.14, 0.30, 0.70), Color(0.6, 0.75, 1.0), 2, 8, 6, 10)
+	t.set_stylebox("tab_selected", "TabBar", tab_sel)
+	t.set_stylebox("tab_unselected", "TabBar", box(Color(0.06, 0.08, 0.18), FRAME_DIM, 1, 8, 0, 10))
+	t.set_stylebox("tab_hovered", "TabBar", box(Color(0.10, 0.17, 0.40), FRAME, 1, 8, 3, 10))
+	t.set_color("font_selected_color", "TabBar", Color(1, 1, 1))
+	t.set_color("font_hovered_color", "TabBar", Color(1.0, 0.93, 0.72))
 	t.set_color("font_unselected_color", "TabBar", TEXT_DIM)
 	t.set_font("font", "TabBar", font(&"bold"))
 	# scroll bars (slim, touch friendly)
@@ -127,14 +135,14 @@ static func get_theme() -> Theme:
 	sc.content_margin_left = 6
 	sc.content_margin_right = 6
 	var grab := StyleBoxFlat.new()
-	grab.bg_color = GOLD_DIM
+	grab.bg_color = FRAME_DIM
 	grab.set_corner_radius_all(4)
 	t.set_stylebox("scroll", "VScrollBar", sc)
 	t.set_stylebox("grabber", "VScrollBar", grab)
 	t.set_stylebox("grabber_highlight", "VScrollBar", grab)
 	t.set_stylebox("grabber_pressed", "VScrollBar", grab)
 	# tooltips
-	t.set_stylebox("panel", "TooltipPanel", box(Color(0.05, 0.05, 0.07, 0.97), GOLD_DIM, 2, 8, 4, 10))
+	t.set_stylebox("panel", "TooltipPanel", box(Color(0.03, 0.045, 0.11, 0.97), FRAME, 2, 8, 6, 10))
 	t.set_color("font_color", "TooltipLabel", TEXT)
 	# check button / box
 	t.set_color("font_color", "CheckBox", TEXT)

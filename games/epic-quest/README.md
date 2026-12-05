@@ -27,6 +27,7 @@ All models, sounds and fonts are committed, so no download is needed.
 | Dodge, jump | Shift, Space | B, A | buttons |
 | Interact, next target | E, Tab | D-pad up, D-pad right | button / tap |
 | Potions HP / MP | Q / F | D-pad down / D-pad left | buttons |
+| Auto-hunt on/off | H | left stick click | "АВТО" button |
 | Inventory, skills, quests, map, hero | I, N, L, M, C | Back (inventory) | top bar |
 | Pause / close window | Esc | Start / B | ☰ / Back |
 
@@ -34,6 +35,25 @@ Every keyboard key above can be rebound in Settings → "Клавиши". If the
 is already taken, the two actions swap keys. Esc, Alt (frees the cursor) and the
 mouse buttons are fixed. Windows are operated with the mouse or touch; the
 gamepad covers combat, pause and closing windows.
+
+## Auto-hunt, auto-loot and trading
+
+- **Auto-hunt** (H, L3 or the "АВТО" button, also in the skills window): the hero
+  looks for monsters near the place where it was turned on, walks to them,
+  fights, drinks potions when low and comes back when the area is clear.
+  Moving with the stick or keys takes over at once, and the hunting spot moves
+  with you. It turns off when the hero dies and is off after loading a save.
+- **Per-skill "Авто" switches** in the skills window choose which skills
+  auto-hunt may cast. By default all regular skills are on and the ultimate is
+  off. The ultimate is used on bosses, elites or groups of 3+. The choice is saved.
+- **Auto-loot** (Settings → "Автоподбор предметов"): drops within 25 m fly into
+  the bag after a kill. With a full bag, items stay on the ground with a
+  warning. Items you dropped yourself are not picked up again.
+- **Town signposts** mark the forge, the shop, the alchemist and the storage.
+  They also show on the minimap and the world map.
+- **Merchants** sell single items, "Продать хлам" (all grey gear) and
+  "Продать ненужное": gear worse than what is worn or unusable by the class.
+  Legendary, set and upgraded items are always kept. Sold items can be bought back.
 
 ## Layout
 
@@ -47,7 +67,7 @@ gamepad covers combat, pause and closing windows.
 | `scripts/world/` | Procedural terrain, vegetation, the Emerald Meadows layout, NPCs, chests, spawners |
 | `scripts/ui/` | Theme, HUD, minimap, touch controls, all windows (`windows/`) |
 | `scripts/main/` | Main menu with a 3D backdrop, character creator |
-| `assets/` | CC0 models, sounds, OFL fonts, shaders (see `CREDITS.md`) |
+| `assets/` | CC0 models, sounds, OFL fonts, shaders, painted class portraits (see `CREDITS.md`) |
 
 ## Tests
 
@@ -140,7 +160,7 @@ are released when the game quits, so the exported build exits cleanly.
 The settings screen offers quality presets (Low/Medium for phones, High, and
 Ultra for PC), render scale, shadows, vegetation density, particles, view
 distance, post-effects, FPS limit, a FPS counter, fullscreen and VSync (PC),
-UI scale, three volume sliders, camera sensitivity, invert Y, camera shake,
+UI scale, menu text size (120% by default on phones), three volume sliders, camera sensitivity, invert Y, camera shake,
 damage numbers, auto-pickup, and key rebinding (PC). Settings are saved to
 `user://settings.cfg`.
 

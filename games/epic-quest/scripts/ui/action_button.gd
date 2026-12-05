@@ -94,7 +94,9 @@ func _draw() -> void:
 	var c := size * 0.5
 	var r := radius * (0.94 if _down else 1.0)
 	draw_circle(c + Vector2(0, 4), r, Color(0, 0, 0, 0.35))
-	draw_circle(c, r, Color(0.09, 0.075, 0.07, 0.82))
+	draw_arc(c, r + 3.0, 0, TAU, 48, Color(0.35, 0.5, 1.0, 0.32), 6.0, true)   # arcane glow
+	draw_circle(c, r, Color(0.04, 0.06, 0.15, 0.84))
+	draw_circle(c, r * 0.82, Color(0.08, 0.12, 0.28, 0.5))
 	var icon_r := r * 0.62
 	var dim := locked or unaffordable
 	IconPainter.paint(self, Rect2(c - Vector2.ONE * icon_r, Vector2.ONE * icon_r * 2.0), icon_id, icon_tint if not dim else icon_tint.darkened(0.5))

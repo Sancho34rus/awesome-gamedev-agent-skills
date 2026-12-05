@@ -280,9 +280,6 @@ func _auto_hunt_and_loot() -> void:
 			await get_tree().process_frame
 			player.heal(99999.0, false)
 			player.restore_mana(99999.0)
-			if i % 60 == 0 and OS.get_environment("AH_DEBUG") != "":
-				var f := player.auto_hunt.foe
-				print("   dbg pos=%s foe=%s d=%.1f mv=%s st=%d att=%s fstate=%s anchor=%s" % [player.global_position, f, f.global_position.distance_to(player.global_position) if f else -1.0, player.auto_hunt.move_dir, player.state, player.combat.is_attacking(), f.get("state") if f else -1, player.auto_hunt.anchor])
 		_check(casts.is_empty(), "%s: no skills cast when all auto switches are off (%d)" % [cid, casts.size()])
 		var ah_foe := player.auto_hunt.foe
 		_check(GameState.kills > k1 or _hp_near(player, 40.0) < hits0 or ah_foe == null, "%s: basic attacks keep hunting (kills +%d, foe %s at %.1f m)" % [cid, GameState.kills - k1,

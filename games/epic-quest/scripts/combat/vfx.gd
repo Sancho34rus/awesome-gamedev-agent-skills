@@ -7,6 +7,7 @@ const RING_SHADER := preload("res://assets/shaders/fx_ring.gdshader")
 const SLASH_SHADER := preload("res://assets/shaders/fx_slash.gdshader")
 const GLOW_SHADER := preload("res://assets/shaders/fx_glow.gdshader")
 const BEAM_SHADER := preload("res://assets/shaders/loot_beam.gdshader")
+const CIRCLE_SHADER := preload("res://assets/shaders/fx_magic_circle.gdshader")
 
 static var _particle_mat: StandardMaterial3D
 static var _soft_tex: GradientTexture2D
@@ -336,6 +337,86 @@ static func flash(root: Node, color := Color(1, 1, 1), strength := 0.8) -> void:
 		mat.set_shader_parameter(&"flash_color", color)
 		var tw := mi.create_tween()
 		tw.tween_method(func(v: float) -> void: mat.set_shader_parameter(&"flash", v), strength, 0.0, 0.18)
+
+
+## Spinning rune circle that follows `parent` (the casting hero) for `dur`
+## seconds, fading in and out. `complexity` 0 gives a plain double ring.
+static func cast_circle(parent: Node3D, color: Color, radius := 1.6, dur := 0.6, complexity := 1.0) -> Node3D:
+	if parent == null or not parent.is_inside_tree():
+		return null
+	var mi := MeshInstance3D.new()
+	mi.mesh = _quad_flat(2.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = CIRCLE_SHADER
+	mat.set_shader_parameter(&"color", color)
+	mat.set_shader_parameter(&"complexity", complexity)
+	mat.set_shader_parameter(&"alpha", 0.0)
+	mi.material_override = mat
+	parent.add_child(mi)
+	mi.position = Vector3.UP * 0.07
+	mi.scale = Vector3.ONE * radius * 0.6
+	var total := maxf(dur, 0.35)
+	var tw := mi.create_tween().set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3.ONE * radius, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter(&"spin", v), 0.0, TAU * 0.35 * total + 1.2, total)
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter(&"alpha", v), 0.0, 1.0, 0.15)
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter(&"alpha", v), 1.0, 0.0, 0.25).set_delay(total - 0.25)
+	tw.chain().tween_callback(mi.queue_free)
+	return mi
+
+
+## Glowing orb + sparks on a hand / weapon for the wind-up of a skill.
+static func hand_glow(hand: Node3D, color: Color, dur := 0.5, size := 0.18) -> void:
+	if hand == null or not hand.is_inside_tree():
+		return
+	var g := glow_ball(color, size, Settings.quality >= 2)
+	hand.add_child(g)
+	g.scale = Vector3.ONE * 0.2
+	var em := emitter(g, color, 12, 0.08, 0.35, Vector3(0, 1.2, 0), Vector3(0.15, 0.15, 0.15))
+	em.emitting = true
+	var tw := g.create_tween()
+	tw.tween_property(g, "scale", Vector3.ONE, 0.12)
+	tw.tween_interval(maxf(0.05, dur - 0.24))
+	tw.tween_property(g, "scale", Vector3.ONE * 0.01, 0.12)
+	tw.tween_callback(g.queue_free)
+
+
+## Swirl of sparks rising around the caster.
+static func aura_rise(pos: Vector3, color: Color, radius := 1.0, amount := 26) -> void:
+	var n := maxi(4, int(amount * Settings.particle_density))
+	for i in n:
+		var a := TAU * float(i) / n
+		var p := pos + Vector3(cos(a), 0.15, sin(a)) * radius
+		burst(p, color, 1, 2.6, 0.14, 0.55, 4.5, 15.0)
+
+
+## Skill name that pops above the hero's head (MMO style).
+static func skill_name(pos: Vector3, text: String, color: Color, big := false) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = true
+	l.pixel_size = 0.0012 if big else 0.00085
+	l.font_size = 56
+	l.outline_size = 16
+	var f := UiTheme.font(&"title")
+	if f:
+		l.font = f
+	l.modulate = color.lerp(Color.WHITE, 0.35)
+	l.outline_modulate = Color(color.r * 0.25, color.g * 0.25, color.b * 0.3, 0.95)
+	l.render_priority = 11
+	l.outline_render_priority = 10
+	if _add(l, pos) == null:
+		return
+	l.scale = Vector3.ONE * 0.6
+	var tw := l.create_tween().set_parallel(true)
+	tw.tween_property(l, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y + 0.7, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.8)
+	tw.tween_property(l, "outline_modulate:a", 0.0, 0.35).set_delay(0.8)
+	tw.chain().tween_callback(l.queue_free)
 
 
 ## Effect presets used by skills (keyed by SkillData.vfx).

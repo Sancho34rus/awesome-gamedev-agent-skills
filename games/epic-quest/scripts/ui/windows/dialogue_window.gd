@@ -29,7 +29,7 @@ func _build(ctx: Variant) -> void:
 	h.add_child(left)
 	var frame := PanelContainer.new()
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.1, 0.1), UiTheme.GOLD_DIM, 2, 12, 0, 0))
+	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.07, 0.1, 0.22), UiTheme.FRAME, 2, 12, 6, 0))
 	left.add_child(frame)
 	_portrait = CharacterPreview.new()
 	_portrait.zoom = 1.45

@@ -195,6 +195,7 @@ func _perform(skill: SkillData, anim: StringName, mult: float) -> void:
 		player.model.play_action(anim, speed)
 	_attack_until = _now() + lock
 	_current_skill = skill
+	_cast_fx(skill, lock, impact)
 	if skill.kind == SkillData.Kind.MELEE_ARC and skill.status == &"stun" and skill.vfx == &"impact":
 		_blocking_until = _now() + impact + 0.2   # shield bash raises the shield first
 	var s := skill
@@ -211,6 +212,38 @@ func _perform(skill: SkillData, anim: StringName, mult: float) -> void:
 		get_tree().create_timer(lock).timeout.connect(func() -> void:
 			if InputState.action_held(&"attack"):
 				basic_attack())
+
+
+## Wind-up visuals: rune circle, glowing hands/weapon, rising sparks and the
+## skill's name; ultimates add a light pillar, a flash and a camera kick.
+func _cast_fx(skill: SkillData, lock: float, impact: float) -> void:
+	var cd := GameState.class_data()
+	if cd == null or skill == cd.basic_attack:
+		return
+	var col := skill.color
+	var pos := player.global_position
+	if skill == cd.heavy_attack:
+		Vfx.cast_circle(player, col, 1.1, impact + 0.25, 0.0)
+		Vfx.hand_glow(player.model.hand(true), col, impact + 0.1, 0.12)
+		return
+	var both_hands := skill.uses_spell_power
+	if skill.is_ultimate:
+		Vfx.cast_circle(player, col, 3.2, maxf(lock, impact + 0.6), 1.0)
+		Vfx.cast_circle(player, col.lerp(Color.WHITE, 0.4), 1.6, maxf(lock, impact + 0.6), 0.0)
+		Vfx.pillar(pos, col, 1.1, 9.0, maxf(0.7, impact + 0.3))
+		Vfx.aura_rise(pos, col, 1.6, 40)
+		Vfx.flash(player.model, col, 0.55)
+		Vfx.skill_name(pos + Vector3.UP * 2.7, skill.display_name + "!", col, true)
+		if player.has_method("shake"):
+			player.call("shake", 0.25)
+		Audio.play_at(&"level_up", pos, 0.05, -10.0)
+	else:
+		Vfx.cast_circle(player, col, 1.7, maxf(lock, impact + 0.35), 1.0)
+		Vfx.aura_rise(pos, col, 0.9, 18)
+		Vfx.skill_name(pos + Vector3.UP * 2.5, skill.display_name, col)
+	Vfx.hand_glow(player.model.hand(true), col, impact + 0.15, 0.16)
+	if both_hands:
+		Vfx.hand_glow(player.model.hand(false), col, impact + 0.15, 0.16)
 
 
 # ------------------------------------------------------------------ targeting

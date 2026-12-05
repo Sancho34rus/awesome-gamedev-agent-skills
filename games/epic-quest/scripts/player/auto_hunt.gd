@@ -48,7 +48,7 @@ func set_active(on: bool, announce := true) -> void:
 		anchor = player.global_position
 	if announce:
 		EventBus.notify.emit("Автоохота включена" if on else "Автоохота выключена", Color(0.55, 1.0, 0.6) if on else Color(0.85, 0.8, 0.7))
-		Audio.play(&"ui_click", 0.0, -4.0)
+		Audio.play(&"click", 0.0, -6.0)
 	EventBus.auto_hunt_changed.emit(on)
 
 

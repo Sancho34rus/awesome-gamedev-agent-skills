@@ -88,7 +88,7 @@ func set_item(it: ItemInstance, price := -1) -> void:
 
 func _refresh_style() -> void:
 	var border := UiTheme.GOLD_DIM
-	var bg := Color(0.06, 0.055, 0.065, 0.92)
+	var bg := Color(0.05, 0.075, 0.17, 0.94)
 	var w := 2
 	if item and item.data():
 		border = Rarity.color(item.rarity)
