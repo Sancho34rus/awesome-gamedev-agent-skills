@@ -54,6 +54,7 @@ func _build(_ctx: Variant) -> void:
 		_check("Полноэкранный режим", "fullscreen")
 		_check("Вертикальная синхронизация (VSync)", "vsync")
 	_slider("Масштаб интерфейса", "ui_scale", 0.8, 1.25, 0.05, true, false)
+	_slider("Размер текста в меню", "text_scale", Settings.TEXT_SCALE_MIN, Settings.TEXT_SCALE_MAX, 0.05, true, false, true)
 	var note := UiTheme.label("* применяется при следующей загрузке локации", 15, UiTheme.TEXT_DIM)
 	_rows.add_child(note)
 	_header("Звук")
@@ -185,7 +186,7 @@ func _row(label: String, ctrl: Control) -> void:
 
 ## `live` = apply while dragging; otherwise apply when the drag ends (UI scale
 ## would otherwise move the slider under the finger).
-func _slider(label: String, prop: String, mn: float, mx: float, step: float, percent: bool, live := true) -> void:
+func _slider(label: String, prop: String, mn: float, mx: float, step: float, percent: bool, live := true, rebuild := false) -> void:
 	var h := UiTheme.hbox(10)
 	var s := HSlider.new()
 	s.min_value = mn
@@ -211,7 +212,10 @@ func _slider(label: String, prop: String, mn: float, mx: float, step: float, per
 		s.drag_ended.connect(func(changed: bool) -> void:
 			if changed:
 				Settings.set(prop, s.value)
-				_save())
+				if rebuild:
+					_save_and_rebuild.call_deferred()   # show the new text size right away
+				else:
+					_save())
 	_row(label, h)
 
 

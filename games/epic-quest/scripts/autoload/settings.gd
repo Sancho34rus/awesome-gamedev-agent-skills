@@ -26,6 +26,11 @@ var camera_shake := true
 var fullscreen := false
 var vsync := true
 var ui_scale := 1.0
+## Multiplies every font size in menus and windows (phones default larger:
+## the screen is small and held further from the eyes than it seems).
+var text_scale := 1.0
+const TEXT_SCALE_MIN := 0.9
+const TEXT_SCALE_MAX := 1.4
 
 ## Keyboard actions the player can rebind, in the order shown in Settings.
 const REBINDABLE: Array = [
@@ -54,6 +59,7 @@ func _ready() -> void:
 	if is_mobile():
 		apply_preset(1, false)
 		ui_scale = 1.15
+		text_scale = 1.2
 	else:
 		apply_preset(2, false)
 	load_settings()
@@ -137,7 +143,7 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for key in ["quality", "render_scale", "shadows", "vegetation_density", "particle_density", "view_distance",
 			"post_effects", "fps_limit", "master_volume", "sfx_volume", "music_volume", "camera_sensitivity",
-			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale"]:
+			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale", "text_scale"]:
 		cfg.set_value("settings", key, get(key))
 	for action: StringName in key_binds:
 		cfg.set_value("keys", String(action), int(key_binds[action]))
@@ -159,6 +165,7 @@ func reset_defaults() -> void:
 	vsync = true
 	key_binds.clear()
 	ui_scale = 1.15 if is_mobile() else 1.0
+	text_scale = 1.2 if is_mobile() else 1.0
 	fps_limit = 60
 	apply_preset(1 if is_mobile() else 2, false)
 	apply()
@@ -179,6 +186,7 @@ func load_settings() -> void:
 			var k := int(cfg.get_value("keys", action, 0))
 			if _default_keys.has(StringName(action)) and k > 0 and not RESERVED_KEYS.has(k as Key):
 				key_binds[StringName(action)] = k
+	text_scale = clampf(text_scale, TEXT_SCALE_MIN, TEXT_SCALE_MAX)
 
 
 # ------------------------------------------------------------------ key bindings

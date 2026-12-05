@@ -38,7 +38,7 @@ func _build(ctx: Variant) -> void:
 	_tabs.add_tab("Купить")
 	_tabs.add_tab("Продать")
 	_tabs.add_tab("Выкуп")
-	_tabs.add_theme_font_size_override("font_size", 20)
+	_tabs.add_theme_font_size_override("font_size", UiTheme.fs(20))
 	_tabs.tab_changed.connect(func(i: int) -> void:
 		_mode = i
 		_selected = null

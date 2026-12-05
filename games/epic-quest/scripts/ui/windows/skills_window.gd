@@ -20,7 +20,7 @@ func _build(_ctx: Variant) -> void:
 	_tabs = TabBar.new()
 	_tabs.add_tab("Навыки")
 	_tabs.add_tab("Таланты")
-	_tabs.add_theme_font_size_override("font_size", 20)
+	_tabs.add_theme_font_size_override("font_size", UiTheme.fs(20))
 	_tabs.tab_changed.connect(func(_i: int) -> void: refresh())
 	body.add_child(_tabs)
 	_skills_page = ScrollContainer.new()
@@ -181,8 +181,8 @@ func _talent_button(t: TalentData) -> Control:
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.add_theme_font_size_override("normal_font_size", 15)
-	r.add_theme_font_size_override("bold_font_size", 17)
+	r.add_theme_font_size_override("normal_font_size", UiTheme.fs(15))
+	r.add_theme_font_size_override("bold_font_size", UiTheme.fs(17))
 	r.text = "[b]%s[/b]  [color=#f5cc6a]%d/%d[/color]\n[color=#c8bfa8]%s[/color]" % [t.display_name, rank, t.max_rank, t.description]
 	h.add_child(r)
 	b.tooltip_text = t.description

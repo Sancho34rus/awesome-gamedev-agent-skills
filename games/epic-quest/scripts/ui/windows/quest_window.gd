@@ -35,7 +35,7 @@ func _build(_ctx: Variant) -> void:
 	det.add_child(ds)
 	_details = UiTheme.rich()
 	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_details.add_theme_font_size_override("normal_font_size", 20)
+	_details.add_theme_font_size_override("normal_font_size", UiTheme.fs(20))
 	ds.add_child(_details)
 	var act := Quests.active_quests()
 	if not act.is_empty():

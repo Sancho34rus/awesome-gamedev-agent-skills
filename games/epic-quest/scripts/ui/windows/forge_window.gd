@@ -30,7 +30,7 @@ func _build(ctx: Variant) -> void:
 	var top := UiTheme.hbox(10)
 	body.add_child(top)
 	_tabs = TabBar.new()
-	_tabs.add_theme_font_size_override("font_size", 20)
+	_tabs.add_theme_font_size_override("font_size", UiTheme.fs(20))
 	if station == &"forge":
 		_tabs.add_tab("Улучшение")
 		_tabs.add_tab("Разбор")

@@ -65,10 +65,11 @@ static func box(bg: Color, border := GOLD_DIM, width := 2, radius := 10, shadow 
 
 static func get_theme() -> Theme:
 	if _theme:
+		_theme.default_font_size = fs(20)   # follows the text size setting
 		return _theme
 	var t := Theme.new()
 	t.default_font = font(&"body")
-	t.default_font_size = 20
+	t.default_font_size = fs(20)
 	# panels
 	t.set_stylebox("panel", "Panel", box(PANEL))
 	t.set_stylebox("panel", "PanelContainer", box(PANEL))
@@ -143,10 +144,19 @@ static func get_theme() -> Theme:
 
 
 # ------------------------------------------------------------------ factories
+## Font size scaled by the player's "text size" setting.
+static func fs(size: int) -> int:
+	var tree := Engine.get_main_loop() as SceneTree
+	var st: Node = tree.root.get_node_or_null(^"Settings") if tree else null
+	if st == null:   # tools running without autoloads
+		return size
+	return roundi(size * clampf(float(st.get(&"text_scale")), 0.9, 1.4))
+
+
 static func label(text: String, size := 20, color := TEXT, kind: StringName = &"body") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", fs(size))
 	l.add_theme_color_override("font_color", color)
 	if kind != &"body":
 		l.add_theme_font_override("font", font(kind))
@@ -165,7 +175,7 @@ static func button(text: String, cb: Callable = Callable(), min_size := Vector2(
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = min_size
-	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_font_size_override("font_size", fs(font_size))
 	b.focus_mode = Control.FOCUS_NONE
 	if cb.is_valid():
 		b.pressed.connect(cb)
@@ -179,8 +189,8 @@ static func rich(min_w := 0.0) -> RichTextLabel:
 	r.fit_content = true
 	r.scroll_active = false
 	r.custom_minimum_size.x = min_w
-	r.add_theme_font_size_override("normal_font_size", 18)
-	r.add_theme_font_size_override("bold_font_size", 18)
+	r.add_theme_font_size_override("normal_font_size", fs(18))
+	r.add_theme_font_size_override("bold_font_size", fs(18))
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
 	return r
 

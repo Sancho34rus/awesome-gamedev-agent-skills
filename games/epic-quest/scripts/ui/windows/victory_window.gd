@@ -20,7 +20,7 @@ func _build(ctx: Variant) -> void:
 	_rewards = arr[1] if arr.size() > 1 else []
 	var md := GameDB.get_monster(_boss_id)
 	title_label.text = "ПОБЕДА!"
-	title_label.add_theme_font_size_override("font_size", 52)
+	title_label.add_theme_font_size_override("font_size", UiTheme.fs(52))
 	var v := UiTheme.vbox(14)
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(v)

@@ -568,7 +568,7 @@ func _refresh_quests() -> void:
 	var qs := Quests.active_quests()
 	if qs.is_empty():
 		var hint := UiTheme.rich(380)
-		hint.add_theme_font_size_override("normal_font_size", 17)
+		hint.add_theme_font_size_override("normal_font_size", UiTheme.fs(17))
 		hint.add_theme_constant_override("outline_size", 4)
 		hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -595,8 +595,8 @@ func _refresh_quests() -> void:
 		shown += 1
 		var st := Quests.state(q.id)
 		var r := UiTheme.rich(380)
-		r.add_theme_font_size_override("normal_font_size", 17)
-		r.add_theme_font_size_override("bold_font_size", 18)
+		r.add_theme_font_size_override("normal_font_size", UiTheme.fs(17))
+		r.add_theme_font_size_override("bold_font_size", UiTheme.fs(18))
 		r.add_theme_constant_override("outline_size", 4)
 		r.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 		var obj := q.objective

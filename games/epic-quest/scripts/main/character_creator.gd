@@ -82,7 +82,7 @@ func _build_ui() -> void:
 	_name_edit.max_length = 16
 	_name_edit.custom_minimum_size.y = 48
 	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name_edit.add_theme_font_size_override("font_size", 22)
+	_name_edit.add_theme_font_size_override("font_size", UiTheme.fs(22))
 	nh.add_child(_name_edit)
 	nh.add_child(UiTheme.button("Случайное", _random_name, Vector2(140, 48), 17))
 	left.add_child(UiTheme.label("Пол", 20, UiTheme.GOLD, &"title"))

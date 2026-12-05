@@ -405,21 +405,25 @@ func _windows(world: Node) -> void:
 	await _frames(3)
 	_check(ui.get("current") == null and not get_tree().paused, "back in the game")
 	# largest UI scale a player can pick: every window must still fit
+	# ...and with the largest text size on top of it
 	var old_scale: float = settings.ui_scale
+	var old_text: float = settings.text_scale
 	settings.ui_scale = 1.25
+	settings.text_scale = settings.TEXT_SCALE_MAX
 	settings.apply()
 	await _frames(2)
-	for id: StringName in [&"inventory", &"skills", &"quests", &"map", &"pause", &"settings", &"stash"]:
+	for id: StringName in [&"inventory", &"character", &"skills", &"quests", &"map", &"pause", &"settings", &"stash"]:
 		ui.call("open_window", id, null)
-		await _fits(ui, "%s at 125%% UI scale" % id)
+		await _fits(ui, "%s at 125%% UI scale, 140%% text" % id)
 		ui.call("close_window")
 		await _frames(1)
 	for ctx: Array in [[&"shop", {"npc": _npc(&"merchant"), "kind": &"shop_gear"}], [&"forge", {"npc": _npc(&"blacksmith"), "station": &"forge"}], [&"dialogue", _npc(&"elder")]]:
 		ui.call("open_window", ctx[0], ctx[1])
-		await _fits(ui, "%s at 125%% UI scale" % ctx[0])
+		await _fits(ui, "%s at 125%% UI scale, 140%% text" % ctx[0])
 		ui.call("close_window")
 		await _frames(1)
 	settings.ui_scale = old_scale
+	settings.text_scale = old_text
 	settings.apply()
 
 

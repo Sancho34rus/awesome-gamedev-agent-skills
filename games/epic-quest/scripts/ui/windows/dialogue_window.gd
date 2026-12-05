@@ -47,8 +47,8 @@ func _build(ctx: Variant) -> void:
 	right.add_child(ts)
 	_text = UiTheme.rich()
 	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_text.add_theme_font_size_override("normal_font_size", 21)
-	_text.add_theme_font_size_override("italics_font_size", 21)
+	_text.add_theme_font_size_override("normal_font_size", UiTheme.fs(21))
+	_text.add_theme_font_size_override("italics_font_size", UiTheme.fs(21))
 	ts.add_child(_text)
 	right.add_child(UiTheme.hsep())
 	_options = UiTheme.vbox(8)

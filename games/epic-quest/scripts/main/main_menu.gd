@@ -191,7 +191,7 @@ func _about() -> void:
 	w.body.add_child(sc)
 	var r := UiTheme.rich()
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r.add_theme_font_size_override("normal_font_size", 19)
+	r.add_theme_font_size_override("normal_font_size", UiTheme.fs(19))
 	r.text = FileAccess.get_file_as_string("res://CREDITS.md").replace("# ", "").replace("## ", "") if FileAccess.file_exists("res://CREDITS.md") else "EPIC QUEST — ПУТЬ ГЕРОЯ"
 	sc.add_child(r)
 	w.closed.connect(func() -> void:

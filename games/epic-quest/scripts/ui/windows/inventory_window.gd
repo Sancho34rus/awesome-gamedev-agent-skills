@@ -80,10 +80,9 @@ func _build(_ctx: Variant) -> void:
 		rcol.add_child(_make_equip_slot(s))
 	_power_label = UiTheme.label("", 20, UiTheme.GOLD, &"title")
 	_power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_power_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # large text: wrap instead of widening the window
+	_power_label.custom_minimum_size.x = 300
 	left.add_child(_power_label)
-	var hint := UiTheme.label("Перетаскивайте героя, чтобы вращать. Надетые вещи сразу видны на модели.", 15, UiTheme.TEXT_DIM)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_child(hint)
 	# ---------------------------------------------------- right: tabs
 	var right := UiTheme.vbox(8)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -91,7 +90,7 @@ func _build(_ctx: Variant) -> void:
 	_tabs = TabBar.new()
 	_tabs.add_tab("Сумка")
 	_tabs.add_tab("Характеристики")
-	_tabs.add_theme_font_size_override("font_size", 20)
+	_tabs.add_theme_font_size_override("font_size", UiTheme.fs(20))
 	_tabs.tab_changed.connect(_on_tab)
 	right.add_child(_tabs)
 	_bag_page = UiTheme.vbox(8)
@@ -111,7 +110,7 @@ func _build(_ctx: Variant) -> void:
 		_filter_buttons.append(b)
 	var sort := OptionButton.new()
 	sort.focus_mode = Control.FOCUS_NONE
-	sort.add_theme_font_size_override("font_size", 16)
+	sort.add_theme_font_size_override("font_size", UiTheme.fs(16))
 	sort.add_item("Сортировка…")
 	for n: String in Inventory.SORT_NAMES:
 		sort.add_item(n)
@@ -154,7 +153,7 @@ func _build(_ctx: Variant) -> void:
 	right.add_child(_stats_page)
 	_stats_text = UiTheme.rich()
 	_stats_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_stats_text.add_theme_font_size_override("normal_font_size", 19)
+	_stats_text.add_theme_font_size_override("normal_font_size", UiTheme.fs(19))
 	_stats_page.add_child(_stats_text)
 	GameState.inventory.changed.connect(refresh)
 	EventBus.equipment_changed.connect(_on_equipment_changed)
@@ -208,7 +207,7 @@ func refresh() -> void:
 		var eqi: ItemInstance = GameState.equipment[s2]
 		if eqi:
 			power += eqi.power()
-	_power_label.text = "Сила снаряжения: %d   ·   Атака %d   ·   Броня %d   ·   Здоровье %d" % [int(power), int(st.get(Stats.ATTACK, 0.0)), int(st.get(Stats.ARMOR, 0.0)), int(st.get(Stats.MAX_HP, 0.0))]
+	_power_label.text = "Сила снаряжения: %d\nАтака %d   ·   Броня %d   ·   Здоровье %d" % [int(power), int(st.get(Stats.ATTACK, 0.0)), int(st.get(Stats.ARMOR, 0.0)), int(st.get(Stats.MAX_HP, 0.0))]
 	if _selected and not _item_exists(_selected):
 		_selected = null
 	_show_details()
@@ -257,7 +256,7 @@ func _show_details() -> void:
 	for c in _actions.get_children():
 		c.queue_free()
 	if _selected == null:
-		_details.text = "[color=#b0a890]Выберите предмет, чтобы увидеть характеристики и сравнение с надетым снаряжением.\nДвойное касание по предмету — быстро надеть или использовать.[/color]"
+		_details.text = "[color=#b0a890]Выберите предмет, чтобы увидеть характеристики и сравнение с надетым снаряжением.\nДвойное касание по предмету — быстро надеть или использовать.\nПеретаскивайте героя, чтобы вращать: надетые вещи сразу видны на модели.[/color]"
 		return
 	var equipped := GameState.equipment.values().has(_selected)
 	_details.text = ItemTooltip.describe(_selected, not equipped)
