@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_data.gd" id="1_74vlp"]
+
+[resource]
+script = ExtResource("1_74vlp")
+id = &"enchanted_forest"
+display_name = "Зачарованный лес"
+description = "Светящиеся грибы и древние руины эльфов."
+min_level = 10
+max_level = 20
+color = Color(0.3, 0.6, 0.85, 1)
+boss_name = "Древний Энт"
+order = 1

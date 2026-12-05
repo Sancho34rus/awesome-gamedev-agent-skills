@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_lou5l"]
+
+[resource]
+script = ExtResource("1_lou5l")
+id = &"dragonslayer_chest"
+display_name = "Кираса Драконоборца"
+description = "Часть легендарного комплекта."
+category = 1
+slot = &"chest"
+item_level = 7
+min_rarity = 3
+base_stats = {
+&"armor": Vector2(30, 36),
+&"max_hp": Vector2(60, 80),
+&"strength": Vector2(4, 6)
+}
+visual_parts = PackedStringArray("Knight:Knight_Body")
+tint = Color(0.95, 0.3, 0.12, 1)
+tint_strength = 0.55
+icon = &"chest"
+class_restriction = PackedStringArray()
+set_id = &"dragonslayer"
+base_price = 400
+source_text = "Дракон-Властелин"

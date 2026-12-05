@@ -1,0 +1,82 @@
+class_name EnemySpawner
+extends Node3D
+## Keeps a group of monsters alive around a point. Respawns killed monsters
+## after a delay while the player is not watching up close. Tier chances
+## create strong, elite and rare variants.
+
+@export var monsters: PackedStringArray = []     ## monster ids, picked in order / randomly
+@export var count := 4
+@export var radius := 8.0
+@export var level_min := 1
+@export var level_max := 2
+@export var strong_chance := 0.12
+@export var elite_chance := 0.04
+@export var rare_chance := 0.02
+@export var fixed_tier := -1
+@export var respawn_time := 45.0
+@export var unique := false                       ## e.g. named elites: never more than `count`
+@export var boss := false
+@export var bonus_drop: StringName = &""
+var condition: Callable
+
+var terrain: TerrainBuilder
+var _alive: Array[Enemy] = []
+var _timers: Array[float] = []
+
+
+func _ready() -> void:
+	add_to_group(&"spawners")
+	await get_tree().process_frame
+	for i in count:
+		_spawn(i)
+
+
+func _physics_process(delta: float) -> void:
+	for i in range(_timers.size() - 1, -1, -1):
+		_timers[i] -= delta
+		if _timers[i] <= 0.0:
+			var p := get_tree().get_first_node_in_group(&"player") as Node3D
+			if p and p.global_position.distance_to(global_position) < radius + 14.0:
+				_timers[i] = 5.0   # don't pop monsters in front of the player
+				continue
+			_timers.remove_at(i)
+			_spawn(_alive.size())
+
+
+func _spawn(i: int) -> void:
+	if condition.is_valid() and not bool(condition.call()):
+		return
+	if monsters.is_empty():
+		return
+	var id := StringName(monsters[i % monsters.size()])
+	var md := GameDB.get_monster(id)
+	if md == null:
+		push_warning("Spawner: unknown monster " + id)
+		return
+	var tier := fixed_tier
+	if tier < 0:
+		var r := randf()
+		tier = 3 if r < rare_chance else (2 if r < rare_chance + elite_chance else (1 if r < rare_chance + elite_chance + strong_chance else 0))
+	var e: Enemy = Boss.new() if boss else Enemy.new()
+	var ang := randf() * TAU
+	var off := Vector3(cos(ang), 0, sin(ang)) * (randf_range(0.0, radius) if count > 1 else 0.0)
+	var pos := global_position + off
+	pos.y = (terrain.sample(pos.x, pos.z) if terrain else global_position.y) + 0.3
+	e.setup(md, randi_range(level_min, level_max), tier, pos)
+	e.spawner = self
+	e.bonus_drop = bonus_drop
+	e.wander_radius = minf(radius, 7.0)
+	get_parent().add_child(e)
+	e.global_position = pos
+	_alive.append(e)
+
+
+func on_enemy_died(e: Enemy) -> void:
+	_alive.erase(e)
+	if boss:
+		return
+	_timers.append(respawn_time * (3.0 if e.tier >= 2 else 1.0))
+
+
+func alive() -> Array[Enemy]:
+	return _alive

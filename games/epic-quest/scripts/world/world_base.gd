@@ -1,0 +1,446 @@
+class_name WorldBase
+extends Node3D
+## Shared region setup: sky, sun, post-processing tuned by quality settings,
+## terrain + water, model placement helpers with collisions, lamps,
+## rotating parts, the player and the game UI. Regions extend this and
+## describe their layout in `_build_layout()`.
+
+const SKY_SHADER := preload("res://assets/shaders/sky_dome.gdshader")
+const TERRAIN_SHADER := preload("res://assets/shaders/terrain.gdshader")
+const WATER_SHADER := preload("res://assets/shaders/water.gdshader")
+
+@export var region_id: StringName = &"emerald_meadows"
+@export var music: StringName = &"music_meadow"
+
+var terrain := TerrainBuilder.new()
+var env: Environment
+var sun: DirectionalLight3D
+var player: Player
+var ui: Node
+var spawn_point := Vector3.ZERO
+var spawn_yaw := 0.0
+var rng := RandomNumberGenerator.new()
+var props_root: Node3D
+var nature_root: Node3D
+var collision_root: StaticBody3D
+var _lights_budget := 10
+var map_pois: Array[Dictionary] = []   ## {pos: Vector2, name: String, kind: StringName}
+var _map_tex: ImageTexture
+var _bounds_cache: Dictionary = {}
+
+
+func _ready() -> void:
+	rng.seed = 20261204
+	GameState.current_region = region_id
+	props_root = Node3D.new()
+	props_root.name = "Props"
+	add_child(props_root)
+	nature_root = Node3D.new()
+	nature_root.name = "Nature"
+	add_child(nature_root)
+	collision_root = StaticBody3D.new()
+	collision_root.name = "StaticCollision"
+	collision_root.collision_layer = 1
+	collision_root.collision_mask = 0
+	add_child(collision_root)
+	_lights_budget = [0, 4, 10, 16][clampi(Settings.quality, 0, 3)]
+	_build_environment()
+	_configure_terrain()
+	terrain.setup()
+	terrain.bake()
+	_build_terrain()
+	_build_layout()
+	_spawn_player()
+	_build_ui()
+	Settings.changed.connect(_on_settings_changed)
+	Audio.play_music(music, 2.0)
+
+
+# ------------------------------------------------------------------ overridables
+func _configure_terrain() -> void:
+	pass
+
+
+func _build_layout() -> void:
+	pass
+
+
+# ------------------------------------------------------------------ environment
+func _build_environment() -> void:
+	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
+	env = Environment.new()
+	var sky := Sky.new()
+	var sky_mat := ShaderMaterial.new()
+	sky_mat.shader = SKY_SHADER
+	var nt := NoiseTexture2D.new()
+	nt.seamless = true
+	nt.width = 512
+	nt.height = 512
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.008
+	fn.fractal_octaves = 4
+	nt.noise = fn
+	sky_mat.set_shader_parameter(&"noise_tex", nt)
+	sky_mat.set_shader_parameter(&"day_amount", 1.0)
+	sky_mat.set_shader_parameter(&"sunset_amount", 0.12)
+	sky_mat.set_shader_parameter(&"cloud_cover", 0.42)
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128 if Settings.quality < 2 else Sky.RADIANCE_SIZE_256
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.85
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 6.0
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.1
+	env.fog_light_color = Color(0.72, 0.84, 0.98)
+	env.fog_density = 0.0035
+	env.fog_sky_affect = 0.25
+	env.fog_aerial_perspective = 0.35
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.04
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 1.6
+	env.volumetric_fog_density = 0.008
+	we.environment = env
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_energy = 1.3
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.shadow_blur = 1.2
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	add_child(sun)
+	Settings.configure_environment(env, sun)
+
+
+func _on_settings_changed() -> void:
+	Settings.configure_environment(env, sun)
+
+
+func _build_terrain() -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = TERRAIN_SHADER
+	var nt := NoiseTexture2D.new()
+	nt.seamless = true
+	nt.width = 256
+	nt.height = 256
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.02
+	fn.fractal_octaves = 4
+	nt.noise = fn
+	mat.set_shader_parameter(&"noise_tex", nt)
+	var root := Node3D.new()
+	root.name = "Terrain"
+	add_child(root)
+	for mi in terrain.build_meshes(mat):
+		root.add_child(mi)
+	add_child(terrain.build_collision())
+	if terrain.river.is_valid():
+		var water := MeshInstance3D.new()
+		water.name = "Water"
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(terrain.size, terrain.size)
+		pm.subdivide_width = 32
+		pm.subdivide_depth = 32
+		water.mesh = pm
+		var wm := ShaderMaterial.new()
+		wm.shader = WATER_SHADER
+		wm.set_shader_parameter(&"noise_tex", nt)
+		water.material_override = wm
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		water.position.y = terrain.water_level
+		add_child(water)
+
+
+## Top-down painted map of the region (cached), used by minimap and world map.
+func map_texture(res := 256) -> ImageTexture:
+	if _map_tex:
+		return _map_tex
+	var img := Image.create(res, res, false, Image.FORMAT_RGB8)
+	var half := terrain.size * 0.5
+	var light := Vector3(-0.5, 0.8, -0.4).normalized()
+	for py in res:
+		for px in res:
+			var x := -half + (px + 0.5) / res * terrain.size
+			var z := -half + (py + 0.5) / res * terrain.size
+			var h := terrain.sample(x, z)
+			var n := terrain.normal_at(x, z)
+			var paint := terrain.paint(x, z, n)
+			var col := Color(0.36, 0.58, 0.25).lerp(Color(0.52, 0.66, 0.3), clampf(h / 10.0, 0.0, 1.0))
+			col = col.lerp(Color(0.85, 0.75, 0.3), paint.a * 0.35)
+			col = col.lerp(Color(0.52, 0.45, 0.36), paint.b)
+			col = col.lerp(Color(0.5, 0.5, 0.52), paint.g)
+			col = col.lerp(Color(0.66, 0.53, 0.36), paint.r)
+			if h < terrain.water_level:
+				col = Color(0.22, 0.45, 0.68).lerp(Color(0.12, 0.28, 0.5), clampf((terrain.water_level - h) / 1.5, 0.0, 1.0))
+			var shade := clampf(n.dot(light) * 1.25, 0.55, 1.15)
+			col = Color(col.r * shade, col.g * shade, col.b * shade)
+			if maxf(absf(x), absf(z)) > terrain.border_start:
+				col = col.darkened(0.35)
+			img.set_pixel(px, py, col)
+	_map_tex = ImageTexture.create_from_image(img)
+	return _map_tex
+
+
+func world_to_map(p: Vector3) -> Vector2:
+	return Vector2(p.x / terrain.size + 0.5, p.z / terrain.size + 0.5)
+
+
+func ground(x: float, z: float) -> float:
+	return terrain.sample(x, z)
+
+
+# ------------------------------------------------------------------ placement helpers
+func model_bounds(path: String) -> AABB:
+	if not _bounds_cache.has(path):
+		var tpl := ModelLibrary.template(path)
+		_bounds_cache[path] = ModelLibrary.bounds(tpl) if tpl else AABB()
+	return _bounds_cache[path]
+
+
+## Instances a model on the ground, centred on its footprint. Optional convex collision.
+func place(path: String, x: float, z: float, yaw_deg := 0.0, scale := 1.0, collide := true, parent: Node3D = null, y_offset := 0.0) -> Node3D:
+	var inst := ModelLibrary.instance(path)
+	if inst == null:
+		return null
+	var b := model_bounds(path)
+	var holder := Node3D.new()
+	(parent if parent else props_root).add_child(holder)
+	holder.add_child(inst)
+	inst.scale = Vector3.ONE * scale
+	inst.position = Vector3(-b.get_center().x * scale, 0, -b.get_center().z * scale)
+	# sit on the lowest ground point of the footprint so nothing floats
+	var hx := b.size.x * scale * 0.4
+	var hz := b.size.z * scale * 0.4
+	var y := minf(minf(ground(x - hx, z - hz), ground(x + hx, z - hz)), minf(ground(x - hx, z + hz), ground(x + hx, z + hz)))
+	y = minf(y, ground(x, z))
+	holder.position = Vector3(x, y + y_offset, z)
+	holder.rotation_degrees.y = yaw_deg
+	if collide:
+		add_convex_collision(inst)
+	return holder
+
+
+## Adds a convex collider per mesh of `root` (in its current global pose) to the shared static body.
+func add_convex_collision(root: Node3D) -> void:
+	for mi in ModelLibrary.meshes(root):
+		if mi.mesh == null:
+			continue
+		var xf := _relative_xf(mi)
+		var faces := mi.mesh.get_faces()
+		if faces.is_empty():
+			continue
+		var pts := PackedVector3Array()
+		var step := maxi(1, faces.size() / 600)
+		for i in range(0, faces.size(), step):
+			pts.append(xf * faces[i])
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = pts
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		collision_root.add_child(cs)
+
+
+## Exact (concave) collider — for walkable structures like bridges and stairs.
+func add_trimesh_collision(root: Node3D) -> void:
+	for mi in ModelLibrary.meshes(root):
+		if mi.mesh == null:
+			continue
+		var xf := _relative_xf(mi)
+		var faces := mi.mesh.get_faces()
+		for i in faces.size():
+			faces[i] = xf * faces[i]
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		collision_root.add_child(cs)
+
+
+func add_box_collision(center: Vector3, size: Vector3, yaw_deg := 0.0) -> void:
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	cs.transform = Transform3D(Basis.from_euler(Vector3(0, deg_to_rad(yaw_deg), 0)), center)
+	collision_root.add_child(cs)
+
+
+func _relative_xf(n: Node3D) -> Transform3D:
+	# global transform computed manually (works before the first frame)
+	var xf := Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != self:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+## Transform for instanced props (MultiMesh) that matches `place()` centring.
+func prop_xf(path: String, x: float, z: float, yaw_deg: float, scale: float, y_offset := 0.0, tilt := Vector2.ZERO) -> Transform3D:
+	var b := model_bounds(path)
+	var basis := Basis.from_euler(Vector3(tilt.x, deg_to_rad(yaw_deg), tilt.y)).scaled(Vector3.ONE * scale)
+	var origin := Vector3(x, ground(x, z) + y_offset, z)
+	return Transform3D(basis, origin) * Transform3D(Basis.IDENTITY, Vector3(-b.get_center().x, 0, -b.get_center().z))
+
+
+## Rotates a sub-mesh (windmill fan, water wheel, saw) around its thinnest axis.
+func add_spinner(root: Node3D, mesh_name: String, speed: float) -> void:
+	var n := root.find_child(mesh_name, true, false) as MeshInstance3D
+	if n == null:
+		return
+	var s := Spinner.new()
+	var aabb := n.mesh.get_aabb()
+	var axis := Vector3.RIGHT
+	if aabb.size.y < aabb.size.x and aabb.size.y < aabb.size.z:
+		axis = Vector3.UP
+	elif aabb.size.z < aabb.size.x:
+		axis = Vector3.BACK
+	s.axis = axis
+	s.speed = speed
+	s.pivot_offset = aabb.get_center()
+	n.add_child(s)
+
+
+## Fire source with flickering light (respects the light budget) and particles.
+func add_fire(pos: Vector3, scale := 1.0, light := true) -> void:
+	var fire := Node3D.new()
+	props_root.add_child(fire)
+	fire.position = pos
+	var core := Vfx.emitter(fire, Color(1.0, 0.55, 0.15), int(18 * scale), 0.35 * scale, 0.7, Vector3(0, 1.6 * scale, 0), Vector3(0.15, 0.05, 0.15) * scale)
+	if core:
+		core.gravity = Vector3(0, 0.5, 0)
+	Vfx.emitter(fire, Color(1.0, 0.85, 0.4), int(8 * scale), 0.12 * scale, 1.2, Vector3(0, 2.4 * scale, 0), Vector3(0.2, 0.1, 0.2) * scale)
+	if light and _lights_budget > 0:
+		_lights_budget -= 1
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.65, 0.3)
+		l.light_energy = 1.6 * scale
+		l.omni_range = 7.0 * scale
+		l.position.y = 0.6 * scale
+		l.shadow_enabled = false
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 35.0
+		l.distance_fade_length = 10.0
+		fire.add_child(l)
+		var fl := Flicker.new()
+		fl.base_energy = l.light_energy
+		l.add_child(fl)
+
+
+func add_torch(x: float, z: float, scale := 2.0) -> void:
+	var t := place("res://assets/models/dungeon/torch_lit.glb", x, z, 0.0, scale, false)
+	if t:
+		add_fire(t.position + Vector3.UP * 1.0 * scale, 0.45 * scale / 2.0)
+		add_box_collision(t.position + Vector3.UP * 0.5 * scale, Vector3(0.3, 1.0 * scale, 0.3))
+
+
+# ------------------------------------------------------------------ actors
+func add_npc(id: StringName, npc_name: String, role: String, class_look: StringName, look: Dictionary, x: float, z: float, yaw: float, services: PackedStringArray, greeting: String) -> Npc:
+	var n := Npc.new()
+	n.npc_id = id
+	n.display_name = npc_name
+	n.role = role
+	n.class_look = class_look
+	n.appearance = look
+	n.services = services
+	n.greeting = greeting
+	add_child(n)
+	n.global_position = Vector3(x, ground(x, z), z)
+	n.face_yaw(yaw)
+	return n
+
+
+func add_spawner(monsters: PackedStringArray, x: float, z: float, count: int, radius: float, lmin: int, lmax: int, extra := {}) -> EnemySpawner:
+	var s := EnemySpawner.new()
+	s.monsters = monsters
+	s.count = count
+	s.radius = radius
+	s.level_min = lmin
+	s.level_max = lmax
+	s.terrain = terrain
+	for k: String in extra:
+		s.set(k, extra[k])
+	add_child(s)
+	s.global_position = Vector3(x, ground(x, z), z)
+	return s
+
+
+func add_area(id: StringName, area_name: String, x: float, z: float, radius: float, xp := 25) -> AreaTrigger:
+	var a := AreaTrigger.new()
+	a.area_id = id
+	a.area_name = area_name
+	a.radius = radius
+	a.xp_reward = xp
+	add_child(a)
+	a.global_position = Vector3(x, ground(x, z), z)
+	return a
+
+
+func add_herb(x: float, z: float) -> void:
+	var h := HerbNode.new()
+	add_child(h)
+	h.global_position = Vector3(x, ground(x, z), z)
+
+
+func add_chest(id: StringName, table: StringName, level: int, x: float, z: float, yaw: float, golden := false, key := &"") -> void:
+	var c := LootChest.new()
+	c.chest_id = id
+	c.loot_table = table
+	c.level = level
+	c.golden = golden
+	c.key_item = key
+	add_child(c)
+	c.global_position = Vector3(x, ground(x, z), z)
+	c.rotation_degrees.y = yaw
+
+
+func _spawn_player() -> void:
+	player = Player.new()
+	player.name = "Player"
+	add_child(player)
+	var pos := spawn_point
+	var saved := GameState.position
+	if saved != Vector3.INF and absf(saved.x) < terrain.size * 0.5 and absf(saved.z) < terrain.size * 0.5:
+		pos = saved
+		pos.y = maxf(saved.y, ground(saved.x, saved.z)) + 0.2
+	else:
+		pos.y = ground(pos.x, pos.z) + 0.2
+	player.spawn_point = spawn_point
+	player.place_at(pos, spawn_yaw)
+	SaveManager.position_provider = func() -> Variant: return player.global_position if is_instance_valid(player) else Vector3.INF
+	EventBus.player_died.connect(_on_player_died)
+
+
+func _on_player_died() -> void:
+	SaveManager.save_game()
+
+
+func _exit_tree() -> void:
+	SaveManager.position_provider = Callable()
+
+
+func respawn_player() -> void:
+	var p := spawn_point
+	p.y = ground(p.x, p.z) + 0.3
+	player.respawn(p)
+
+
+func _build_ui() -> void:
+	var game_ui := load("res://scripts/ui/game_ui.gd") as GDScript
+	if game_ui == null:
+		return
+	ui = game_ui.new()
+	ui.name = "GameUI"
+	add_child(ui)
+	ui.set("world", self)

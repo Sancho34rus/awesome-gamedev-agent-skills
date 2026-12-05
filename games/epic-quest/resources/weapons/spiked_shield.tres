@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_reshv"]
+
+[resource]
+script = ExtResource("1_reshv")
+id = &"spiked_shield"
+display_name = "Шипастый щит"
+description = "Лучшая защита — нападение."
+category = 1
+slot = &"off_hand"
+weapon_type = &"shield"
+item_level = 6
+base_stats = {
+&"armor": Vector2(18, 22),
+&"attack": Vector2(4, 7)
+}
+visual_parts = PackedStringArray("Knight:Spike_Shield")
+icon = &"shield"
+class_restriction = PackedStringArray()
+base_price = 120
+source_text = "Редкие монстры"

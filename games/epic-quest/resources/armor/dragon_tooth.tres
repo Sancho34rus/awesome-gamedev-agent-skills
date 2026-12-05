@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_wslmb"]
+
+[resource]
+script = ExtResource("1_wslmb")
+id = &"dragon_tooth"
+display_name = "Клык дракона"
+description = "Клык Дракона-Властелина на кожаном шнурке."
+category = 2
+slot = &"necklace"
+item_level = 7
+min_rarity = 3
+base_stats = {
+&"attack": Vector2(10, 14),
+&"crit_chance": Vector2(0.02, 0.04),
+&"spell_power": Vector2(10, 14)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"amulet"
+icon = &"amulet"
+class_restriction = PackedStringArray()
+base_price = 350
+source_text = "Дракон-Властелин"
+can_drop = false

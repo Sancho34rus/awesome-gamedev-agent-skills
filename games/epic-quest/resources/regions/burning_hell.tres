@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_data.gd" id="1_7wu0q"]
+
+[resource]
+script = ExtResource("1_7wu0q")
+id = &"burning_hell"
+display_name = "Пылающий ад"
+description = "Реки лавы и демонические крепости."
+min_level = 40
+max_level = 50
+color = Color(1, 0.35, 0.15, 1)
+boss_name = "Владыка Пепла"
+order = 4

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_n28it"]
+
+[resource]
+script = ExtResource("1_n28it")
+id = &"bone_blade"
+display_name = "Костяной клинок"
+description = "Зазубренный клинок из склепа. Шепчет о старых битвах."
+slot = &"main_hand"
+weapon_type = &"sword"
+item_level = 5
+min_rarity = 2
+base_stats = {
+&"attack": Vector2(14, 19),
+&"lifesteal": Vector2(0.01, 0.02)
+}
+model_path = "res://assets/models/weapons/Skeleton_Blade.glb"
+grip_rotation = Vector3(0, 180, 0)
+grip_offset = Vector3(0, 0.033, 0)
+visual_parts = PackedStringArray()
+icon = &"sword"
+class_restriction = PackedStringArray()
+set_id = &"bone_lord"
+base_price = 90
+source_text = "Комплект «Регалии Костяного Владыки», склеп"

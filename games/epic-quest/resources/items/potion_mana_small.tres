@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_fjdeo"]
+
+[resource]
+script = ExtResource("1_fjdeo")
+id = &"potion_mana_small"
+display_name = "Малое зелье маны"
+description = "Восстанавливает 40% маны."
+category = 3
+model_path = "res://assets/models/dungeon/bottle_A_green.glb"
+visual_parts = PackedStringArray()
+icon = &"potion_blue"
+class_restriction = PackedStringArray()
+stack_max = 20
+base_price = 12
+mana_amount = 0.4
+source_text = "Алхимик, монстры"

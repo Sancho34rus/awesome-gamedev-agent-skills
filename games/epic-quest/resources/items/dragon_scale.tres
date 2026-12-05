@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_dwypt"]
+
+[resource]
+script = ExtResource("1_dwypt")
+id = &"dragon_scale"
+display_name = "Драконья чешуя"
+description = "Пылающая чешуя Дракона-Властелина."
+category = 4
+min_rarity = 4
+visual_parts = PackedStringArray()
+icon = &"scale"
+class_restriction = PackedStringArray()
+stack_max = 99
+base_price = 50
+source_text = "Дракон-Властелин"

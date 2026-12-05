@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_hum37"]
+
+[resource]
+script = ExtResource("1_hum37")
+id = &"frost_nova"
+display_name = "Ледяная нова"
+description = "Волна холода вокруг мага: {dmg} урона и заморозка."
+icon = &"ice"
+color = Color(0.5, 0.85, 1, 1)
+unlock_level = 2
+kind = 1
+cooldown = 10.0
+cost = 20.0
+damage_mult = 1.3
+uses_spell_power = true
+damage_type = &"ice"
+radius = 5.0
+status = &"freeze"
+status_chance = 1.0
+status_duration = 2.2
+animation = &"Spellcast_Raise"
+impact_delay = 0.3
+vfx = &"frost_nova"
+sound = &"ice"

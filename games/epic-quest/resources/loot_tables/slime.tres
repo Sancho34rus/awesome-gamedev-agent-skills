@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_w5jyx"]
+
+[resource]
+script = ExtResource("1_w5jyx")
+id = &"slime"
+rolls = Vector2i(0, 2)
+entries = Array[Dictionary]([{
+"item": "slime_gel",
+"max": 2,
+"min": 1,
+"weight": 5.0
+}, {
+"item": "@equipment",
+"weight": 2.6
+}, {
+"item": "potion_health_small",
+"weight": 1.2
+}, {
+"item": "potion_mana_small",
+"weight": 0.8
+}, {
+"item": "@nothing",
+"weight": 3.0
+}])

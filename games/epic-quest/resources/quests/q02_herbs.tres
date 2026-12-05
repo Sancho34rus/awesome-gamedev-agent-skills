@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_ykbye"]
+
+[resource]
+script = ExtResource("1_ykbye")
+id = &"q02_herbs"
+title = "Целебный зверобой"
+description = "Алхимику Лире нужен свежий зверобой для зелий. Он растёт на солнечных полянах за деревней."
+objective = "Собрать зверобой"
+kind = &"collect"
+target = &"meadow_herb"
+count = 5
+giver = &"alchemist"
+requires = PackedStringArray()
+xp_reward = 160
+gold_reward = 30
+item_rewards = PackedStringArray("potion_health_small", "potion_health_small", "potion_mana_small")
+reward_rarity = 0
+completion_text = "Чудесно! Из этого выйдут отличные зелья. Возьми несколько в дорогу."

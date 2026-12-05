@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_u3yte"]
+
+[resource]
+script = ExtResource("1_u3yte")
+id = &"northern_greataxe"
+display_name = "Секира северян"
+description = "Двуручная секира с рунами на обухе."
+slot = &"main_hand"
+weapon_type = &"greataxe"
+two_handed = true
+base_stats = {
+&"attack": Vector2(13, 16),
+&"strength": Vector2(1, 3)
+}
+visual_parts = PackedStringArray("Barbarian:2H_Axe")
+icon = &"greataxe"
+class_restriction = PackedStringArray()
+base_price = 30
+source_text = "Стартовое снаряжение берсерка"

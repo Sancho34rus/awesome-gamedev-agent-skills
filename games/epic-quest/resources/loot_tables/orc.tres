@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_7eng4"]
+
+[resource]
+script = ExtResource("1_7eng4")
+id = &"orc"
+rolls = Vector2i(1, 2)
+entries = Array[Dictionary]([{
+"item": "orc_tusk",
+"max": 2,
+"min": 1,
+"weight": 4.0
+}, {
+"item": "@equipment",
+"weight": 3.5
+}, {
+"item": "iron_ore",
+"max": 2,
+"min": 1,
+"weight": 1.5
+}, {
+"item": "guardian_blade",
+"weight": 0.5
+}, {
+"item": "brawler_ring",
+"weight": 0.4
+}, {
+"item": "potion_health_small",
+"weight": 1.2
+}, {
+"item": "@nothing",
+"weight": 2.0
+}])

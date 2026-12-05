@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_qhs7k"]
+
+[resource]
+script = ExtResource("1_qhs7k")
+id = &"warden_cape"
+display_name = "Плащ Стража Лугов"
+description = "Комплект стражей, хранящих покой Этерии."
+category = 1
+slot = &"shoulders"
+item_level = 3
+min_rarity = 2
+base_stats = {
+&"armor": Vector2(5, 7),
+&"hp_regen": Vector2(1, 2)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.35, 0.8, 0.4, 1)
+tint_strength = 0.5
+icon = &"cape"
+class_restriction = PackedStringArray()
+set_id = &"meadow_warden"
+base_price = 100
+source_text = "Элитные монстры лугов"

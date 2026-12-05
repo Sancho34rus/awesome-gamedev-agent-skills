@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_c6b7w"]
+
+[resource]
+script = ExtResource("1_c6b7w")
+id = &"fur_bracers"
+display_name = "Меховые наручи"
+description = "Тёплые и прочные наручи северян."
+category = 1
+slot = &"gloves"
+item_level = 3
+base_stats = {
+&"armor": Vector2(5, 7),
+&"strength": Vector2(1, 3)
+}
+visual_parts = PackedStringArray("Barbarian:Barbarian_ArmLeft", "Barbarian:Barbarian_ArmRight")
+icon = &"gloves"
+class_restriction = PackedStringArray()
+base_price = 22
+source_text = "Монстры"

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_rf7c4"]
+
+[resource]
+script = ExtResource("1_rf7c4")
+id = &"mage_heavy"
+display_name = "Сфера силы"
+icon = &"arcane"
+color = Color(0.8, 0.5, 1, 1)
+kind = 3
+cooldown = 1.5
+cost = 6.0
+damage_mult = 2.0
+uses_spell_power = true
+damage_type = &"arcane"
+radius = 2.5
+reach = 22.0
+projectile_speed = 18.0
+animation = &"Spellcast_Long"
+anim_speed = 1.6
+impact_delay = 0.5
+vfx = &"arcane_orb"
+sound = &"cast_heavy"

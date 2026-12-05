@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_6rn35"]
+
+[resource]
+script = ExtResource("1_6rn35")
+id = &"plate_gauntlets"
+display_name = "Латные рукавицы"
+description = "Стальные рукавицы с наручами."
+category = 1
+slot = &"gloves"
+item_level = 2
+base_stats = {
+&"armor": Vector2(6, 8),
+&"attack": Vector2(1, 3)
+}
+visual_parts = PackedStringArray("Knight:Knight_ArmLeft", "Knight:Knight_ArmRight")
+tint = Color(0.78, 0.82, 0.9, 1)
+tint_strength = 0.25
+icon = &"gloves"
+class_restriction = PackedStringArray()
+base_price = 22
+source_text = "Монстры"

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_7t2gl"]
+
+[resource]
+script = ExtResource("1_7t2gl")
+id = &"berserker_heavy"
+display_name = "Раскол"
+icon = &"greataxe"
+color = Color(1, 0.5, 0.3, 1)
+cooldown = 1.5
+cost = 0.0
+damage_mult = 2.8
+reach = 3.2
+angle_deg = 180.0
+knockback = 6.0
+animation = &"2H_Melee_Attack_Slice"
+impact_delay = 0.45
+vfx = &"slash_heavy"
+sound = &"swing_heavy"
+camera_shake = 0.35

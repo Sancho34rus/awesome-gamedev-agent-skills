@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_1jpjr"]
+
+[resource]
+script = ExtResource("1_1jpjr")
+id = &"q04_orcs"
+title = "Лагерь налётчиков"
+description = "На восточных холмах обосновались орки-налётчики. Капитан Борис просит разгромить их лагерь."
+objective = "Победить орков"
+target = &"orc"
+count = 6
+giver = &"captain"
+requires = PackedStringArray("q01_slimes")
+min_level = 2
+story = true
+xp_reward = 450
+gold_reward = 90
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 2
+completion_text = "Отличная работа! Эти зелёные долго не сунутся к Дубраве."

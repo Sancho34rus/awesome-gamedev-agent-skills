@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_a2hkp"]
+
+[resource]
+script = ExtResource("1_a2hkp")
+id = &"fireball"
+display_name = "Огненный шар"
+description = "Взрывающийся шар пламени: {dmg} урона по области, может поджечь."
+icon = &"fire"
+color = Color(1, 0.45, 0.1, 1)
+kind = 3
+cooldown = 5.0
+cost = 15.0
+damage_mult = 2.2
+uses_spell_power = true
+damage_type = &"fire"
+radius = 3.2
+reach = 24.0
+status = &"burn"
+status_chance = 0.6
+status_duration = 3.0
+status_power = 0.15
+animation = &"Spellcast_Shoot"
+impact_delay = 0.3
+vfx = &"fireball"
+sound = &"fire"
+camera_shake = 0.2

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_7t4et"]
+
+[resource]
+script = ExtResource("1_7t4et")
+id = &"bear_hood"
+display_name = "Медвежья шапка"
+description = "Тёплая шапка из шкуры бурого медведя."
+category = 1
+slot = &"helmet"
+item_level = 2
+base_stats = {
+&"armor": Vector2(6, 9),
+&"strength": Vector2(2, 3),
+&"vitality": Vector2(1, 2)
+}
+visual_parts = PackedStringArray("Barbarian:Barbarian_Hat")
+icon = &"hood"
+class_restriction = PackedStringArray()
+base_price = 30
+source_text = "Монстры"

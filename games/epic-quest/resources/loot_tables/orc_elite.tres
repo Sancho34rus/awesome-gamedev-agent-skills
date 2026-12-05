@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_otfyk"]
+
+[resource]
+script = ExtResource("1_otfyk")
+id = &"orc_elite"
+rolls = Vector2i(2, 4)
+entries = Array[Dictionary]([{
+"item": "orc_tusk",
+"max": 4,
+"min": 2,
+"weight": 3.0
+}, {
+"item": "@equipment",
+"weight": 4.0
+}, {
+"item": "ravager_axe",
+"weight": 1.0
+}, {
+"item": "@set:meadow_warden",
+"weight": 1.0
+}, {
+"item": "bastion_shield",
+"weight": 0.8
+}])
+guaranteed = Array[Dictionary]([{
+"item": "@equipment"
+}])
+gold_mult = 2.0
+rarity_bonus = 0.6
+min_rarity = 1

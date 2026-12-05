@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_itsgk"]
+
+[resource]
+script = ExtResource("1_itsgk")
+id = &"chest_crypt"
+rolls = Vector2i(2, 4)
+entries = Array[Dictionary]([{
+"item": "@equipment",
+"weight": 4.0
+}, {
+"item": "@set:bone_lord",
+"weight": 2.0
+}, {
+"item": "bone_dust",
+"max": 4,
+"min": 2,
+"weight": 1.5
+}, {
+"item": "spiked_shield",
+"weight": 0.6
+}, {
+"item": "elixir_power",
+"weight": 0.8
+}])
+guaranteed = Array[Dictionary]([{
+"item": "@equipment"
+}])
+gold_mult = 3.0
+rarity_bonus = 0.7
+min_rarity = 1

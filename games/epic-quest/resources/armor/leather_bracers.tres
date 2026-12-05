@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_181ey"]
+
+[resource]
+script = ExtResource("1_181ey")
+id = &"leather_bracers"
+display_name = "Кожаные наручи"
+description = "Наручи лучника с защитой запястья."
+category = 1
+slot = &"gloves"
+base_stats = {
+&"agility": Vector2(1, 2),
+&"armor": Vector2(3, 5),
+&"attack_speed": Vector2(0.01, 0.03)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_ArmLeft", "Rogue:Rogue_ArmRight")
+icon = &"gloves"
+class_restriction = PackedStringArray()
+base_price = 18
+source_text = "Монстры"

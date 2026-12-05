@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_0o5jx"]
+
+[resource]
+script = ExtResource("1_0o5jx")
+id = &"warden_jerkin"
+display_name = "Куртка Стража Лугов"
+description = "Комплект стражей, хранящих покой Этерии."
+category = 1
+slot = &"chest"
+item_level = 3
+min_rarity = 2
+base_stats = {
+&"agility": Vector2(3, 5),
+&"armor": Vector2(14, 18),
+&"max_hp": Vector2(25, 35)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_Body")
+tint = Color(0.35, 0.8, 0.4, 1)
+tint_strength = 0.5
+icon = &"chest"
+class_restriction = PackedStringArray()
+set_id = &"meadow_warden"
+base_price = 120
+source_text = "Элитные монстры лугов"

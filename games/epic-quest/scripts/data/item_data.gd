@@ -1,0 +1,51 @@
+class_name ItemData
+extends Resource
+## Item template. Random instances are rolled from it by LootGenerator.
+
+enum Category { WEAPON, ARMOR, ACCESSORY, CONSUMABLE, MATERIAL, QUEST }
+
+@export var id: StringName
+@export var display_name := ""
+@export_multiline var description := ""
+@export var category: Category = Category.WEAPON
+@export var slot := &""                 ## helmet, chest, shoulders, gloves, legs, boots, necklace, ring, main_hand, off_hand
+@export var weapon_type := &""          ## sword, greatsword, axe, greataxe, dagger, bow, crossbow, staff, wand, shield, tome
+@export var two_handed := false
+@export var item_level := 1
+@export var required_level := 1
+@export var min_rarity := 0
+@export var max_rarity := 5
+@export var base_stats := {}            ## stat -> Vector2(min, max) at item_level
+@export var damage_type := &"physical"
+@export var model_path := ""            ## scene used in the world, in hands and for the icon
+@export var model_scale := 1.0
+@export var grip_rotation := Vector3.ZERO
+@export var grip_offset := Vector3.ZERO
+@export var visual_parts: PackedStringArray = []   ## armour: "Source:Mesh" parts skinned to the hero rig
+@export var extra_visual := &""         ## procedural add-on: pauldrons, boots, amulet, ring, bow
+@export var tint := Color.WHITE
+@export var tint_strength := 0.0
+@export var icon := &""                 ## procedural fallback icon id
+@export var class_restriction: PackedStringArray = []
+@export var set_id := &""
+@export var stack_max := 1
+@export var base_price := 10
+@export var heal_amount := 0.0          ## consumables: fraction of max hp
+@export var mana_amount := 0.0          ## consumables: fraction of max mp
+@export var source_text := ""
+@export var drop_weight := 1.0
+@export var can_drop := true
+
+
+func is_equipment() -> bool:
+	return category == Category.WEAPON or category == Category.ARMOR or category == Category.ACCESSORY
+
+
+func category_name() -> String:
+	match category:
+		Category.WEAPON: return "Оружие"
+		Category.ARMOR: return "Броня"
+		Category.ACCESSORY: return "Украшение"
+		Category.CONSUMABLE: return "Расходник"
+		Category.MATERIAL: return "Материал"
+		_: return "Задание"

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_o7kyc"]
+
+[resource]
+script = ExtResource("1_o7kyc")
+id = &"skeleton"
+rolls = Vector2i(1, 2)
+entries = Array[Dictionary]([{
+"item": "bone_dust",
+"max": 2,
+"min": 1,
+"weight": 4.0
+}, {
+"item": "@equipment",
+"weight": 3.2
+}, {
+"item": "@set:bone_lord",
+"weight": 0.5
+}, {
+"item": "grimoire",
+"weight": 0.4
+}, {
+"item": "sage_ring",
+"weight": 0.4
+}, {
+"item": "heavy_crossbow",
+"weight": 0.4
+}, {
+"item": "potion_mana_small",
+"weight": 1.0
+}, {
+"item": "@nothing",
+"weight": 2.0
+}])

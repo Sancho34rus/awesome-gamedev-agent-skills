@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_wa4lj"]
+
+[resource]
+script = ExtResource("1_wa4lj")
+id = &"blade_whirl"
+display_name = "Вихрь клинка"
+description = "Круговой удар по всем врагам рядом: {dmg} урона."
+icon = &"whirl"
+color = Color(1, 0.95, 0.7, 1)
+unlock_level = 2
+kind = 1
+cooldown = 9.0
+cost = 18.0
+damage_mult = 1.9
+radius = 3.6
+knockback = 3.0
+animation = &"2H_Melee_Attack_Spin"
+impact_delay = 0.35
+vfx = &"whirl"
+sound = &"swing_heavy"

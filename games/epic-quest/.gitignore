@@ -1,0 +1,8 @@
+# Godot
+.godot/
+*.import.tmp
+export_presets.cfg.bak
+/build/
+/android/build/
+# asset download cache (tools/fetch_assets.py)
+.asset_cache/

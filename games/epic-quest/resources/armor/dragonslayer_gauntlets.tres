@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_eljqo"]
+
+[resource]
+script = ExtResource("1_eljqo")
+id = &"dragonslayer_gauntlets"
+display_name = "Рукавицы Драконоборца"
+description = "Часть легендарного комплекта."
+category = 1
+slot = &"gloves"
+item_level = 7
+min_rarity = 3
+base_stats = {
+&"armor": Vector2(12, 15),
+&"attack": Vector2(6, 9),
+&"spell_power": Vector2(6, 9)
+}
+visual_parts = PackedStringArray("Knight:Knight_ArmLeft", "Knight:Knight_ArmRight")
+tint = Color(0.95, 0.3, 0.12, 1)
+tint_strength = 0.55
+icon = &"gloves"
+class_restriction = PackedStringArray()
+set_id = &"dragonslayer"
+base_price = 300
+source_text = "Дракон-Властелин"

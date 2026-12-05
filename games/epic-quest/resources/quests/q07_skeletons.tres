@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_ytp4b"]
+
+[resource]
+script = ExtResource("1_ytp4b")
+id = &"q07_skeletons"
+title = "Беспокойные мертвецы"
+description = "Скелеты выходят из склепа. Упокой их, пока они не дошли до деревни."
+objective = "Упокоить скелетов"
+target = &"skeleton"
+count = 8
+giver = &"elder"
+requires = PackedStringArray("q06_crypt")
+min_level = 3
+story = true
+xp_reward = 600
+gold_reward = 120
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 2
+completion_text = "Ты спас Дубраву. Но кости говорят о драконе, пробудившемся на руинах…"

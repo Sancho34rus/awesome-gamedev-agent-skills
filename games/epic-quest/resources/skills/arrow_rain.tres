@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_mth71"]
+
+[resource]
+script = ExtResource("1_mth71")
+id = &"arrow_rain"
+display_name = "Ливень стрел"
+description = "Стрелы сыплются с неба {dur} с, по {dmg} урона каждые полсекунды."
+icon = &"rain"
+color = Color(1, 0.9, 0.6, 1)
+unlock_level = 4
+kind = 2
+cooldown = 12.0
+cost = 25.0
+damage_mult = 0.7
+radius = 4.5
+reach = 18.0
+duration = 3.0
+status = &"slow"
+status_chance = 1.0
+status_duration = 1.0
+animation = &"2H_Ranged_Shoot"
+impact_delay = 0.4
+vfx = &"arrow_rain"
+sound = &"bow_heavy"

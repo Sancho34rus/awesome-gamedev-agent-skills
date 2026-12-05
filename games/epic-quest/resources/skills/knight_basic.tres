@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_8q1pj"]
+
+[resource]
+script = ExtResource("1_8q1pj")
+id = &"knight_basic"
+display_name = "Удар мечом"
+cooldown = 0.0
+cost = 0.0
+damage_mult = 1.0
+reach = 2.6
+animation = &"1H_Melee_Attack_Slice_Diagonal"
+impact_delay = 0.3

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_cmx20"]
+
+[resource]
+script = ExtResource("1_cmx20")
+id = &"smoke_veil"
+display_name = "Дымовая завеса"
+description = "Исчезает в дыму на {dur} с: враги теряют цель и замедляются, удары почти наверняка критические."
+icon = &"smoke"
+color = Color(0.6, 0.6, 0.7, 1)
+unlock_level = 4
+kind = 1
+cooldown = 18.0
+cost = 20.0
+damage_mult = 0.0
+radius = 4.5
+duration = 4.0
+status = &"slow"
+status_chance = 1.0
+status_duration = 3.0
+buff_stats = {
+&"crit_chance": 0.5,
+&"move_speed": 0.2
+}
+stealth = true
+animation = &"Throw"
+impact_delay = 0.3
+vfx = &"smoke"
+sound = &"smoke"

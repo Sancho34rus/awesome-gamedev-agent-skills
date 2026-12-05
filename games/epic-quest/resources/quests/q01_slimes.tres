@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_a5vtp"]
+
+[resource]
+script = ExtResource("1_a5vtp")
+id = &"q01_slimes"
+title = "Слизь на полях"
+description = "Изумрудные слизни расползлись по полям и портят урожай. Староста Мирон просит прогнать их."
+objective = "Уничтожить слизней"
+target = &"slime"
+count = 6
+giver = &"elder"
+requires = PackedStringArray()
+story = true
+xp_reward = 220
+gold_reward = 40
+item_rewards = PackedStringArray("travel_boots")
+completion_text = "Вот это я понимаю — подмога! Держи сапоги, они тебе пригодятся в дороге."

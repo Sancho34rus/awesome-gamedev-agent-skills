@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_sckcd"]
+
+[resource]
+script = ExtResource("1_sckcd")
+id = &"q05_warlord"
+title = "Голова вожака"
+description = "Орками командует вожак в черепе. Пока он жив, набеги не прекратятся."
+objective = "Победить Орка-вожака"
+target = &"orc_warlord"
+giver = &"captain"
+requires = PackedStringArray("q04_orcs")
+min_level = 3
+xp_reward = 400
+gold_reward = 120
+item_rewards = PackedStringArray("bastion_shield")
+reward_rarity = 2
+completion_text = "Вожак повержен! Вот щит из нашей оружейной."

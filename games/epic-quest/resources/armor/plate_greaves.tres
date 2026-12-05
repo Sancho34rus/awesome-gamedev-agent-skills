@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_1eqet"]
+
+[resource]
+script = ExtResource("1_1eqet")
+id = &"plate_greaves"
+display_name = "Латные поножи"
+description = "Поножи с наколенниками."
+category = 1
+slot = &"legs"
+item_level = 2
+base_stats = {
+&"armor": Vector2(10, 13),
+&"max_hp": Vector2(10, 20)
+}
+visual_parts = PackedStringArray("Knight:Knight_LegLeft", "Knight:Knight_LegRight")
+tint = Color(0.78, 0.82, 0.9, 1)
+tint_strength = 0.25
+icon = &"legs"
+class_restriction = PackedStringArray()
+base_price = 26
+source_text = "Монстры"

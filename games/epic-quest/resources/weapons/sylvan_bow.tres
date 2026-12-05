@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_67qif"]
+
+[resource]
+script = ExtResource("1_67qif")
+id = &"sylvan_bow"
+display_name = "Лук лесной стражи"
+description = "Лук эльфийской работы, тетива поёт при выстреле."
+slot = &"main_hand"
+weapon_type = &"bow"
+two_handed = true
+item_level = 5
+base_stats = {
+&"agility": Vector2(3, 5),
+&"attack": Vector2(18, 23)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"bow"
+tint = Color(0.3, 0.75, 0.35, 1)
+tint_strength = 1.0
+icon = &"bow"
+class_restriction = PackedStringArray()
+base_price = 100
+source_text = "Сундуки, редкие монстры"

@@ -1,0 +1,167 @@
+[gd_resource type="Resource" script_class="CharacterClassData" format=3]
+
+[ext_resource type="Resource" path="res://resources/skills/archer_basic.tres" id="1_x0ymt"]
+[ext_resource type="Resource" path="res://resources/skills/archer_heavy.tres" id="2_dhjul"]
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="3_0pn67"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4_4gsdw"]
+[ext_resource type="Resource" path="res://resources/skills/volley.tres" id="5_q3dg3"]
+[ext_resource type="Resource" path="res://resources/skills/snare_trap.tres" id="6_gdv62"]
+[ext_resource type="Resource" path="res://resources/skills/arrow_rain.tres" id="7_8ck75"]
+[ext_resource type="Resource" path="res://resources/skills/hunter_roll.tres" id="8_2xno6"]
+[ext_resource type="Resource" path="res://resources/skills/storm_arrow.tres" id="9_6wlw1"]
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_bqakg"]
+
+[sub_resource type="Resource" id="Resource_5vwrp"]
+script = ExtResource("10_bqakg")
+id = &"archer_eagle_eye"
+display_name = "Орлиный глаз"
+description = "+1.5% крита за ранг"
+icon = &"crit"
+max_rank = 5
+stats_per_rank = {
+&"crit_chance": 0.015
+}
+
+[sub_resource type="Resource" id="Resource_31st0"]
+script = ExtResource("10_bqakg")
+id = &"archer_deadly"
+display_name = "Смертельный выстрел"
+description = "+10% крит. урона за ранг"
+icon = &"arrow"
+tier = 1
+stats_per_rank = {
+&"crit_damage": 0.1
+}
+
+[sub_resource type="Resource" id="Resource_yjcq6"]
+script = ExtResource("10_bqakg")
+id = &"archer_tempest"
+display_name = "Повелитель бури"
+description = "Стрела бури: +25% урона за ранг"
+icon = &"lightning"
+tier = 2
+skill_bonus = {
+&"storm_arrow": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_solno"]
+script = ExtResource("10_bqakg")
+id = &"archer_trapper"
+display_name = "Звероловство"
+description = "+2.5 силы атаки за ранг"
+icon = &"trap"
+branch = 1
+max_rank = 5
+stats_per_rank = {
+&"attack": 2.5
+}
+
+[sub_resource type="Resource" id="Resource_yvtrl"]
+script = ExtResource("10_bqakg")
+id = &"archer_jaws"
+display_name = "Стальные челюсти"
+description = "Капкан: +30% урона за ранг"
+icon = &"trap"
+branch = 1
+tier = 1
+skill_bonus = {
+&"snare_trap": 0.3
+}
+
+[sub_resource type="Resource" id="Resource_v2e7i"]
+script = ExtResource("10_bqakg")
+id = &"archer_hail"
+display_name = "Град стрел"
+description = "Ливень стрел +20%, Залп +15% за ранг"
+icon = &"rain"
+branch = 1
+tier = 2
+skill_bonus = {
+&"arrow_rain": 0.2,
+&"volley": 0.15
+}
+
+[sub_resource type="Resource" id="Resource_kjt2b"]
+script = ExtResource("10_bqakg")
+id = &"archer_swift"
+display_name = "Лёгкая поступь"
+description = "+2% скорости, +1% уклонения за ранг"
+icon = &"roll"
+branch = 2
+max_rank = 5
+stats_per_rank = {
+&"dodge": 0.01,
+&"move_speed": 0.02
+}
+
+[sub_resource type="Resource" id="Resource_7mhrd"]
+script = ExtResource("10_bqakg")
+id = &"archer_quickdraw"
+display_name = "Быстрая рука"
+description = "+4% скорости атаки за ранг"
+icon = &"arrow"
+branch = 2
+tier = 1
+stats_per_rank = {
+&"attack_speed": 0.04
+}
+
+[sub_resource type="Resource" id="Resource_1rlvg"]
+script = ExtResource("10_bqakg")
+id = &"archer_windrunner"
+display_name = "Бегущая с ветром"
+description = "−3% перезарядки, +3 ловкости за ранг"
+icon = &"roll"
+branch = 2
+tier = 2
+stats_per_rank = {
+&"agility": 3.0,
+&"cooldown_reduction": 0.03
+}
+
+[resource]
+script = ExtResource("3_0pn67")
+id = &"archer"
+display_name = "Лучник"
+description = "Следопыт, разящий без промаха. Держит врагов на расстоянии ловушками и ливнем стрел."
+tagline = "Глаз бури"
+icon = &"bow"
+color = Color(0.45, 0.85, 0.4, 1)
+primary_attribute = &"agility"
+resource_label = "Концентрация"
+base_stats = {
+&"agility": 14.0,
+&"armor": 8.0,
+&"crit_chance": 0.03,
+&"intellect": 5.0,
+&"max_hp": 95.0,
+&"max_mp": 80.0,
+&"strength": 6.0,
+&"vitality": 8.0
+}
+growth_per_level = {
+&"agility": 2.5,
+&"armor": 1.2,
+&"intellect": 0.6,
+&"max_hp": 13.0,
+&"max_mp": 5.0,
+&"strength": 0.8,
+&"vitality": 1.4
+}
+allowed_weapons = PackedStringArray("bow", "crossbow")
+allowed_offhands = PackedStringArray()
+starting_items = PackedStringArray("hunting_bow", "wanderer_cape", "tracker_pants")
+default_outfit = {
+"chest": ["Rogue:Rogue_Body"],
+"gloves": ["Rogue:Rogue_ArmLeft", "Rogue:Rogue_ArmRight"],
+"legs": ["Rogue:Rogue_LegLeft", "Rogue:Rogue_LegRight"],
+"tint": Color(0.5, 0.62, 0.38, 1),
+"tint_strength": 0.45
+}
+branch_names = PackedStringArray("Меткость", "Ловушки", "Ветер")
+skills = Array[ExtResource("4_4gsdw")]([ExtResource("5_q3dg3"), ExtResource("6_gdv62"), ExtResource("7_8ck75"), ExtResource("8_2xno6"), ExtResource("9_6wlw1")])
+talents = Array[ExtResource("10_bqakg")]([SubResource("Resource_5vwrp"), SubResource("Resource_31st0"), SubResource("Resource_yjcq6"), SubResource("Resource_solno"), SubResource("Resource_yvtrl"), SubResource("Resource_v2e7i"), SubResource("Resource_kjt2b"), SubResource("Resource_7mhrd"), SubResource("Resource_1rlvg")])
+basic_attack = ExtResource("1_x0ymt")
+heavy_attack = ExtResource("2_dhjul")
+basic_combo = PackedStringArray("1H_Ranged_Shoot")
+ranged = true

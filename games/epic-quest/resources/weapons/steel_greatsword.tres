@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_8kqb2"]
+
+[resource]
+script = ExtResource("1_8kqb2")
+id = &"steel_greatsword"
+display_name = "Стальной двуручник"
+description = "Тяжёлый клинок для тех, кто не прячется за щитом."
+slot = &"main_hand"
+weapon_type = &"greatsword"
+two_handed = true
+item_level = 3
+base_stats = {
+&"attack": Vector2(15, 20)
+}
+visual_parts = PackedStringArray("Knight:2H_Sword")
+icon = &"greatsword"
+class_restriction = PackedStringArray()
+base_price = 55
+source_text = "Кузнец, монстры"

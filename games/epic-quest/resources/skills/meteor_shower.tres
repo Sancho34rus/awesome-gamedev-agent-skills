@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_jje4e"]
+
+[resource]
+script = ExtResource("1_jje4e")
+id = &"meteor_shower"
+display_name = "Метеоритный дождь"
+description = "{cnt} метеоров падают на область, каждый наносит {dmg} урона."
+icon = &"meteor"
+color = Color(1, 0.5, 0.15, 1)
+is_ultimate = true
+unlock_level = 8
+kind = 2
+cooldown = 50.0
+cost = 50.0
+damage_mult = 1.6
+uses_spell_power = true
+damage_type = &"fire"
+radius = 7.0
+reach = 14.0
+count = 8
+duration = 3.0
+status = &"burn"
+status_chance = 0.5
+status_duration = 3.0
+status_power = 0.2
+animation = &"Spellcast_Summon"
+impact_delay = 0.6
+vfx = &"meteor"
+sound = &"fire"
+camera_shake = 0.5

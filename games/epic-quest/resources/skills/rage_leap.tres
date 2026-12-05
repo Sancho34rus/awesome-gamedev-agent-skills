@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_0t8v3"]
+
+[resource]
+script = ExtResource("1_0t8v3")
+id = &"rage_leap"
+display_name = "Прыжок ярости"
+description = "Прыжок к цели с ударом о землю: {dmg} урона вокруг."
+icon = &"leap"
+color = Color(1, 0.55, 0.3, 1)
+kind = 11
+cooldown = 8.0
+cost = 15.0
+damage_mult = 2.0
+radius = 3.6
+reach = 9.0
+knockback = 5.0
+status = &"stun"
+status_chance = 0.7
+status_duration = 1.2
+animation = &"Jump_Full_Short"
+impact_delay = 0.6
+vfx = &"ground_slam"
+sound = &"slam"
+camera_shake = 0.5

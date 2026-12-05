@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_eu7wd"]
+
+[resource]
+script = ExtResource("1_eu7wd")
+id = &"grimoire"
+display_name = "Гримуар стихий"
+description = "Книга заклинаний в кожаном переплёте."
+category = 1
+slot = &"off_hand"
+weapon_type = &"tome"
+item_level = 2
+base_stats = {
+&"max_mp": Vector2(15, 25),
+&"spell_power": Vector2(5, 8)
+}
+visual_parts = PackedStringArray("Mage:Spellbook")
+icon = &"tome"
+class_restriction = PackedStringArray()
+base_price = 45
+source_text = "Торговцы, скелеты-колдуны"

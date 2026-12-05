@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_kas81"]
+
+[resource]
+script = ExtResource("1_kas81")
+id = &"knight_helmet"
+display_name = "Шлем рыцаря"
+description = "Закрытый шлем с плюмажем."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(8, 11),
+&"max_hp": Vector2(10, 20)
+}
+visual_parts = PackedStringArray("Knight:Knight_Helmet")
+icon = &"helmet"
+class_restriction = PackedStringArray()
+base_price = 25
+source_text = "Торговцы, монстры"

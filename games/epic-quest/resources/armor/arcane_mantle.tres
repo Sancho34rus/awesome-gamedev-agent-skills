@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_bmxqu"]
+
+[resource]
+script = ExtResource("1_bmxqu")
+id = &"arcane_mantle"
+display_name = "Мантия-наплечье чародея"
+description = "Длинная мантия с вышитыми рунами."
+category = 1
+slot = &"shoulders"
+item_level = 2
+base_stats = {
+&"armor": Vector2(2, 3),
+&"intellect": Vector2(2, 3),
+&"max_mp": Vector2(10, 15)
+}
+visual_parts = PackedStringArray("Mage:Mage_Cape")
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 20
+source_text = "Монстры"

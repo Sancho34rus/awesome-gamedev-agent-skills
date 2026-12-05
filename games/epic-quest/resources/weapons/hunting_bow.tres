@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_enax8"]
+
+[resource]
+script = ExtResource("1_enax8")
+id = &"hunting_bow"
+display_name = "Охотничий лук"
+description = "Гибкий тисовый лук."
+slot = &"main_hand"
+weapon_type = &"bow"
+two_handed = true
+base_stats = {
+&"attack": Vector2(9, 12)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"bow"
+icon = &"bow"
+class_restriction = PackedStringArray()
+base_price = 22
+source_text = "Стартовое снаряжение лучника"

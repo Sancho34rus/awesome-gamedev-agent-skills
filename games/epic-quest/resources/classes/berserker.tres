@@ -1,0 +1,164 @@
+[gd_resource type="Resource" script_class="CharacterClassData" format=3]
+
+[ext_resource type="Resource" path="res://resources/skills/berserker_basic.tres" id="1_xf7ay"]
+[ext_resource type="Resource" path="res://resources/skills/berserker_heavy.tres" id="2_hi4ne"]
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="3_ndyg3"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4_7ssse"]
+[ext_resource type="Resource" path="res://resources/skills/rage_leap.tres" id="5_8fgyl"]
+[ext_resource type="Resource" path="res://resources/skills/blood_cyclone.tres" id="6_ks8pd"]
+[ext_resource type="Resource" path="res://resources/skills/war_cry.tres" id="7_xu53j"]
+[ext_resource type="Resource" path="res://resources/skills/earthshatter.tres" id="8_oaeok"]
+[ext_resource type="Resource" path="res://resources/skills/unbound_fury.tres" id="9_avg54"]
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_i6jte"]
+
+[sub_resource type="Resource" id="Resource_f5e7w"]
+script = ExtResource("10_i6jte")
+id = &"berserker_brute"
+display_name = "Грубая сила"
+description = "+3 силы за ранг"
+icon = &"greataxe"
+max_rank = 5
+stats_per_rank = {
+&"strength": 3.0
+}
+
+[sub_resource type="Resource" id="Resource_oscdp"]
+script = ExtResource("10_i6jte")
+id = &"berserker_leap_master"
+display_name = "Сокрушитель"
+description = "Прыжок ярости: +25% урона за ранг"
+icon = &"leap"
+tier = 1
+skill_bonus = {
+&"rage_leap": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_ic4hm"]
+script = ExtResource("10_i6jte")
+id = &"berserker_fury"
+display_name = "Неистовство"
+description = "+12 силы атаки за ранг"
+icon = &"rage"
+tier = 2
+stats_per_rank = {
+&"attack": 12.0
+}
+
+[sub_resource type="Resource" id="Resource_ptkl1"]
+script = ExtResource("10_i6jte")
+id = &"berserker_thirst"
+display_name = "Жажда крови"
+description = "+1% вампиризма за ранг"
+icon = &"blood"
+branch = 1
+max_rank = 5
+stats_per_rank = {
+&"lifesteal": 0.01
+}
+
+[sub_resource type="Resource" id="Resource_cdy83"]
+script = ExtResource("10_i6jte")
+id = &"berserker_thick_skin"
+display_name = "Толстая шкура"
+description = "+45 здоровья, +5 брони за ранг"
+icon = &"heart"
+branch = 1
+tier = 1
+stats_per_rank = {
+&"armor": 5.0,
+&"max_hp": 45.0
+}
+
+[sub_resource type="Resource" id="Resource_ekuy0"]
+script = ExtResource("10_i6jte")
+id = &"berserker_red_storm"
+display_name = "Багровая буря"
+description = "Кровавый вихрь: +25% урона за ранг"
+icon = &"whirl"
+branch = 1
+tier = 2
+skill_bonus = {
+&"blood_cyclone": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_euv51"]
+script = ExtResource("10_i6jte")
+id = &"berserker_momentum"
+display_name = "Напор"
+description = "+3% скорости атаки за ранг"
+icon = &"whirl"
+branch = 2
+max_rank = 5
+stats_per_rank = {
+&"attack_speed": 0.03
+}
+
+[sub_resource type="Resource" id="Resource_qrreo"]
+script = ExtResource("10_i6jte")
+id = &"berserker_quake"
+display_name = "Землетряс"
+description = "Сотрясение земли: +25% урона за ранг"
+icon = &"quake"
+branch = 2
+tier = 1
+skill_bonus = {
+&"earthshatter": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_xi6he"]
+script = ExtResource("10_i6jte")
+id = &"berserker_warlord"
+display_name = "Военачальник"
+description = "+15% крит. урона, −2% перезарядки за ранг"
+icon = &"roar"
+branch = 2
+tier = 2
+stats_per_rank = {
+&"cooldown_reduction": 0.02,
+&"crit_damage": 0.15
+}
+
+[resource]
+script = ExtResource("3_ndyg3")
+id = &"berserker"
+display_name = "Берсерк"
+description = "Неистовый воин с двуручной секирой. Чем жарче бой, тем он сильнее."
+tagline = "Ярость северных ветров"
+icon = &"greataxe"
+color = Color(0.95, 0.35, 0.25, 1)
+resource_label = "Ярость"
+base_stats = {
+&"agility": 8.0,
+&"armor": 10.0,
+&"intellect": 3.0,
+&"max_hp": 115.0,
+&"max_mp": 70.0,
+&"strength": 15.0,
+&"vitality": 11.0
+}
+growth_per_level = {
+&"agility": 1.0,
+&"armor": 1.4,
+&"intellect": 0.3,
+&"max_hp": 16.0,
+&"max_mp": 4.0,
+&"strength": 2.6,
+&"vitality": 1.9
+}
+allowed_weapons = PackedStringArray("greataxe", "axe", "greatsword")
+allowed_offhands = PackedStringArray()
+starting_items = PackedStringArray("northern_greataxe", "bear_hood", "fur_mantle")
+default_outfit = {
+"chest": ["Barbarian:Barbarian_Body"],
+"gloves": ["Barbarian:Barbarian_ArmLeft", "Barbarian:Barbarian_ArmRight"],
+"legs": ["Barbarian:Barbarian_LegLeft", "Barbarian:Barbarian_LegRight"],
+"tint": Color(0.6, 0.45, 0.35, 1),
+"tint_strength": 0.3
+}
+branch_names = PackedStringArray("Ярость", "Кровь", "Буря")
+skills = Array[ExtResource("4_7ssse")]([ExtResource("5_8fgyl"), ExtResource("6_ks8pd"), ExtResource("7_xu53j"), ExtResource("8_oaeok"), ExtResource("9_avg54")])
+talents = Array[ExtResource("10_i6jte")]([SubResource("Resource_f5e7w"), SubResource("Resource_oscdp"), SubResource("Resource_ic4hm"), SubResource("Resource_ptkl1"), SubResource("Resource_cdy83"), SubResource("Resource_ekuy0"), SubResource("Resource_euv51"), SubResource("Resource_qrreo"), SubResource("Resource_xi6he")])
+basic_attack = ExtResource("1_xf7ay")
+heavy_attack = ExtResource("2_hi4ne")
+combat_idle_anim = &"2H_Melee_Idle"
+basic_combo = PackedStringArray("2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "2H_Melee_Attack_Stab")

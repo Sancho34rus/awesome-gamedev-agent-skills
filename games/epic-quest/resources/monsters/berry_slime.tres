@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_b8jw0"]
+
+[resource]
+script = ExtResource("1_b8jw0")
+id = &"berry_slime"
+display_name = "Ягодный слизень"
+family = &"slime"
+model_path = "res://assets/models/monsters/PinkBlob.glb"
+model_scale = 0.95
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "Death",
+&"hit": "HitRecieve",
+&"idle": "Idle",
+&"run": "Walk",
+&"spawn": "Jump",
+&"taunt": "Yes",
+&"walk": "Walk"
+}
+attacks = Array[Dictionary]([{
+"anim": "Bite_Front",
+"cooldown": 1.5,
+"kind": "melee",
+"mult": 1.0,
+"name": "Укус",
+"radius": 1.5,
+"range": 1.8,
+"windup": 0.4
+}, {
+"anim": "No",
+"color": Color(1, 0.4, 0.7, 1),
+"cooldown": 4.0,
+"kind": "projectile",
+"mult": 0.9,
+"name": "Липкий плевок",
+"radius": 1.6,
+"range": 9.0,
+"speed": 12.0,
+"status": "slow",
+"windup": 0.6
+}])
+hp_per_level = 19.0
+base_damage = 7.0
+damage_per_level = 2.0
+armor = 3.0
+resistances = {
+&"poison": 0.5
+}
+move_speed = 1.8
+run_speed = 4.0
+aggro_range = 10.0
+collision_radius = 0.65
+collision_height = 1.4
+xp = 18
+gold = Vector2i(2, 5)
+loot_table = &"slime"
+hit_sound = &"hit_slime"
+health_bar_height = 1.9

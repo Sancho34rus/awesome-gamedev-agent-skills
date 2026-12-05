@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_0yd2g"]
+
+[resource]
+script = ExtResource("1_0yd2g")
+id = &"archer_heavy"
+display_name = "Пробивающая стрела"
+icon = &"arrow"
+color = Color(1, 0.95, 0.6, 1)
+kind = 3
+cooldown = 1.4
+cost = 0.0
+damage_mult = 2.2
+reach = 32.0
+projectile_speed = 50.0
+count = 4
+animation = &"2H_Ranged_Shoot"
+impact_delay = 0.45
+vfx = &"arrow_pierce"
+sound = &"bow_heavy"

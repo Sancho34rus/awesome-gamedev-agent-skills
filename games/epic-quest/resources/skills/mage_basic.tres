@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_jqttd"]
+
+[resource]
+script = ExtResource("1_jqttd")
+id = &"mage_basic"
+display_name = "Чародейская стрела"
+icon = &"arcane"
+color = Color(0.7, 0.5, 1, 1)
+kind = 3
+cooldown = 0.0
+cost = 0.0
+damage_mult = 0.95
+uses_spell_power = true
+damage_type = &"arcane"
+reach = 22.0
+projectile_speed = 26.0
+animation = &"Spellcast_Shoot"
+anim_speed = 1.4
+vfx = &"arcane_bolt"
+sound = &"cast"

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_gcm3r"]
+
+[resource]
+script = ExtResource("1_gcm3r")
+id = &"apprentice_staff"
+display_name = "Посох ученика"
+description = "Посох из ясеня с кристаллом-фокусом."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+base_stats = {
+&"max_mp": Vector2(10, 20),
+&"spell_power": Vector2(10, 13)
+}
+visual_parts = PackedStringArray("Mage:2H_Staff")
+icon = &"staff"
+class_restriction = PackedStringArray()
+base_price = 22
+source_text = "Стартовое снаряжение мага"

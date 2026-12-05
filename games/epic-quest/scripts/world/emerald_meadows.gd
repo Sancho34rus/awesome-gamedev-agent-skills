@@ -1,0 +1,517 @@
+extends WorldBase
+## Region 1 — «Изумрудные луга» (levels 1–10) with the village of Дубрава.
+## Layout: village in the centre, sunny meadows to the north, windmill hill
+## to the west, the orc raiders' camp to the east, the old crypt in the
+## north-western forest and the ancient arena of the Dragon Lord beyond the
+## river in the south.
+
+const B := "res://assets/models/buildings/"
+const N := "res://assets/models/nature/"
+const D := "res://assets/models/dungeon/"
+const BUILDING_SCALE := 8.0
+const TOWN := Vector2(0, 0)
+const ORC_CAMP := Vector2(78, -10)
+const CRYPT := Vector2(-74, -74)
+const ARENA := Vector2(0, 95)
+const WINDMILL_HILL := Vector2(-64, 24)
+
+var _blockers: Array[Vector3] = []   ## x, z, radius of hand-placed structures
+
+
+func river_z(x: float) -> float:
+	return 50.0 + 6.0 * sin(x * 0.03 + 0.4)
+
+
+func _configure_terrain() -> void:
+	region_id = &"emerald_meadows"
+	music = &"music_meadow"
+	terrain.size = 260.0
+	terrain.seed_value = 4242
+	terrain.river = river_z
+	terrain.river_width = 5.0
+	var rz := river_z(0.0)
+	terrain.flats = [
+		{"pos": TOWN, "radius": 34.0, "height": 1.2, "blend": 14.0},
+		{"pos": ORC_CAMP, "radius": 15.0, "height": 5.0, "blend": 14.0},
+		{"pos": CRYPT, "radius": 17.0, "height": 2.2, "blend": 10.0},
+		{"pos": ARENA, "radius": 23.0, "height": 1.0, "blend": 8.0},
+		{"pos": WINDMILL_HILL, "radius": 9.0, "height": 6.5, "blend": 16.0},
+		{"pos": Vector2(0, rz - 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
+		{"pos": Vector2(0, rz + 11.0), "radius": 3.5, "height": 1.0, "blend": 5.0},
+	]
+	terrain.paths = [
+		PackedVector2Array([Vector2(0, -36), Vector2(0, 36)]),
+		PackedVector2Array([Vector2(-36, 0), Vector2(36, 0)]),
+		PackedVector2Array([Vector2(0, -36), Vector2(3, -52), Vector2(-2, -70), Vector2(-28, -80), Vector2(-58, -74)]),
+		PackedVector2Array([Vector2(3, -52), Vector2(30, -62), Vector2(52, -42), Vector2(56, -8)]),
+		PackedVector2Array([Vector2(36, 0), Vector2(56, -8), Vector2(66, -10)]),
+		PackedVector2Array([Vector2(0, 36), Vector2(0, 74)]),
+		PackedVector2Array([Vector2(-36, 0), Vector2(-50, 10), Vector2(-60, 20)]),
+	]
+	terrain.rock_zones = [{"pos": CRYPT, "radius": 14.0}, {"pos": ARENA, "radius": 19.0}]
+	terrain.sand_zones = [{"pos": ORC_CAMP, "radius": 13.0}]
+	spawn_point = Vector3(0, 0, 8)
+	spawn_yaw = 0.0
+
+
+func _build_layout() -> void:
+	_build_village()
+	_build_countryside()
+	_build_orc_camp()
+	_build_crypt()
+	_build_arena()
+	_scatter_nature()
+	_build_gameplay()
+	_ambient_life()
+
+
+# =================================================================== village
+func _face_center(x: float, z: float, center := TOWN) -> float:
+	return rad_to_deg(atan2(center.x - x, center.y - z))
+
+
+func _building(file: String, x: float, z: float, yaw: float, scale := BUILDING_SCALE, radius := 6.0) -> Node3D:
+	var n := place(B + file, x, z, yaw, scale, true)
+	_blockers.append(Vector3(x, z, radius))
+	return n
+
+
+func _build_village() -> void:
+	_building("building_church_red.gltf", 0, -21, _face_center(0, -21), BUILDING_SCALE, 7.0)
+	_building("building_tavern_red.gltf", -18, -12, _face_center(-18, -12), BUILDING_SCALE, 7.0)
+	_building("building_blacksmith_red.gltf", 18, -12, _face_center(18, -12), BUILDING_SCALE, 7.0)
+	_building("building_market_red.gltf", 18, 14, _face_center(18, 14), BUILDING_SCALE, 8.0)
+	_building("building_home_A_red.gltf", -16, 15, _face_center(-16, 15), BUILDING_SCALE, 5.0)
+	_building("building_home_B_red.gltf", -26, 23, _face_center(-26, 23), BUILDING_SCALE, 5.5)
+	_building("building_home_A_red.gltf", 26, 25, _face_center(26, 25), BUILDING_SCALE, 5.0)
+	var t1 := _building("building_tower_A_red.gltf", -26, -26, 45, 6.5, 4.5)
+	var t2 := _building("building_tower_A_red.gltf", 27, -26, -45, 6.5, 4.5)
+	for t in [t1, t2]:
+		if t:
+			place(B + "flag_red.gltf", t.position.x, t.position.z, 0, 6.0, false, null, 14.5)
+	place(B + "building_well_red.gltf", 0, 0, 0, 4.5, true)
+	_blockers.append(Vector3(0, 0, 3.0))
+	# alchemist's tent with bottles
+	place(B + "tent.gltf", -25, 6, 90, 7.0, true)
+	_blockers.append(Vector3(-25, 6, 4.0))
+	place(B + "crate_A_big.gltf", -21.5, 4.6, 0, 5.0, true, null)
+	for i in 3:
+		place(D + ["bottle_A_brown.glb", "bottle_A_green.glb", "bottle_B_green.glb"][i], -21.5 + (i - 1) * 0.3, 4.6 + (i % 2) * 0.2, 0, 0.45, false, null, 1.05)
+	# cherry trees on the square
+	place(N + "CherryBlossom_1.gltf", -9, -8, 30, 0.6, false)
+	place(N + "CherryBlossom_1.gltf", 8, -6, 200, 0.55, false)
+	Vegetation.add_cylinder_collider(props_root, Vector3(-9, ground(-9, -8), -8), 0.6, 4.0)
+	Vegetation.add_cylinder_collider(props_root, Vector3(8, ground(8, -6), -6), 0.6, 4.0)
+	# props
+	for p: Array in [["barrel.gltf", -12, -8, 5.0], ["barrel.gltf", -12.8, -6.8, 5.0], ["barrel.gltf", -11.5, -6.2, 5.0],
+			["crate_A_big.gltf", 8.6, 11.0, 5.0], ["crate_B_small.gltf", 9.8, 10.2, 5.0], ["sack.gltf", 8.0, 12.4, 6.0],
+			["sack.gltf", 9.2, 13.0, 6.0], ["wheelbarrow.gltf", 22, -5, 5.0], ["resource_lumber.gltf", 23, -8, 5.0],
+			["bucket_water.gltf", 1.8, 2.4, 5.0], ["weaponrack.gltf", 30, 10, 6.0], ["target.gltf", 31, 14, 6.0], ["target.gltf", 28, 15.5, 6.0]]:
+		place(B + String(p[0]), float(p[1]), float(p[2]), rng.randf_range(0, 360), float(p[3]), true)
+	# fence ring with four gates
+	_fence_ring(TOWN, 35.0, [0.0, 90.0, 180.0, 270.0], 9.0)
+	# street lamps
+	for lp: Vector2 in [Vector2(4, -12), Vector2(-4, 12), Vector2(12, 4), Vector2(-12, -4), Vector2(4, 30), Vector2(-4, -30), Vector2(30, -4), Vector2(-30, 4)]:
+		add_torch(lp.x, lp.y)
+	place(N + "Bush_Large_Flowers.gltf", -6, 22, 0, 0.8, false)
+	place(N + "Bush_Large_Flowers.gltf", 6, -27, 90, 0.7, false)
+	add_area(&"dubrava", "Деревня Дубрава", TOWN.x, TOWN.y, 34.0, 0)
+
+
+func _fence_ring(center: Vector2, radius: float, gate_angles: Array, gate_half_width_deg: float) -> void:
+	var path := B + "fence_wood_straight.gltf"
+	var mesh := Vegetation.mesh_of(path, 0.0)
+	var b := model_bounds(path)
+	var scale := 4.0
+	var seg_len := b.size.z * scale
+	var count := int(TAU * radius / seg_len)
+	var xfs: Array[Transform3D] = []
+	for i in count:
+		var a := TAU * (i + 0.5) / count
+		var deg := rad_to_deg(a)
+		var skip := false
+		for g: float in gate_angles:
+			if absf(angle_difference(deg_to_rad(deg), deg_to_rad(g))) < deg_to_rad(gate_half_width_deg):
+				skip = true
+		if skip:
+			continue
+		var x := center.x + cos(a) * radius
+		var z := center.y + sin(a) * radius
+		var tangent_yaw := rad_to_deg(-a)   # fence length runs along local +Z
+		xfs.append(prop_xf(path, x, z, tangent_yaw, scale, -0.1))
+		add_box_collision(Vector3(x, ground(x, z) + 1.0, z), Vector3(0.4, 2.0, seg_len), tangent_yaw)
+	Vegetation.place(props_root, mesh, xfs, 140.0)
+
+
+# =================================================================== countryside
+func _build_countryside() -> void:
+	var wm := _building("building_windmill_red.gltf", WINDMILL_HILL.x, WINDMILL_HILL.y - 2, 60, 7.0, 6.0)
+	if wm:
+		add_spinner(wm, "building_windmill_top_fan_red", 0.6)
+	var wm2 := _building("building_windmill_red.gltf", -80, 40, 30, 6.5, 6.0)
+	if wm2:
+		add_spinner(wm2, "building_windmill_top_fan_red", 0.5)
+	var wx := 30.0
+	var mill := _building("building_watermill_red.gltf", wx, river_z(wx) - 8.5, 0, 7.0, 6.0)
+	if mill:
+		add_spinner(mill, "building_watermill_wheel_red", 0.8)
+	var lm := _building("building_lumbermill_red.gltf", -44, -30, 120, 7.0, 6.0)
+	if lm:
+		add_spinner(lm, "building_lumbermill_saw_red", 4.0)
+	for i in 3:
+		place(B + "resource_lumber.gltf", -36 + i * 1.6, -26 - i * 0.8, 20, 5.0, true)
+	# bridge over the river on the southern road
+	var rz := river_z(0.0)
+	var br := place(B + "building_bridge_A.gltf", 0, rz, 0, 9.0, false)
+	if br:
+		br.position.y = 1.05 - 0.25 * 9.0
+		add_trimesh_collision(br)
+	_blockers.append(Vector3(0, rz, 9.0))
+	# farm fields with fences near the windmill
+	_fence_ring(Vector2(-48, 34), 9.0, [300.0], 20.0)
+	for i in 14:
+		var fx := -48.0 + rng.randf_range(-6, 6)
+		var fz := 34.0 + rng.randf_range(-6, 6)
+		place(N + ["Flower_2_Group.gltf", "Flower_4_Group.gltf", "Plant_1_Big.gltf"][i % 3], fx, fz, rng.randf_range(0, 360), rng.randf_range(0.8, 1.1), false)
+	_blockers.append(Vector3(-48, 34, 9.5))
+
+
+# =================================================================== orc camp
+func _build_orc_camp() -> void:
+	var c := ORC_CAMP
+	for i in 5:
+		var a := deg_to_rad(40.0 + i * 64.0)
+		var x := c.x + cos(a) * 9.0
+		var z := c.y + sin(a) * 9.0
+		place(B + "tent.gltf", x, z, _face_center(x, z, c), 7.0, true)
+	add_fire(Vector3(c.x, ground(c.x, c.y) + 0.1, c.y), 1.3)
+	for i in 8:
+		var a2 := TAU * i / 8.0
+		place(N + "Pebble_Round_1.gltf", c.x + cos(a2) * 1.3, c.y + sin(a2) * 1.3, rng.randf_range(0, 360), 2.2, false)
+	place(B + "weaponrack.gltf", c.x + 4, c.y - 3, 30, 6.0, true)
+	place(B + "target.gltf", c.x - 3, c.y + 5, 200, 6.0, true)
+	place(D + "barrel_large.glb", c.x + 6, c.y + 4, 0, 0.8, true)
+	place(D + "crates_stacked.glb", c.x + 11, c.y - 1, 15, 1.0, true)
+	place(D + "banner_patternA_red.glb", c.x - 13, c.y - 4, 90, 1.3, false)
+	place(D + "banner_patternA_red.glb", c.x - 13, c.y + 4, 90, 1.3, false)
+	place(B + "flag_red.gltf", c.x, c.y - 12, 0, 8.0, false)
+	_fence_ring(c, 15.5, [180.0, 300.0], 16.0)
+	add_chest(&"orc_camp_chest", &"chest_common", 4, c.x + 8, c.y - 7, -60)
+	_blockers.append(Vector3(c.x, c.y, 17.0))
+
+
+# =================================================================== crypt
+func _build_crypt() -> void:
+	var c := CRYPT
+	var y := ground(c.x, c.y)
+	var tile_mesh := Vegetation.mesh_of(D + "floor_tile_large.glb", 0.0)
+	var tiles: Array[Transform3D] = []
+	for ix in 4:
+		for iz in 4:
+			var x := c.x - 6.0 + ix * 4.0
+			var z := c.y - 6.0 + iz * 4.0
+			if (ix + iz) % 5 == 4:
+				continue   # missing tiles give a ruined look
+			tiles.append(Transform3D(Basis.IDENTITY, Vector3(x, y + 0.02, z)))
+	Vegetation.place(props_root, tile_mesh, tiles, 120.0, false)
+	# walls: north / south / west, east side has the entrance
+	for i in 4:
+		var off := -6.0 + i * 4.0
+		place(D + "wall.glb", c.x + off, c.y - 8.5, 0, 1.0, true)
+		if i != 2:
+			place(D + "wall.glb", c.x + off, c.y + 8.5, 0, 1.0, true)
+		else:
+			place(D + "rubble_large.glb", c.x + off, c.y + 9.5, 10, 0.6, true)
+		place(D + "wall.glb", c.x - 8.5, c.y + off, 90, 1.0, true)
+	place(D + "wall.glb", c.x + 8.5, c.y - 6.0, 90, 1.0, true)
+	place(D + "wall.glb", c.x + 8.5, c.y + 6.0, 90, 1.0, true)
+	for corner: Vector2 in [Vector2(-8.5, -8.5), Vector2(8.5, -8.5), Vector2(-8.5, 8.5), Vector2(8.5, 8.5)]:
+		place(D + "pillar.glb", c.x + corner.x, c.y + corner.y, 0, 1.0, true)
+	place(D + "pillar_decorated.glb", c.x + 9.5, c.y - 2.5, 90, 1.0, true)
+	place(D + "pillar_decorated.glb", c.x + 9.5, c.y + 2.5, 90, 1.0, true)
+	# inner sanctum: stairs up to the guardian's chest
+	place(D + "column.glb", c.x - 2, c.y - 4, 0, 1.2, true)
+	place(D + "column.glb", c.x - 2, c.y + 4, 0, 1.2, true)
+	place(D + "banner_patternA_red.glb", c.x - 7.9, c.y, 90, 1.0, false, null, 0.2)
+	add_chest(&"crypt_guardian_chest", &"chest_crypt", 5, c.x - 5.5, c.y, 90, true, &"crypt_key")
+	for tp: Vector2 in [Vector2(6, -6), Vector2(6, 6), Vector2(-6, -6), Vector2(-6, 6)]:
+		add_torch(c.x + tp.x, c.y + tp.y, 1.6)
+	# eerie mist
+	var mist := Node3D.new()
+	props_root.add_child(mist)
+	mist.position = Vector3(c.x, y + 0.3, c.y)
+	var m := Vfx.emitter(mist, Color(0.55, 0.6, 0.75, 0.35), 24, 1.6, 5.0, Vector3(0.3, 0.1, 0.0), Vector3(12, 0.3, 12))
+	if m:
+		m.gravity = Vector3.ZERO
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.3
+		place(N + "DeadTree_1.gltf", c.x + cos(a) * 21.0, c.y + sin(a) * 21.0, rng.randf_range(0, 360), rng.randf_range(0.8, 1.1), false)
+		Vegetation.add_cylinder_collider(props_root, Vector3(c.x + cos(a) * 21.0, ground(c.x + cos(a) * 21.0, c.y + sin(a) * 21.0), c.y + sin(a) * 21.0), 0.5, 5.0)
+	_blockers.append(Vector3(c.x, c.y, 22.0))
+
+
+# =================================================================== arena
+func _build_arena() -> void:
+	var c := ARENA
+	var y := ground(c.x, c.y)
+	var tile_mesh := Vegetation.mesh_of(D + "floor_tile_large.glb", 0.0)
+	var tiles: Array[Transform3D] = []
+	for ix in range(-5, 5):
+		for iz in range(-5, 5):
+			var x := c.x + ix * 4.0 + 2.0
+			var z := c.y + iz * 4.0 + 2.0
+			if Vector2(x, z).distance_to(c) < 18.5:
+				tiles.append(Transform3D(Basis.IDENTITY, Vector3(x, y + 0.03, z)))
+	Vegetation.place(props_root, tile_mesh, tiles, 160.0, false)
+	for i in 12:
+		var a := TAU * i / 12.0
+		var x2 := c.x + cos(a) * 21.0
+		var z2 := c.y + sin(a) * 21.0
+		if absf(angle_difference(a, -PI * 0.5)) < 0.3:
+			continue   # entrance on the north side
+		if i % 4 == 1:
+			place(D + "rubble_large.glb", x2, z2, rad_to_deg(-a), 0.7, true)
+		elif i % 4 == 3:
+			place(D + "column.glb", x2, z2, rng.randf_range(0, 90), 1.6, true)
+		else:
+			place(D + "pillar.glb", x2, z2, rad_to_deg(-a), 1.4, true)
+	for i in 4:
+		var a3 := TAU * i / 4.0 + PI * 0.25
+		add_torch(c.x + cos(a3) * 16.0, c.y + sin(a3) * 16.0, 2.4)
+	for i in 6:
+		var a4 := TAU * i / 6.0 + 0.4
+		place(N + ["Rock_Big_1.gltf", "Rock_Big_2.gltf"][i % 2], c.x + cos(a4) * 28.0, c.y + sin(a4) * 28.0, rng.randf_range(0, 360), rng.randf_range(0.9, 1.4), true)
+	_blockers.append(Vector3(c.x, c.y, 27.0))
+
+
+# =================================================================== nature
+func _forest_density(x: float, z: float) -> float:
+	var edge := maxf(absf(x), absf(z))
+	var d := 0.05
+	d = maxf(d, 1.0 - smoothstep(30.0, 60.0, Vector2(x, z).distance_to(Vector2(-88, -62))))
+	d = maxf(d, smoothstep(92.0, 106.0, edge))
+	d = maxf(d, 0.75 * (1.0 - smoothstep(14.0, 30.0, Vector2(x, z).distance_to(Vector2(72, 72)))))
+	d = maxf(d, 0.35 * (1.0 - smoothstep(10.0, 24.0, Vector2(x, z).distance_to(Vector2(58, 40)))))
+	d = maxf(d, 0.5 * (1.0 - smoothstep(10.0, 22.0, Vector2(x, z).distance_to(Vector2(-60, 70)))))
+	# meadows to the north stay open and sunny
+	d *= 1.0 - 0.8 * (1.0 - smoothstep(18.0, 36.0, Vector2(x, z).distance_to(Vector2(10, -62))))
+	return d
+
+
+func _blocked(x: float, z: float, margin: float) -> bool:
+	for bl in _blockers:
+		if Vector2(x, z).distance_to(Vector2(bl.x, bl.y)) < bl.z + margin:
+			return true
+	if Vector2(x, z).distance_to(TOWN) < 37.0 + margin:
+		return true
+	if terrain.river_distance(x, z) < 7.0 + margin:
+		return true
+	if terrain.path_distance(x, z) < 2.6 + margin:
+		return true
+	return false
+
+
+func _scatter_nature() -> void:
+	var half := terrain.size * 0.5 - 2.0
+	var dens := Settings.vegetation_density
+	var lists := {}
+	for key in ["common", "pine", "birch", "dead", "twisted", "bush", "bush_f", "rock_b", "rock_m", "grass", "grass_t", "flower1", "flower3", "clover", "fern", "mush"]:
+		lists[key] = [] as Array[Transform3D]
+	# trees
+	var step := 5.5
+	var x := -half
+	while x < half:
+		var z := -half
+		while z < half:
+			var px := x + rng.randf_range(-2.2, 2.2)
+			var pz := z + rng.randf_range(-2.2, 2.2)
+			var fd := _forest_density(px, pz)
+			if rng.randf() < fd and not _blocked(px, pz, 1.5):
+				var h := ground(px, pz)
+				var kind := "common"
+				var r := rng.randf()
+				if h > 9.0 or Vector2(px, pz).distance_to(Vector2(-88, -62)) < 45.0:
+					kind = "pine" if r < 0.6 else ("dead" if r < 0.68 and Vector2(px, pz).distance_to(CRYPT) < 40.0 else "common")
+				elif r < 0.15:
+					kind = "birch"
+				elif r < 0.18 and fd > 0.5:
+					kind = "twisted"
+				var s := rng.randf_range(0.85, 1.35)
+				(lists[kind] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * s), Vector3(px, h - 0.15, pz)))
+				if maxf(absf(px), absf(pz)) < 118.0:
+					Vegetation.add_cylinder_collider(nature_root, Vector3(px, h, pz), 0.38 * s, 5.0)
+			z += step
+		x += step
+	# rocks and bushes
+	x = -half
+	while x < half:
+		var z2 := -half
+		while z2 < half:
+			var px2 := x + rng.randf_range(-3.0, 3.0)
+			var pz2 := z2 + rng.randf_range(-3.0, 3.0)
+			if not _blocked(px2, pz2, 0.5):
+				var h2 := ground(px2, pz2)
+				var rr := rng.randf()
+				var edge := maxf(absf(px2), absf(pz2))
+				if rr < (0.05 if edge < 95.0 else 0.25):
+					var s2 := rng.randf_range(0.6, 1.3)
+					var big := rng.randf() < 0.35
+					(lists["rock_b" if big else "rock_m"] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * s2), Vector3(px2, h2 - 0.3, pz2)))
+					if edge < 118.0:
+						Vegetation.add_cylinder_collider(nature_root, Vector3(px2, h2, pz2), (2.0 if big else 1.2) * s2, 2.5 * s2)
+				elif rr < 0.22:
+					var s3 := rng.randf_range(0.8, 1.4)
+					(lists["bush_f" if rng.randf() < 0.4 else "bush"] as Array[Transform3D]).append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * s3), Vector3(px2, h2 - 0.1, pz2)))
+			z2 += 8.0
+		x += 8.0
+	# ground cover: grass everywhere except roads, water and paved areas
+	var gstep := 1.9 / sqrt(maxf(dens, 0.2))
+	x = -half
+	while x < half:
+		var z3 := -half
+		while z3 < half:
+			var gx := x + rng.randf_range(-0.8, 0.8) * gstep
+			var gz := z3 + rng.randf_range(-0.8, 0.8) * gstep
+			z3 += gstep
+			if maxf(absf(gx), absf(gz)) > 112.0:
+				continue
+			if terrain.river_distance(gx, gz) < 6.5 or terrain.path_distance(gx, gz) < 1.8:
+				continue
+			if Vector2(gx, gz).distance_to(ARENA) < 19.0 or Vector2(gx, gz).distance_to(CRYPT) < 10.0 or Vector2(gx, gz).distance_to(TOWN) < 4.0:
+				continue
+			var gh := ground(gx, gz)
+			var basis := Basis.from_euler(Vector3(rng.randf_range(-0.1, 0.1), rng.randf() * TAU, rng.randf_range(-0.1, 0.1))).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35))
+			var roll := rng.randf()
+			var forest := _forest_density(gx, gz) > 0.5
+			if forest:
+				if roll < 0.06:
+					(lists["fern"] as Array[Transform3D]).append(Transform3D(basis, Vector3(gx, gh - 0.05, gz)))
+				elif roll < 0.075:
+					(lists["mush"] as Array[Transform3D]).append(Transform3D(basis, Vector3(gx, gh - 0.02, gz)))
+				elif roll < 0.4:
+					(lists["grass"] as Array[Transform3D]).append(Transform3D(basis, Vector3(gx, gh - 0.05, gz)))
+			else:
+				if roll < 0.035:
+					(lists["flower1" if rng.randf() < 0.5 else "flower3"] as Array[Transform3D]).append(Transform3D(basis, Vector3(gx, gh - 0.05, gz)))
+				elif roll < 0.05:
+					(lists["clover"] as Array[Transform3D]).append(Transform3D(basis, Vector3(gx, gh - 0.05, gz)))
+				elif roll < 0.12:
+					(lists["grass_t"] as Array[Transform3D]).append(Transform3D(basis, Vector3(gx, gh - 0.05, gz)))
+				elif roll < 0.85:
+					(lists["grass"] as Array[Transform3D]).append(Transform3D(basis, Vector3(gx, gh - 0.05, gz)))
+		x += gstep
+	var files := {"common": ["CommonTree_1", "CommonTree_2", "CommonTree_3"], "pine": ["Pine_1", "Pine_2"], "birch": ["Birch_2"], "dead": ["DeadTree_1"],
+		"twisted": ["TwistedTree_1"], "bush": ["Bush_Common"], "bush_f": ["Bush_Common_Flowers", "Bush_Large_Flowers"], "rock_b": ["Rock_Big_1", "Rock_Big_2"],
+		"rock_m": ["Rock_Medium_1", "Rock_Medium_2"], "grass": ["Grass_Common_Short"], "grass_t": ["Grass_Wispy_Tall"], "flower1": ["Flower_1_Group", "Flower_2_Group"],
+		"flower3": ["Flower_3_Group", "Flower_4_Group"], "clover": ["Clover_1"], "fern": ["Fern_1"], "mush": ["Mushroom_Common", "Mushroom_RedCap"]}
+	var ranges := {"common": 150.0, "pine": 150.0, "birch": 140.0, "dead": 120.0, "twisted": 150.0, "bush": 70.0, "bush_f": 70.0, "rock_b": 160.0, "rock_m": 90.0,
+		"grass": 38.0, "grass_t": 38.0, "flower1": 50.0, "flower3": 50.0, "clover": 35.0, "fern": 40.0, "mush": 30.0}
+	var winds := {"grass": 0.35, "grass_t": 0.45, "flower1": 0.3, "flower3": 0.3, "clover": 0.25, "fern": 0.25, "bush": 0.08, "bush_f": 0.08}
+	for key: String in lists:
+		var all: Array[Transform3D] = lists[key]
+		var variants: Array = files[key]
+		var shadows := not (key in ["grass", "grass_t", "clover", "mush", "fern", "flower1", "flower3"])
+		for vi in variants.size():
+			var subset: Array[Transform3D] = []
+			for i in range(vi, all.size(), variants.size()):
+				subset.append(all[i])
+			var wind: float = winds.get(key, 0.12)
+			var mesh := Vegetation.mesh_of(N + String(variants[vi]) + ".gltf", wind)
+			if key in ["grass", "grass_t", "clover", "fern", "flower1", "flower3"]:
+				mesh = _force_foliage(mesh, wind)
+			Vegetation.place(nature_root, mesh, subset, float(ranges[key]), shadows)
+
+
+## Grass meshes are opaque in the source files; give them the wind shader too.
+func _force_foliage(mesh: Mesh, wind: float) -> Mesh:
+	if mesh == null:
+		return null
+	for s in mesh.get_surface_count():
+		var m := mesh.surface_get_material(s)
+		if m is StandardMaterial3D:
+			var sm := ShaderMaterial.new()
+			sm.shader = Vegetation.FOLIAGE_SHADER
+			sm.set_shader_parameter(&"albedo_tex", (m as StandardMaterial3D).albedo_texture)
+			sm.set_shader_parameter(&"tint", (m as StandardMaterial3D).albedo_color)
+			sm.set_shader_parameter(&"wind_strength", wind)
+			sm.set_shader_parameter(&"alpha_cut", 0.3)
+			mesh.surface_set_material(s, sm)
+	return mesh
+
+
+# =================================================================== gameplay
+func _build_gameplay() -> void:
+	# townsfolk
+	add_npc(&"elder", "Староста Мирон", "Глава деревни", &"mage",
+		{"gender": "male", "hair_style": 2, "hair_color": "d9d4cc", "skin_color": "e2a77d", "body": "sturdy"},
+		-3, -13.5, 0, PackedStringArray(), "Добро пожаловать в Дубраву, путник. Нам очень нужна помощь.")
+	add_npc(&"alchemist", "Алхимик Лира", "Зелья и травы", &"druid",
+		{"gender": "female", "hair_style": 3, "hair_color": "b5652b", "skin_color": "fde0cf", "eye_color": "3f8f3a", "accessory": 3},
+		-21, 7, 90, PackedStringArray(["shop_potions", "alchemy"]), "Травы лугов творят чудеса. Нужны зелья?")
+	add_npc(&"blacksmith", "Кузнец Горан", "Кузница и улучшения", &"berserker",
+		{"gender": "male", "hair_style": 2, "hair_color": "2a1c14", "skin_color": "c68457", "body": "sturdy"},
+		12, -7.5, -56, PackedStringArray(["forge"]), "Огонь горячий, молот тяжёлый. Что будем ковать?")
+	add_npc(&"merchant", "Торговка Марфа", "Оружие и доспехи", &"archer",
+		{"gender": "female", "hair_style": 1, "hair_color": "e2c27a", "skin_color": "f6c09c", "accessory": 2},
+		10, 6.5, -123, PackedStringArray(["shop_gear"]), "Лучшие товары от Дубравы до самых гор!")
+	add_npc(&"captain", "Капитан Борис", "Стража Дубравы", &"knight",
+		{"gender": "male", "hair_style": 0, "hair_color": "6b3a1e", "skin_color": "f6c09c", "body": "athletic"},
+		28, 6.5, -90, PackedStringArray(), "Стража всегда начеку. Но против орков нас слишком мало.")
+	var stash := StashChest.new()
+	add_child(stash)
+	stash.global_position = Vector3(-10.5, ground(-10.5, -6.5), -6.5)
+	stash.rotation_degrees.y = 60.0
+	# monsters
+	add_spawner(PackedStringArray(["emerald_slime"]), -4, -58, 4, 9.0, 1, 2)
+	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), 20, -72, 4, 9.0, 1, 2)
+	add_spawner(PackedStringArray(["berry_slime"]), 40, -50, 3, 8.0, 2, 3)
+	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), -52, 18, 4, 9.0, 2, 3, {"strong_chance": 0.2})
+	add_spawner(PackedStringArray(["spiky_slime", "berry_slime"]), 56, 40, 4, 10.0, 3, 4, {"elite_chance": 0.08})
+	add_spawner(PackedStringArray(["orc_raider"]), ORC_CAMP.x, ORC_CAMP.y, 5, 10.0, 3, 4)
+	add_spawner(PackedStringArray(["orc_raider"]), 50, -6, 2, 5.0, 3, 3)
+	add_spawner(PackedStringArray(["orc_warlord"]), ORC_CAMP.x + 6, ORC_CAMP.y - 2, 1, 1.0, 4, 4, {"fixed_tier": 2, "respawn_time": 90.0, "unique": true})
+	add_spawner(PackedStringArray(["skeleton_warrior", "skeleton_warrior", "skeleton_mage"]), CRYPT.x + 2, CRYPT.y, 5, 6.0, 4, 5)
+	add_spawner(PackedStringArray(["skeleton_warrior", "skeleton_mage"]), -48, -92, 3, 7.0, 4, 5)
+	add_spawner(PackedStringArray(["skeleton_warrior"]), CRYPT.x - 4, CRYPT.y, 1, 1.0, 5, 5, {"fixed_tier": 2, "respawn_time": 120.0, "bonus_drop": &"crypt_key"})
+	var boss := add_spawner(PackedStringArray(["dragon_lord"]), ARENA.x, ARENA.y + 4, 1, 0.0, 6, 6, {"boss": true, "fixed_tier": 0})
+	boss.condition = func() -> bool: return not GameState.defeated_bosses.has(&"dragon_lord")
+	# herbs for the alchemist
+	for hp: Vector2 in [Vector2(-12, -48), Vector2(14, -50), Vector2(-8, -78), Vector2(26, -82), Vector2(40, -66), Vector2(-20, -62),
+			Vector2(-58, 30), Vector2(-70, 14), Vector2(8, -88), Vector2(48, -30)]:
+		add_herb(hp.x, hp.y)
+	add_chest(&"windmill_chest", &"chest_common", 2, -70, 30, 40)
+	# named places
+	add_area(&"sunny_meadows", "Солнечные поляны", 8, -64, 26.0)
+	add_area(&"windmill_hill", "Ветряной холм", WINDMILL_HILL.x, WINDMILL_HILL.y, 16.0)
+	add_area(&"orc_camp", "Лагерь налётчиков", ORC_CAMP.x, ORC_CAMP.y, 18.0)
+	add_area(&"old_crypt", "Старый склеп", CRYPT.x, CRYPT.y, 18.0, 40)
+	add_area(&"ancient_arena", "Древняя арена", ARENA.x, ARENA.y, 24.0, 40)
+	add_area(&"east_hills", "Восточные холмы", 58, 40, 18.0)
+	map_pois = [
+		{"pos": TOWN, "name": "Дубрава", "kind": &"town"},
+		{"pos": Vector2(8, -64), "name": "Солнечные поляны", "kind": &"poi"},
+		{"pos": WINDMILL_HILL, "name": "Ветряной холм", "kind": &"poi"},
+		{"pos": ORC_CAMP, "name": "Лагерь налётчиков", "kind": &"danger"},
+		{"pos": CRYPT, "name": "Старый склеп", "kind": &"dungeon"},
+		{"pos": ARENA, "name": "Древняя арена", "kind": &"boss"},
+		{"pos": Vector2(58, 40), "name": "Восточные холмы", "kind": &"poi"},
+	]
+
+
+func _ambient_life() -> void:
+	# butterflies over the meadows and fireflies near the river
+	for p: Vector2 in [Vector2(6, -60), Vector2(-50, 30), Vector2(30, -70), Vector2(-14, 40)]:
+		var n := Node3D.new()
+		props_root.add_child(n)
+		n.position = Vector3(p.x, ground(p.x, p.y) + 1.0, p.y)
+		var e := Vfx.emitter(n, Color(1.0, 0.85, 0.4), 10, 0.12, 6.0, Vector3(0.3, 0.2, 0.2), Vector3(12, 1.0, 12))
+		if e:
+			e.gravity = Vector3.ZERO
+	for i in 4:
+		var fx := -40.0 + i * 26.0
+		var n2 := Node3D.new()
+		props_root.add_child(n2)
+		n2.position = Vector3(fx, terrain.water_level + 0.8, river_z(fx))
+		var e2 := Vfx.emitter(n2, Color(0.75, 1.0, 0.5), 10, 0.08, 4.0, Vector3(0, 0.15, 0), Vector3(10, 0.6, 5))
+		if e2:
+			e2.gravity = Vector3.ZERO

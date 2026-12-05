@@ -1,0 +1,169 @@
+[gd_resource type="Resource" script_class="CharacterClassData" format=3]
+
+[ext_resource type="Resource" path="res://resources/skills/mage_basic.tres" id="1_agbjj"]
+[ext_resource type="Resource" path="res://resources/skills/mage_heavy.tres" id="2_avor2"]
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="3_yu0ep"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4_2w6oo"]
+[ext_resource type="Resource" path="res://resources/skills/fireball.tres" id="5_0eum0"]
+[ext_resource type="Resource" path="res://resources/skills/frost_nova.tres" id="6_j4jko"]
+[ext_resource type="Resource" path="res://resources/skills/chain_lightning.tres" id="7_4c5sv"]
+[ext_resource type="Resource" path="res://resources/skills/blink.tres" id="8_hu2bx"]
+[ext_resource type="Resource" path="res://resources/skills/meteor_shower.tres" id="9_yy72l"]
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_n5c7o"]
+
+[sub_resource type="Resource" id="Resource_7pv8v"]
+script = ExtResource("10_n5c7o")
+id = &"mage_ignite"
+display_name = "Воспламенение"
+description = "+3 силы магии за ранг"
+icon = &"fire"
+max_rank = 5
+stats_per_rank = {
+&"spell_power": 3.0
+}
+
+[sub_resource type="Resource" id="Resource_6igyi"]
+script = ExtResource("10_n5c7o")
+id = &"mage_pyro"
+display_name = "Пиромания"
+description = "Огненный шар: +20% урона за ранг"
+icon = &"fire"
+tier = 1
+stats_per_rank = {
+&"fire_res": 0.05
+}
+skill_bonus = {
+&"fireball": 0.2
+}
+
+[sub_resource type="Resource" id="Resource_fwuss"]
+script = ExtResource("10_n5c7o")
+id = &"mage_inferno"
+display_name = "Инферно"
+description = "Метеоритный дождь: +20% урона за ранг"
+icon = &"meteor"
+tier = 2
+skill_bonus = {
+&"meteor_shower": 0.2
+}
+
+[sub_resource type="Resource" id="Resource_xmhxi"]
+script = ExtResource("10_n5c7o")
+id = &"mage_frost_armor"
+display_name = "Ледяная броня"
+description = "+4 брони, +3% сопр. холоду за ранг"
+icon = &"ice"
+branch = 1
+max_rank = 5
+stats_per_rank = {
+&"armor": 4.0,
+&"ice_res": 0.03
+}
+
+[sub_resource type="Resource" id="Resource_yd1ft"]
+script = ExtResource("10_n5c7o")
+id = &"mage_deep_freeze"
+display_name = "Глубокая заморозка"
+description = "Ледяная нова: +25% урона за ранг"
+icon = &"ice"
+branch = 1
+tier = 1
+skill_bonus = {
+&"frost_nova": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_8v5a2"]
+script = ExtResource("10_n5c7o")
+id = &"mage_glacier"
+display_name = "Сердце ледника"
+description = "+35 здоровья за ранг"
+icon = &"heart"
+branch = 1
+tier = 2
+stats_per_rank = {
+&"max_hp": 35.0
+}
+
+[sub_resource type="Resource" id="Resource_4w8l8"]
+script = ExtResource("10_n5c7o")
+id = &"mage_focus"
+display_name = "Сосредоточенность"
+description = "+15 маны, +0.5 восст. маны за ранг"
+icon = &"arcane"
+branch = 2
+max_rank = 5
+stats_per_rank = {
+&"max_mp": 15.0,
+&"mp_regen": 0.5
+}
+
+[sub_resource type="Resource" id="Resource_gf5ga"]
+script = ExtResource("10_n5c7o")
+id = &"mage_conduit"
+display_name = "Проводник"
+description = "Цепная молния: +20% урона за ранг"
+icon = &"lightning"
+branch = 2
+tier = 1
+skill_bonus = {
+&"chain_lightning": 0.2
+}
+
+[sub_resource type="Resource" id="Resource_uiiia"]
+script = ExtResource("10_n5c7o")
+id = &"mage_archmage"
+display_name = "Архимаг"
+description = "−4% перезарядки, +2% крита за ранг"
+icon = &"arcane"
+branch = 2
+tier = 2
+stats_per_rank = {
+&"cooldown_reduction": 0.04,
+&"crit_chance": 0.02
+}
+
+[resource]
+script = ExtResource("3_yu0ep")
+id = &"mage"
+display_name = "Маг"
+description = "Учёный чародей, повелевающий огнём, льдом и молниями. Хрупок, но разрушителен."
+tagline = "Повелитель стихий"
+icon = &"fire"
+color = Color(0.75, 0.45, 1, 1)
+primary_attribute = &"intellect"
+base_stats = {
+&"agility": 6.0,
+&"armor": 5.0,
+&"intellect": 14.0,
+&"max_hp": 85.0,
+&"max_mp": 120.0,
+&"mp_regen": 2.0,
+&"strength": 4.0,
+&"vitality": 7.0
+}
+growth_per_level = {
+&"agility": 0.8,
+&"armor": 0.8,
+&"intellect": 2.6,
+&"max_hp": 11.0,
+&"max_mp": 10.0,
+&"strength": 0.5,
+&"vitality": 1.2
+}
+allowed_weapons = PackedStringArray("staff", "wand")
+allowed_offhands = PackedStringArray("tome")
+starting_items = PackedStringArray("apprentice_staff", "wizard_hat", "sorcerer_robe")
+default_outfit = {
+"chest": ["Mage:Mage_Body"],
+"gloves": ["Mage:Mage_ArmLeft", "Mage:Mage_ArmRight"],
+"legs": ["Mage:Mage_LegLeft", "Mage:Mage_LegRight"],
+"tint": Color(0.55, 0.5, 0.75, 1),
+"tint_strength": 0.45
+}
+branch_names = PackedStringArray("Огонь", "Лёд", "Тайная магия")
+skills = Array[ExtResource("4_2w6oo")]([ExtResource("5_0eum0"), ExtResource("6_j4jko"), ExtResource("7_4c5sv"), ExtResource("8_hu2bx"), ExtResource("9_yy72l")])
+talents = Array[ExtResource("10_n5c7o")]([SubResource("Resource_7pv8v"), SubResource("Resource_6igyi"), SubResource("Resource_fwuss"), SubResource("Resource_xmhxi"), SubResource("Resource_yd1ft"), SubResource("Resource_8v5a2"), SubResource("Resource_4w8l8"), SubResource("Resource_gf5ga"), SubResource("Resource_uiiia")])
+basic_attack = ExtResource("1_agbjj")
+heavy_attack = ExtResource("2_avor2")
+basic_combo = PackedStringArray("Spellcast_Shoot")
+ranged = true

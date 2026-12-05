@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_fmi3g"]
+
+[resource]
+script = ExtResource("1_fmi3g")
+id = &"hunter_roll"
+display_name = "Кувырок охотника"
+description = "Отскок назад и +35% скорости атаки на {dur} с."
+icon = &"roll"
+color = Color(0.7, 1, 0.7, 1)
+unlock_level = 6
+kind = 6
+cooldown = 9.0
+damage_mult = 0.0
+reach = -6.0
+duration = 5.0
+buff_stats = {
+&"attack_speed": 0.35
+}
+animation = &"Dodge_Backward"
+impact_delay = 0.05
+vfx = &"dash"
+sound = &"dash"

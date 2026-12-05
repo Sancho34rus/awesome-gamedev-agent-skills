@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_gbabl"]
+
+[resource]
+script = ExtResource("1_gbabl")
+id = &"chest_common"
+rolls = Vector2i(2, 3)
+entries = Array[Dictionary]([{
+"item": "@equipment",
+"weight": 4.0
+}, {
+"item": "potion_health_small",
+"max": 2,
+"min": 1,
+"weight": 2.0
+}, {
+"item": "iron_ore",
+"max": 3,
+"min": 1,
+"weight": 2.0
+}, {
+"item": "meadow_amulet",
+"weight": 0.6
+}, {
+"item": "ember_wand",
+"weight": 0.4
+}, {
+"item": "sylvan_bow",
+"weight": 0.3
+}])
+gold_mult = 2.5
+rarity_bonus = 0.3

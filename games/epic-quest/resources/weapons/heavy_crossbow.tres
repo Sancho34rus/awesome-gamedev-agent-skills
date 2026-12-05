@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_mvkpo"]
+
+[resource]
+script = ExtResource("1_mvkpo")
+id = &"heavy_crossbow"
+display_name = "Тяжёлый арбалет"
+description = "Бьёт медленно, но насквозь."
+slot = &"main_hand"
+weapon_type = &"crossbow"
+two_handed = true
+item_level = 3
+base_stats = {
+&"attack": Vector2(15, 19),
+&"crit_damage": Vector2(0.05, 0.1)
+}
+visual_parts = PackedStringArray("Rogue:2H_Crossbow")
+icon = &"crossbow"
+class_restriction = PackedStringArray()
+base_price = 60
+source_text = "Кузнец, скелеты"

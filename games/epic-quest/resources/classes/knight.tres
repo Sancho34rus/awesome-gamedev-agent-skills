@@ -1,0 +1,165 @@
+[gd_resource type="Resource" script_class="CharacterClassData" format=3]
+
+[ext_resource type="Resource" path="res://resources/skills/knight_basic.tres" id="1_r1b8o"]
+[ext_resource type="Resource" path="res://resources/skills/knight_heavy.tres" id="2_gxrle"]
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="3_evg8e"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4_1epv8"]
+[ext_resource type="Resource" path="res://resources/skills/shield_bash.tres" id="5_frvp0"]
+[ext_resource type="Resource" path="res://resources/skills/blade_whirl.tres" id="6_mgxwu"]
+[ext_resource type="Resource" path="res://resources/skills/holy_bulwark.tres" id="7_s5oya"]
+[ext_resource type="Resource" path="res://resources/skills/knight_charge.tres" id="8_aa013"]
+[ext_resource type="Resource" path="res://resources/skills/heavenly_judgement.tres" id="9_0wpk2"]
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_2aneb"]
+
+[sub_resource type="Resource" id="Resource_jbol5"]
+script = ExtResource("10_2aneb")
+id = &"knight_toughness"
+display_name = "Закалка"
+description = "+6 брони за ранг"
+icon = &"shield"
+max_rank = 5
+stats_per_rank = {
+&"armor": 6.0
+}
+
+[sub_resource type="Resource" id="Resource_bfkfn"]
+script = ExtResource("10_2aneb")
+id = &"knight_vigor"
+display_name = "Живучесть"
+description = "+40 здоровья за ранг"
+icon = &"heart"
+tier = 1
+stats_per_rank = {
+&"max_hp": 40.0
+}
+
+[sub_resource type="Resource" id="Resource_usvqd"]
+script = ExtResource("10_2aneb")
+id = &"knight_bastion"
+display_name = "Бастион"
+description = "+15 брони и +2 восст. здоровья за ранг"
+icon = &"shield"
+tier = 2
+stats_per_rank = {
+&"armor": 15.0,
+&"hp_regen": 2.0
+}
+
+[sub_resource type="Resource" id="Resource_c68ad"]
+script = ExtResource("10_2aneb")
+id = &"knight_edge"
+display_name = "Острота клинка"
+description = "+3 силы атаки за ранг"
+icon = &"sword"
+branch = 1
+max_rank = 5
+stats_per_rank = {
+&"attack": 3.0
+}
+
+[sub_resource type="Resource" id="Resource_i6e2j"]
+script = ExtResource("10_2aneb")
+id = &"knight_precision"
+display_name = "Точность"
+description = "+2% шанса крит. удара за ранг"
+icon = &"crit"
+branch = 1
+tier = 1
+stats_per_rank = {
+&"crit_chance": 0.02
+}
+
+[sub_resource type="Resource" id="Resource_ics0i"]
+script = ExtResource("10_2aneb")
+id = &"knight_whirl_master"
+display_name = "Мастер вихря"
+description = "Вихрь клинка: +20% урона за ранг"
+icon = &"whirl"
+branch = 1
+tier = 2
+skill_bonus = {
+&"blade_whirl": 0.2
+}
+
+[sub_resource type="Resource" id="Resource_qengk"]
+script = ExtResource("10_2aneb")
+id = &"knight_devotion"
+display_name = "Преданность"
+description = "+10 маны и +0.4 восст. маны за ранг"
+icon = &"holy"
+branch = 2
+max_rank = 5
+stats_per_rank = {
+&"max_mp": 10.0,
+&"mp_regen": 0.4
+}
+
+[sub_resource type="Resource" id="Resource_43g15"]
+script = ExtResource("10_2aneb")
+id = &"knight_shield_wall"
+display_name = "Карающий щит"
+description = "Удар щитом: +25% урона за ранг"
+icon = &"shield"
+branch = 2
+tier = 1
+skill_bonus = {
+&"shield_bash": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_ug3pv"]
+script = ExtResource("10_2aneb")
+id = &"knight_judgement"
+display_name = "Длань небес"
+description = "Небесный приговор +20% урона, −3% перезарядки"
+icon = &"holy"
+branch = 2
+tier = 2
+stats_per_rank = {
+&"cooldown_reduction": 0.03
+}
+skill_bonus = {
+&"heavenly_judgement": 0.2
+}
+
+[resource]
+script = ExtResource("3_evg8e")
+id = &"knight"
+display_name = "Рыцарь"
+description = "Закованный в сталь защитник. Держит удар, оглушает щитом и обрушивает на врагов небесный свет."
+tagline = "Несокрушимый щит Этерии"
+icon = &"shield"
+color = Color(0.45, 0.65, 1, 1)
+base_stats = {
+&"agility": 6.0,
+&"armor": 15.0,
+&"intellect": 4.0,
+&"max_hp": 120.0,
+&"max_mp": 60.0,
+&"strength": 12.0,
+&"vitality": 12.0
+}
+growth_per_level = {
+&"agility": 0.8,
+&"armor": 2.0,
+&"intellect": 0.5,
+&"max_hp": 18.0,
+&"max_mp": 4.0,
+&"strength": 2.0,
+&"vitality": 2.2
+}
+allowed_weapons = PackedStringArray("sword", "greatsword", "axe")
+allowed_offhands = PackedStringArray("shield")
+starting_items = PackedStringArray("iron_sword", "round_shield", "knight_helmet")
+default_outfit = {
+"chest": ["Knight:Knight_Body"],
+"gloves": ["Knight:Knight_ArmLeft", "Knight:Knight_ArmRight"],
+"legs": ["Knight:Knight_LegLeft", "Knight:Knight_LegRight"],
+"tint": Color(0.72, 0.68, 0.62, 1),
+"tint_strength": 0.55
+}
+branch_names = PackedStringArray("Защитник", "Мститель", "Паладин")
+skills = Array[ExtResource("4_1epv8")]([ExtResource("5_frvp0"), ExtResource("6_mgxwu"), ExtResource("7_s5oya"), ExtResource("8_aa013"), ExtResource("9_0wpk2")])
+talents = Array[ExtResource("10_2aneb")]([SubResource("Resource_jbol5"), SubResource("Resource_bfkfn"), SubResource("Resource_usvqd"), SubResource("Resource_c68ad"), SubResource("Resource_i6e2j"), SubResource("Resource_ics0i"), SubResource("Resource_qengk"), SubResource("Resource_43g15"), SubResource("Resource_ug3pv")])
+basic_attack = ExtResource("1_r1b8o")
+heavy_attack = ExtResource("2_gxrle")
+basic_combo = PackedStringArray("1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Chop")

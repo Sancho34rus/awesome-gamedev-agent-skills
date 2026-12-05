@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_2qqcm"]
+
+[resource]
+script = ExtResource("1_2qqcm")
+id = &"q08_dragon"
+title = "Дракон-Властелин"
+description = "Дракон-Властелин пробудился на древней арене к югу. Его пламя угрожает всей Этерии. Только ты можешь его остановить."
+objective = "Победить Дракона-Властелина"
+kind = &"boss"
+target = &"dragon_lord"
+giver = &"elder"
+requires = PackedStringArray("q07_skeletons", "q05_warlord")
+min_level = 5
+story = true
+xp_reward = 1500
+gold_reward = 500
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 3
+completion_text = "Легенды будут слагать о тебе, герой! Путь в Зачарованный лес теперь открыт."

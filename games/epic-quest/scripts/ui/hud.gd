@@ -1,0 +1,669 @@
+class_name Hud
+extends Control
+## In-game HUD: hero frame (HP/MP/buffs), XP bar, minimap, gold, quest
+## tracker, target frame, boss bar, skill/attack buttons with cooldowns,
+## potions, interaction prompt, virtual joystick, notifications, loot feed,
+## level-up and area banners, low-health vignette.
+
+var game_ui: Node
+var world: Node
+var player: Player
+
+var _hp_bar: ProgressBar
+var _hp_text: Label
+var _mp_bar: ProgressBar
+var _mp_text: Label
+var _hp_chip: ProgressBar
+var _name_label: Label
+var _level_label: Label
+var _portrait: IconView
+var _buffs: HBoxContainer
+var _xp_bar: ProgressBar
+var _xp_text: Label
+var _gold_label: Label
+var _minimap: Minimap
+var _quest_box: VBoxContainer
+var _target_panel: PanelContainer
+var _target_name: Label
+var _target_bar: ProgressBar
+var _boss_panel: PanelContainer
+var _boss_name: Label
+var _boss_bar: ProgressBar
+var _boss_phase: Label
+var _boss: Node
+var _prompt: PanelContainer
+var _prompt_label: Label
+var _interact_btn: ActionButton
+var _skill_buttons: Array[ActionButton] = []
+var _attack_btn: ActionButton
+var _potion_hp: ActionButton
+var _potion_mp: ActionButton
+var _joystick: TouchJoystick
+var _touch_only: Array[Control] = []
+var _notify_box: VBoxContainer
+var _loot_box: VBoxContainer
+var _banner: Label
+var _banner_sub: Label
+var _vignette: ColorRect
+var _fps: Label
+var _look_index := -1
+var _chip_value := 1.0
+
+
+func _init() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func setup(ui: Node, p_world: Node) -> void:
+	game_ui = ui
+	world = p_world
+	player = world.get("player")
+	_build()
+	EventBus.player_hp_changed.connect(_on_hp)
+	EventBus.player_mp_changed.connect(_on_mp)
+	EventBus.xp_changed.connect(func(_x: int, _n: int) -> void: _refresh_xp())
+	EventBus.level_up.connect(_on_level_up)
+	EventBus.gold_changed.connect(func(g: int) -> void: _gold_label.text = _fmt_gold(g))
+	EventBus.notify.connect(_on_notify)
+	EventBus.item_looted.connect(_on_item_looted)
+	EventBus.interact_prompt.connect(_on_prompt)
+	EventBus.target_changed.connect(_on_target)
+	EventBus.boss_engaged.connect(_on_boss_engaged)
+	EventBus.boss_phase.connect(_on_boss_phase)
+	EventBus.boss_defeated.connect(func(_id: StringName, _r: Array) -> void: _hide_boss())
+	EventBus.area_discovered.connect(_on_area)
+	EventBus.quest_updated.connect(func(_q: StringName) -> void: _refresh_quests())
+	EventBus.quest_completed.connect(func(_q: StringName) -> void: _refresh_quests())
+	EventBus.equipment_changed.connect(_refresh_frame)
+	EventBus.stats_changed.connect(_refresh_frame)
+	Settings.changed.connect(_apply_settings)
+	_refresh_frame()
+	_refresh_xp()
+	_refresh_quests()
+	_apply_settings()
+
+
+# =================================================================== layout
+func _panel(bg := Color(0.06, 0.055, 0.07, 0.72)) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(bg, Color(UiTheme.GOLD_DIM, 0.8), 2, 10, 4, 10))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+
+func _build() -> void:
+	_vignette = ColorRect.new()
+	_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new()
+	var vs := Shader.new()
+	vs.code = "shader_type canvas_item;\nuniform float amount = 0.0;\nvoid fragment(){ float d = distance(UV, vec2(0.5)); COLOR = vec4(0.6, 0.0, 0.0, smoothstep(0.35, 0.85, d) * amount); }"
+	vm.shader = vs
+	_vignette.material = vm
+	add_child(_vignette)
+	_build_hero_frame()
+	_build_top_right()
+	_build_center_top()
+	_build_bottom()
+	_build_actions()
+	_build_feeds()
+
+
+func _build_hero_frame() -> void:
+	var frame := _panel()
+	frame.position = Vector2(16, 14)
+	frame.custom_minimum_size = Vector2(430, 0)
+	add_child(frame)
+	var h := UiTheme.hbox(12)
+	frame.add_child(h)
+	var portrait_bg := PanelContainer.new()
+	portrait_bg.custom_minimum_size = Vector2(84, 84)
+	portrait_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.09, 0.07), UiTheme.GOLD, 3, 42, 0, 4))
+	portrait_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(portrait_bg)
+	_portrait = IconView.new()
+	portrait_bg.add_child(_portrait)
+	var v := UiTheme.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var top := UiTheme.hbox(8)
+	v.add_child(top)
+	_name_label = UiTheme.label("", 22, UiTheme.TEXT, &"title")
+	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_name_label)
+	_level_label = UiTheme.label("", 20, UiTheme.GOLD, &"bold")
+	top.add_child(_level_label)
+	var hp_stack := Control.new()
+	hp_stack.custom_minimum_size = Vector2(0, 26)
+	v.add_child(hp_stack)
+	_hp_chip = UiTheme.bar(Color(1, 0.85, 0.6, 0.85), 26)
+	_hp_chip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hp_stack.add_child(_hp_chip)
+	_hp_bar = UiTheme.bar(UiTheme.HP, 26)
+	_hp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hp_bar.add_theme_stylebox_override("background", StyleBoxEmpty.new())
+	hp_stack.add_child(_hp_bar)
+	_hp_text = UiTheme.label("", 16, Color.WHITE, &"bold")
+	_hp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hp_stack.add_child(_hp_text)
+	var mp_stack := Control.new()
+	mp_stack.custom_minimum_size = Vector2(0, 20)
+	v.add_child(mp_stack)
+	_mp_bar = UiTheme.bar(UiTheme.MP, 20)
+	_mp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mp_stack.add_child(_mp_bar)
+	_mp_text = UiTheme.label("", 14, Color.WHITE, &"bold")
+	_mp_text.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mp_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mp_stack.add_child(_mp_text)
+	_buffs = UiTheme.hbox(4)
+	_buffs.position = Vector2(16, 130)
+	add_child(_buffs)
+	# quest tracker
+	_quest_box = UiTheme.vbox(4)
+	_quest_box.position = Vector2(18, 178)
+	_quest_box.custom_minimum_size = Vector2(380, 0)
+	_quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_quest_box)
+
+
+func _build_top_right() -> void:
+	var col := UiTheme.vbox(8)
+	col.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	col.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	col.offset_right = -16
+	col.offset_top = 14
+	col.alignment = BoxContainer.ALIGNMENT_BEGIN
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var mm_holder := Control.new()
+	mm_holder.custom_minimum_size = Vector2(220, 220)
+	mm_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(mm_holder)
+	var mm_bg := Panel.new()
+	mm_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mm_bg.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.05, 0.05, 0.6), Color(0, 0, 0, 0), 0, 110, 6, 0))
+	mm_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mm_holder.add_child(mm_bg)
+	_minimap = Minimap.new()
+	_minimap.world = world
+	_minimap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mm_holder.add_child(_minimap)
+	var map_btn := Button.new()
+	map_btn.flat = true
+	map_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	map_btn.focus_mode = Control.FOCUS_NONE
+	map_btn.tooltip_text = "Карта (M)"
+	map_btn.pressed.connect(func() -> void: game_ui.call("open_window", &"map", null))
+	mm_holder.add_child(map_btn)
+	var gold_panel := _panel()
+	col.add_child(gold_panel)
+	var gh := UiTheme.hbox(8)
+	gold_panel.add_child(gh)
+	var coin := IconView.new()
+	coin.icon_id = &"ring"
+	coin.tint = UiTheme.GOLD
+	coin.custom_minimum_size = Vector2(28, 28)
+	gh.add_child(coin)
+	_gold_label = UiTheme.label(_fmt_gold(GameState.gold), 22, UiTheme.GOLD, &"bold")
+	_gold_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gh.add_child(_gold_label)
+	var menu := GridContainer.new()
+	menu.columns = 3
+	menu.add_theme_constant_override("h_separation", 6)
+	menu.add_theme_constant_override("v_separation", 6)
+	col.add_child(menu)
+	for entry: Array in [["Сумка", &"inventory", "I"], ["Навыки", &"skills", "N"], ["Задания", &"quests", "L"],
+			["Герой", &"character", "C"], ["Карта", &"map", "M"], ["Меню", &"pause", "Esc"]]:
+		var b := UiTheme.button(String(entry[0]), Callable(), Vector2(70, 44), 16)
+		var id: StringName = entry[1]
+		b.tooltip_text = "%s (%s)" % [entry[0], entry[2]]
+		b.pressed.connect(func() -> void: game_ui.call("open_window", id, null))
+		menu.add_child(b)
+	_fps = UiTheme.label("", 16, UiTheme.TEXT_DIM)
+	col.add_child(_fps)
+
+
+func _build_center_top() -> void:
+	var top := UiTheme.vbox(6)
+	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	top.offset_top = 14
+	top.offset_left = -330
+	top.offset_right = 330
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+	_boss_panel = _panel(Color(0.08, 0.03, 0.03, 0.82))
+	_boss_panel.visible = false
+	top.add_child(_boss_panel)
+	var bv := UiTheme.vbox(4)
+	_boss_panel.add_child(bv)
+	var bh := UiTheme.hbox(10)
+	bv.add_child(bh)
+	_boss_name = UiTheme.label("", 26, Color(1, 0.55, 0.3), &"title")
+	_boss_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bh.add_child(_boss_name)
+	_boss_phase = UiTheme.label("", 18, UiTheme.GOLD, &"bold")
+	bh.add_child(_boss_phase)
+	_boss_bar = UiTheme.bar(Color(0.8, 0.12, 0.08), 22)
+	bv.add_child(_boss_bar)
+	_target_panel = _panel()
+	_target_panel.visible = false
+	top.add_child(_target_panel)
+	var tv := UiTheme.vbox(2)
+	_target_panel.add_child(tv)
+	_target_name = UiTheme.label("", 18, UiTheme.TEXT, &"bold")
+	_target_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(_target_name)
+	_target_bar = UiTheme.bar(Color(0.85, 0.2, 0.15), 12)
+	tv.add_child(_target_bar)
+	_banner = UiTheme.title("", 46)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner.offset_top = 150
+	_banner.offset_left = -600
+	_banner.offset_right = 600
+	_banner.modulate.a = 0.0
+	add_child(_banner)
+	_banner_sub = UiTheme.label("", 22, UiTheme.TEXT, &"title")
+	_banner_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_sub.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner_sub.offset_top = 212
+	_banner_sub.offset_left = -600
+	_banner_sub.offset_right = 600
+	_banner_sub.modulate.a = 0.0
+	add_child(_banner_sub)
+
+
+func _build_bottom() -> void:
+	var xp_holder := Control.new()
+	xp_holder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	xp_holder.offset_top = -16
+	xp_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(xp_holder)
+	_xp_bar = UiTheme.bar(UiTheme.XP, 12)
+	_xp_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_xp_bar.offset_left = 380
+	_xp_bar.offset_right = -380
+	_xp_bar.offset_bottom = -4
+	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xp_holder.add_child(_xp_bar)
+	_xp_text = UiTheme.label("", 14, UiTheme.TEXT, &"bold")
+	_xp_text.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_xp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_xp_text.offset_top = -40
+	_xp_text.offset_bottom = -18
+	add_child(_xp_text)
+	_prompt = _panel(Color(0.05, 0.05, 0.06, 0.85))
+	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.offset_top = -170
+	_prompt.offset_bottom = -120
+	_prompt.offset_left = -200
+	_prompt.offset_right = 200
+	_prompt.visible = false
+	add_child(_prompt)
+	_prompt_label = UiTheme.label("", 22, UiTheme.TEXT, &"bold")
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.add_child(_prompt_label)
+	_joystick = TouchJoystick.new()
+	_joystick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_joystick.offset_top = -430
+	_joystick.offset_right = 460
+	_joystick.offset_bottom = -20
+	add_child(_joystick)
+	_touch_only.append(_joystick)
+
+
+func _build_actions() -> void:
+	var anchor := Control.new()
+	anchor.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(anchor)
+	var corner := Vector2(-130, -130)
+	_attack_btn = _action(anchor, &"attack", &"sword", 72.0, corner, "ЛКМ")
+	var cd := GameState.class_data()
+	if cd and cd.basic_attack:
+		_attack_btn.icon_id = cd.basic_attack.icon
+	var heavy := _action(anchor, &"heavy_attack", &"greatsword", 40.0, corner + Vector2(-175, 30), "ПКМ")
+	if cd and cd.heavy_attack:
+		heavy.icon_id = cd.heavy_attack.icon
+	var keys := ["1", "2", "3", "4", "R"]
+	var actions: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"ultimate"]
+	var angles := [180.0, 150.0, 120.0, 90.0]
+	for i in 4:
+		var a := deg_to_rad(angles[i])
+		var pos := corner + Vector2(cos(a), -sin(a)) * 150.0 + Vector2(0, 0)
+		if i == 0:
+			pos = corner + Vector2(-150, -55)
+		var b := _action(anchor, actions[i], &"sword", 44.0, pos, keys[i])
+		_skill_buttons.append(b)
+	var ult := _action(anchor, &"ultimate", &"holy", 50.0, corner + Vector2(-250, -150), "R")
+	ult.accent = Color(1.0, 0.55, 0.2)
+	_skill_buttons.append(ult)
+	var dodge := _action(anchor, &"dodge", &"roll", 38.0, corner + Vector2(10, -175), "Shift")
+	dodge.accent = Color(0.7, 0.85, 1.0)
+	var jump := _action(anchor, &"jump", &"leap", 34.0, corner + Vector2(-300, 55), "Пробел")
+	jump.accent = Color(0.7, 0.85, 1.0)
+	var target := _action(anchor, &"target_next", &"crit", 30.0, corner + Vector2(-95, -265), "Tab")
+	target.accent = Color(1, 0.5, 0.4)
+	_potion_hp = _action(anchor, &"potion_hp", &"potion_red", 32.0, corner + Vector2(-390, 40), "Q")
+	_potion_mp = _action(anchor, &"potion_mp", &"potion_blue", 32.0, corner + Vector2(-465, 40), "F")
+	_interact_btn = _action(anchor, &"interact", &"key", 40.0, corner + Vector2(-330, -70), "E")
+	_interact_btn.visible = false
+	_interact_btn.accent = Color(0.5, 1.0, 0.6)
+
+
+func _action(parent: Control, action: StringName, icon: StringName, r: float, center: Vector2, key: String) -> ActionButton:
+	var b := ActionButton.new(action, icon, r)
+	b.key_hint = key
+	b.position = center - Vector2.ONE * r
+	parent.add_child(b)
+	return b
+
+
+func _build_feeds() -> void:
+	_notify_box = UiTheme.vbox(4)
+	_notify_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_notify_box.offset_top = -260
+	_notify_box.offset_left = -400
+	_notify_box.offset_right = 400
+	_notify_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_notify_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_notify_box)
+	_loot_box = UiTheme.vbox(4)
+	_loot_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_loot_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_loot_box.offset_right = -20
+	_loot_box.offset_top = -60
+	_loot_box.custom_minimum_size = Vector2(340, 0)
+	_loot_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_loot_box)
+
+
+# =================================================================== updates
+func _process(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	# HP chip lag
+	var target_v := _hp_bar.value / maxf(1.0, _hp_bar.max_value)
+	_chip_value = move_toward(_chip_value, target_v, delta * 0.35) if _chip_value > target_v else target_v
+	_hp_chip.max_value = 1.0
+	_hp_chip.value = _chip_value
+	var hp_ratio := target_v
+	var vm := _vignette.material as ShaderMaterial
+	vm.set_shader_parameter(&"amount", clampf((0.3 - hp_ratio) / 0.3, 0.0, 1.0) * (0.65 + 0.2 * sin(Time.get_ticks_msec() * 0.006)) if hp_ratio < 0.3 and not player.is_dead() else 0.0)
+	# skills
+	var slots := player.combat.skill_slots()
+	for i in _skill_buttons.size():
+		var b := _skill_buttons[i]
+		var sk: SkillData = slots[i] if i < slots.size() else null
+		if sk == null:
+			b.visible = false
+			continue
+		b.visible = true
+		b.icon_id = sk.icon
+		b.icon_tint = sk.color
+		var unlocked := GameState.is_skill_unlocked(sk)
+		b.locked = not unlocked
+		b.lock_text = "ур.%d" % sk.unlock_level
+		b.cooldown = float(player.combat.cooldowns.get(sk.id, 0.0))
+		b.cooldown_total = float(player.combat.cooldown_totals.get(sk.id, sk.cooldown))
+		b.unaffordable = unlocked and GameState.mp < sk.cost
+	var hp_n := GameState.inventory.count(&"potion_health_small") + GameState.inventory.count(&"potion_health")
+	var mp_n := GameState.inventory.count(&"potion_mana_small")
+	_potion_hp.count_text = str(hp_n)
+	_potion_mp.count_text = str(mp_n)
+	_potion_hp.unaffordable = hp_n == 0
+	_potion_mp.unaffordable = mp_n == 0
+	_potion_hp.cooldown = player.combat.potion_cd
+	_potion_hp.cooldown_total = PlayerCombat.POTION_COOLDOWN
+	_potion_mp.cooldown = player.combat.potion_cd
+	_potion_mp.cooldown_total = PlayerCombat.POTION_COOLDOWN
+	# target & boss bars
+	var t := player.combat.target
+	if t and is_instance_valid(t) and not t.is_in_group(&"bosses") and "hp" in t:
+		_target_panel.visible = true
+		_target_bar.max_value = float(t.get("max_hp"))
+		_target_bar.value = float(t.get("hp"))
+		var tier := int(t.get("tier"))
+		var tier_names := ["", " · Сильный", " · Элита", " · Редкий"]
+		_target_name.text = "%s  [%d]%s" % [t.get("display_name"), int(t.get("level")), tier_names[clampi(tier, 0, 3)]]
+		_target_name.add_theme_color_override("font_color", [UiTheme.TEXT, Color(0.6, 0.85, 1.0), Color(1, 0.75, 0.3), Color(1, 0.5, 0.9)][clampi(tier, 0, 3)])
+	else:
+		_target_panel.visible = false
+	if _boss and is_instance_valid(_boss):
+		_boss_bar.max_value = float(_boss.get("max_hp"))
+		_boss_bar.value = float(_boss.get("hp"))
+		if not bool(_boss.get("engaged")):
+			_hide_boss()
+	elif _boss_panel.visible:
+		_hide_boss()
+	# buffs
+	_refresh_buffs()
+	if _fps.visible:
+		_fps.text = "FPS %d" % Engine.get_frames_per_second()
+	_interact_btn.visible = _prompt.visible and InputState.touch_mode
+
+
+func _refresh_buffs() -> void:
+	var list: Array = player.buff_list()
+	while _buffs.get_child_count() > list.size():
+		var c := _buffs.get_child(_buffs.get_child_count() - 1)
+		_buffs.remove_child(c)
+		c.queue_free()
+	while _buffs.get_child_count() < list.size():
+		var l := UiTheme.label("", 15, Color.WHITE, &"bold")
+		var p := _panel(Color(0.1, 0.08, 0.05, 0.8))
+		p.add_child(l)
+		_buffs.add_child(p)
+	for i in list.size():
+		var e: Dictionary = list[i]
+		var l2 := _buffs.get_child(i).get_child(0) as Label
+		l2.text = "%s %ds" % [e.get("name", ""), ceili(float(e.get("time", 0.0)))]
+		l2.add_theme_color_override("font_color", e.get("color", Color.WHITE))
+
+
+func _refresh_frame() -> void:
+	var cd := GameState.class_data()
+	_name_label.text = GameState.hero_name
+	_level_label.text = "Ур. %d" % GameState.level
+	if cd:
+		_portrait.icon_id = cd.icon
+		_portrait.tint = cd.color
+	_on_hp(GameState.hp, GameState.get_stat(Stats.MAX_HP))
+	_on_mp(GameState.mp, GameState.get_stat(Stats.MAX_MP))
+
+
+func _on_hp(hp: float, max_hp: float) -> void:
+	_hp_bar.max_value = maxf(1.0, max_hp)
+	_hp_bar.value = maxf(0.0, hp)
+	_hp_text.text = "%d / %d" % [int(ceilf(maxf(hp, 0.0))), int(max_hp)]
+
+
+func _on_mp(mp: float, max_mp: float) -> void:
+	_mp_bar.max_value = maxf(1.0, max_mp)
+	_mp_bar.value = maxf(0.0, mp)
+	var cd := GameState.class_data()
+	_mp_text.text = "%s %d / %d" % [cd.resource_label if cd else "Мана", int(mp), int(max_mp)]
+
+
+func _refresh_xp() -> void:
+	var need := Progression.xp_to_next(GameState.level)
+	_xp_bar.max_value = maxf(1.0, need)
+	_xp_bar.value = GameState.xp
+	if GameState.level >= Progression.MAX_LEVEL:
+		_xp_text.text = "Максимальный уровень"
+		_xp_bar.value = _xp_bar.max_value
+	else:
+		_xp_text.text = "Уровень %d  ·  Опыт %d / %d" % [GameState.level, GameState.xp, need]
+
+
+func _refresh_quests() -> void:
+	for c in _quest_box.get_children():
+		c.queue_free()
+	var qs := Quests.active_quests()
+	if qs.is_empty():
+		return
+	var head := UiTheme.label("Задания", 20, UiTheme.GOLD, &"title")
+	_quest_box.add_child(head)
+	var shown := 0
+	for q in qs:
+		if shown >= 4:
+			break
+		shown += 1
+		var st := Quests.state(q.id)
+		var r := UiTheme.rich(380)
+		r.add_theme_font_size_override("normal_font_size", 17)
+		r.add_theme_font_size_override("bold_font_size", 18)
+		r.add_theme_constant_override("outline_size", 4)
+		r.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		var obj := q.objective
+		if q.count > 1:
+			obj += " (%d/%d)" % [mini(Quests.progress(q.id), q.count), q.count]
+		if st == "ready":
+			r.text = "[b][color=#f5cc6a]%s[/color][/b]\n[color=#6fe86f]✔ Вернитесь за наградой[/color]" % q.title
+		else:
+			r.text = "[b][color=#f5cc6a]%s[/color][/b]\n[color=#e8e0d0]• %s[/color]" % [q.title, obj]
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quest_box.add_child(r)
+
+
+func _on_level_up(lvl: int) -> void:
+	_refresh_frame()
+	_refresh_xp()
+	_show_banner("Новый уровень: %d!" % lvl, "Получено очко таланта · характеристики выросли", UiTheme.GOLD)
+
+
+func _on_area(_id: StringName, area_name: String) -> void:
+	_show_banner(area_name, "Изумрудные луга", Color(0.95, 0.92, 0.8))
+
+
+func _show_banner(text: String, sub: String, col: Color) -> void:
+	_banner.text = text
+	_banner.add_theme_color_override("font_color", col)
+	_banner_sub.text = sub
+	for n: Control in [_banner, _banner_sub]:
+		var tw := n.create_tween()
+		tw.tween_property(n, "modulate:a", 1.0, 0.4)
+		tw.tween_interval(2.6)
+		tw.tween_property(n, "modulate:a", 0.0, 0.8)
+
+
+func _on_notify(text: String, col: Color) -> void:
+	var l := UiTheme.label(text, 24, col, &"bold")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_notify_box.add_child(l)
+	while _notify_box.get_child_count() > 4:
+		_notify_box.get_child(0).queue_free()
+		_notify_box.remove_child(_notify_box.get_child(0))
+	var tw := l.create_tween()
+	tw.tween_interval(2.4)
+	tw.tween_property(l, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(l.queue_free)
+
+
+func _on_item_looted(it: ItemInstance) -> void:
+	var p := _panel(Color(0.05, 0.05, 0.06, 0.8))
+	var h := UiTheme.hbox(8)
+	p.add_child(h)
+	var icon := IconView.new()
+	icon.custom_minimum_size = Vector2(36, 36)
+	var d := it.data()
+	if d:
+		icon.icon_id = d.icon
+		icon.tint = d.tint if d.tint != Color.WHITE else Rarity.color(it.rarity).lerp(Color.WHITE, 0.5)
+		icon.rarity = it.rarity
+	h.add_child(icon)
+	var txt := it.display_name() + ((" ×%d" % it.quantity) if it.quantity > 1 else "")
+	var l := UiTheme.label(txt, 19, Rarity.color(it.rarity), &"bold")
+	h.add_child(l)
+	_loot_box.add_child(p)
+	while _loot_box.get_child_count() > 6:
+		var first := _loot_box.get_child(0)
+		_loot_box.remove_child(first)
+		first.queue_free()
+	var tw := p.create_tween()
+	p.modulate.a = 0.0
+	tw.tween_property(p, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(4.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(p.queue_free)
+	if it.rarity >= 4:
+		game_ui.call("show_rare_item", it)
+
+
+func _on_prompt(text: String, available: bool) -> void:
+	_prompt.visible = available and text != ""
+	_prompt_label.text = ("[E]  " if not InputState.touch_mode else "") + text
+
+
+func _on_target(_t: Node) -> void:
+	pass
+
+
+func _on_boss_engaged(boss: Node) -> void:
+	_boss = boss
+	_boss_panel.visible = true
+	_boss_name.text = String(boss.get("display_name"))
+	_boss_phase.text = "Фаза 1"
+	Audio.play_music(&"music_boss", 1.0)
+
+
+func _on_boss_phase(_b: Node, phase: int) -> void:
+	_boss_phase.text = "Фаза %d" % phase
+	_show_banner("Фаза %d" % phase, "Дракон-Властелин впадает в ярость!", Color(1, 0.45, 0.25))
+
+
+func _hide_boss() -> void:
+	if _boss_panel.visible:
+		_boss_panel.visible = false
+		Audio.play_music(world.get("music") if world else &"music_meadow", 2.0)
+	_boss = null
+
+
+func _apply_settings() -> void:
+	_fps.visible = Settings.show_fps
+	_update_touch_visibility()
+
+
+func _update_touch_visibility() -> void:
+	for c in _touch_only:
+		c.visible = InputState.touch_mode
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# free touches (not on buttons / joystick) rotate the camera
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if not InputState.touch_mode:
+			InputState.touch_mode = true
+			_update_touch_visibility()
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if t.pressed and _look_index == -1:
+			_look_index = t.index
+		elif not t.pressed and t.index == _look_index:
+			_look_index = -1
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if d.index == _look_index:
+			InputState.look += d.relative
+	elif event is InputEventKey and InputState.touch_mode and not Settings.is_mobile():
+		InputState.touch_mode = false
+		_update_touch_visibility()
+
+
+static func _fmt_gold(g: int) -> String:
+	var s := str(g)
+	var out := ""
+	var cnt := 0
+	for i in range(s.length() - 1, -1, -1):
+		out = s[i] + out
+		cnt += 1
+		if cnt % 3 == 0 and i > 0:
+			out = " " + out
+	return out

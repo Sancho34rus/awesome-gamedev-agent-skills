@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_l1shg"]
+
+[resource]
+script = ExtResource("1_l1shg")
+id = &"snare_trap"
+display_name = "Капкан"
+description = "Ставит капкан: {dmg} урона и обездвиживание на 2.5 с."
+icon = &"trap"
+color = Color(0.8, 0.7, 0.5, 1)
+unlock_level = 2
+kind = 10
+cooldown = 12.0
+cost = 15.0
+radius = 2.2
+duration = 20.0
+status = &"stun"
+status_chance = 1.0
+status_duration = 2.5
+animation = &"Use_Item"
+impact_delay = 0.4
+vfx = &"trap"
+sound = &"trap"

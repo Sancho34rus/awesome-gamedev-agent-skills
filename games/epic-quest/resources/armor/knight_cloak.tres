@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_wyhu4"]
+
+[resource]
+script = ExtResource("1_wyhu4")
+id = &"knight_cloak"
+display_name = "Плащ рыцаря"
+description = "Алый плащ с латными наплечниками."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(4, 6),
+&"vitality": Vector2(1, 3)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.78, 0.82, 0.9, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 22
+source_text = "Монстры"

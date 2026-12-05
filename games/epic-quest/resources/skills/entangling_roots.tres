@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_hvr6v"]
+
+[resource]
+script = ExtResource("1_hvr6v")
+id = &"entangling_roots"
+display_name = "Хватка корней"
+description = "Корни опутывают врагов в области: {dmg} урона и обездвиживание."
+icon = &"roots"
+color = Color(0.55, 0.85, 0.3, 1)
+kind = 2
+cooldown = 9.0
+cost = 16.0
+damage_mult = 1.4
+uses_spell_power = true
+damage_type = &"nature"
+radius = 3.8
+reach = 16.0
+status = &"stun"
+status_chance = 1.0
+status_duration = 2.4
+animation = &"Spellcast_Raise"
+impact_delay = 0.35
+vfx = &"roots"
+sound = &"roots"

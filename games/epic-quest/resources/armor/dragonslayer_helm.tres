@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_snr5i"]
+
+[resource]
+script = ExtResource("1_snr5i")
+id = &"dragonslayer_helm"
+display_name = "Шлем Драконоборца"
+description = "Часть легендарного комплекта. Опалён драконьим огнём."
+category = 1
+slot = &"helmet"
+item_level = 7
+min_rarity = 3
+base_stats = {
+&"armor": Vector2(18, 22),
+&"fire_res": Vector2(0.05, 0.08),
+&"max_hp": Vector2(40, 55)
+}
+visual_parts = PackedStringArray("Knight:Knight_Helmet")
+tint = Color(0.95, 0.3, 0.12, 1)
+tint_strength = 0.55
+icon = &"helmet"
+class_restriction = PackedStringArray()
+set_id = &"dragonslayer"
+base_price = 300
+source_text = "Дракон-Властелин"

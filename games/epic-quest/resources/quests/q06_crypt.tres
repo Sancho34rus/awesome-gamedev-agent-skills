@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_wxu36"]
+
+[resource]
+script = ExtResource("1_wxu36")
+id = &"q06_crypt"
+title = "Шёпот из склепа"
+description = "По ночам у старого склепа видят огни. Найди склеп у северного леса."
+objective = "Найти старый склеп"
+kind = &"explore"
+target = &"old_crypt"
+giver = &"elder"
+requires = PackedStringArray("q04_orcs")
+min_level = 3
+story = true
+xp_reward = 200
+gold_reward = 40
+item_rewards = PackedStringArray()
+completion_text = "Значит, мёртвые восстали… Это дело рук чего-то гораздо древнее."

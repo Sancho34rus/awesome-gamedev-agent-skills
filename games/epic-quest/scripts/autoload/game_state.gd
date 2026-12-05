@@ -1,0 +1,442 @@
+extends Node
+## The hero's persistent state: profile, progression, inventory and equipment.
+
+const SLOTS: Array[StringName] = [&"helmet", &"shoulders", &"chest", &"gloves", &"legs", &"boots",
+	&"necklace", &"ring_1", &"ring_2", &"main_hand", &"off_hand"]
+const SLOT_NAMES := {&"helmet": "Шлем", &"shoulders": "Наплечники", &"chest": "Нагрудник", &"gloves": "Перчатки",
+	&"legs": "Поножи", &"boots": "Сапоги", &"necklace": "Ожерелье", &"ring_1": "Кольцо", &"ring_2": "Кольцо",
+	&"main_hand": "Оружие", &"off_hand": "Левая рука"}
+
+var has_character := false
+var hero_name := "Герой"
+var class_id: StringName = &"knight"
+var appearance: Dictionary = {}
+var level := 1
+var xp := 0
+var gold := 0
+var talent_points := 0
+var talents: Dictionary = {}          ## talent id -> rank
+var inventory := Inventory.new()
+var stash := Inventory.new()
+var equipment: Dictionary = {}        ## slot -> ItemInstance
+var unlocked_regions: Array[StringName] = [&"emerald_meadows"]
+var defeated_bosses: Array[StringName] = []
+var discovered_areas: Array[StringName] = []
+var opened_chests: Array[StringName] = []
+var current_region: StringName = &"emerald_meadows"
+var position := Vector3.INF
+var hp := -1.0
+var mp := -1.0
+var play_time := 0.0
+var kills := 0
+var buffs: Dictionary = {}            ## runtime only: stat -> value (from skills)
+
+var _stats_cache: Dictionary = {}
+var _dirty := true
+
+
+func _ready() -> void:
+	stash.capacity = 80
+	inventory.changed.connect(func() -> void: EventBus.inventory_changed.emit())
+	reset_new_game()
+
+
+func _process(delta: float) -> void:
+	if has_character:
+		play_time += delta
+
+
+static func default_appearance() -> Dictionary:
+	return {"gender": "female", "body": "athletic", "face": 0, "hair_style": 0,
+		"hair_color": "6b3a1e", "eye_color": "2b7bd6", "skin_color": "f6c09c", "accessory": 0}
+
+
+func reset_new_game() -> void:
+	has_character = false
+	hero_name = "Герой"
+	class_id = &"knight"
+	appearance = default_appearance()
+	level = 1
+	xp = 0
+	gold = 25
+	talent_points = 0
+	talents.clear()
+	inventory.items.clear()
+	stash.items.clear()
+	equipment.clear()
+	unlocked_regions = [&"emerald_meadows"]
+	defeated_bosses.clear()
+	discovered_areas.clear()
+	opened_chests.clear()
+	current_region = &"emerald_meadows"
+	position = Vector3.INF
+	hp = -1.0
+	mp = -1.0
+	play_time = 0.0
+	kills = 0
+	buffs.clear()
+	mark_dirty()
+
+
+func create_character(p_name: String, p_class: StringName, p_appearance: Dictionary) -> void:
+	reset_new_game()
+	has_character = true
+	hero_name = p_name if p_name.strip_edges() != "" else "Герой"
+	class_id = p_class
+	appearance = p_appearance.duplicate()
+	var cd := class_data()
+	if cd:
+		for id in cd.starting_items:
+			var it := LootGenerator.create(StringName(id), 1, 0)
+			if it == null:
+				continue
+			it.is_new = false
+			if it.data().is_equipment():
+				var res := equip(it, false)
+				if not res["ok"]:
+					inventory.add(it)
+			else:
+				inventory.add(it)
+	for i in 3:
+		inventory.add(ItemInstance.make(&"potion_health_small", 1))
+	inventory.add(ItemInstance.make(&"potion_mana_small", 2))
+	mark_dirty()
+	hp = get_stat(Stats.MAX_HP)
+	mp = get_stat(Stats.MAX_MP)
+
+
+func class_data() -> CharacterClassData:
+	return GameDB.get_class_data(class_id)
+
+
+# ------------------------------------------------------------------ stats
+func mark_dirty() -> void:
+	_dirty = true
+	EventBus.stats_changed.emit()
+
+
+func get_stats() -> Dictionary:
+	if _dirty:
+		_stats_cache = compute_stats(true)
+		_dirty = false
+	return _stats_cache
+
+
+func get_stat(key: StringName) -> float:
+	return float(get_stats().get(key, 0.0))
+
+
+## Pure stat calculation, optionally ignoring temporary buffs (used for item comparison).
+func compute_stats(include_buffs: bool, equipment_override: Dictionary = {}) -> Dictionary:
+	var cd := class_data()
+	var s: Dictionary = {&"max_hp": 100.0, &"max_mp": 50.0, &"attack": 10.0, &"spell_power": 10.0,
+		&"crit_chance": 0.05, &"crit_damage": 0.5, &"move_speed": 0.0, &"attack_speed": 0.0, &"hp_regen": 1.0, &"mp_regen": 1.0}
+	if cd:
+		Stats.add_into(s, cd.base_stats)
+		Stats.add_into(s, cd.growth_per_level, float(level - 1))
+	var eq := equipment if equipment_override.is_empty() else equipment_override
+	var set_counts := {}
+	for slot in eq:
+		var it: ItemInstance = eq[slot]
+		if it == null:
+			continue
+		Stats.add_into(s, it.total_stats())
+		var d := it.data()
+		if d and d.set_id != &"":
+			set_counts[d.set_id] = int(set_counts.get(d.set_id, 0)) + 1
+	for set_id in set_counts:
+		var info: Dictionary = GameDB.sets.get(set_id, {})
+		var bonus: Dictionary = info.get("bonus", {})
+		for need in bonus:
+			if int(set_counts[set_id]) >= int(need):
+				Stats.add_into(s, bonus[need])
+	if cd:
+		for t: TalentData in cd.talents:
+			var rank := int(talents.get(t.id, 0))
+			if rank > 0:
+				Stats.add_into(s, t.stats_per_rank, float(rank))
+	if include_buffs:
+		Stats.add_into(s, buffs)
+	return Progression.finalize(s, cd.primary_attribute if cd else &"strength")
+
+
+func set_bonus_count(set_id: StringName) -> int:
+	var n := 0
+	for slot in equipment:
+		var it: ItemInstance = equipment[slot]
+		if it and it.data() and it.data().set_id == set_id:
+			n += 1
+	return n
+
+
+func skill_damage_bonus(skill_id: StringName) -> float:
+	var cd := class_data()
+	var b := 0.0
+	if cd:
+		for t: TalentData in cd.talents:
+			var rank := int(talents.get(t.id, 0))
+			if rank > 0 and t.skill_bonus.has(skill_id):
+				b += float(t.skill_bonus[skill_id]) * rank
+	return b
+
+
+# ------------------------------------------------------------------ progression
+func add_xp(amount: int) -> void:
+	if level >= Progression.MAX_LEVEL or amount <= 0:
+		return
+	xp += amount
+	while level < Progression.MAX_LEVEL and xp >= Progression.xp_to_next(level):
+		xp -= Progression.xp_to_next(level)
+		level += 1
+		talent_points += Progression.TALENT_POINTS_PER_LEVEL
+		mark_dirty()
+		hp = get_stat(Stats.MAX_HP)
+		mp = get_stat(Stats.MAX_MP)
+		EventBus.level_up.emit(level)
+		_check_new_skills()
+	if level >= Progression.MAX_LEVEL:
+		xp = 0
+	EventBus.xp_changed.emit(xp, Progression.xp_to_next(level))
+
+
+func _check_new_skills() -> void:
+	var cd := class_data()
+	if cd == null:
+		return
+	for sk in cd.skills:
+		if sk.unlock_level == level:
+			EventBus.notify.emit("Новая способность: %s" % sk.display_name, Color(1, 0.85, 0.3))
+	for r: RegionData in GameDB.regions_sorted():
+		if r.min_level == level and not unlocked_regions.has(r.id):
+			unlocked_regions.append(r.id)
+			EventBus.notify.emit("Открыт регион: %s" % r.display_name, Color(0.5, 0.9, 1.0))
+
+
+func is_skill_unlocked(sk: SkillData) -> bool:
+	return sk != null and level >= sk.unlock_level
+
+
+func can_rank_talent(t: TalentData) -> bool:
+	if talent_points <= 0 or int(talents.get(t.id, 0)) >= t.max_rank:
+		return false
+	return points_in_branch(t.branch) >= t.points_required()
+
+
+func points_in_branch(branch: int) -> int:
+	var n := 0
+	var cd := class_data()
+	if cd:
+		for t: TalentData in cd.talents:
+			if t.branch == branch:
+				n += int(talents.get(t.id, 0))
+	return n
+
+
+func rank_talent(t: TalentData) -> bool:
+	if not can_rank_talent(t):
+		return false
+	talents[t.id] = int(talents.get(t.id, 0)) + 1
+	talent_points -= 1
+	mark_dirty()
+	return true
+
+
+func reset_talents() -> int:
+	var cost := level * 25
+	if gold < cost:
+		return -1
+	var refunded := 0
+	for k in talents:
+		refunded += int(talents[k])
+	talents.clear()
+	talent_points += refunded
+	add_gold(-cost)
+	mark_dirty()
+	return refunded
+
+
+func add_gold(amount: int) -> void:
+	gold = maxi(0, gold + amount)
+	EventBus.gold_changed.emit(gold)
+
+
+# ------------------------------------------------------------------ equipment
+func slot_for(item: ItemInstance) -> StringName:
+	var d := item.data()
+	if d == null or not d.is_equipment():
+		return &""
+	if d.slot == &"ring":
+		if equipment.get(&"ring_1") == null:
+			return &"ring_1"
+		if equipment.get(&"ring_2") == null:
+			return &"ring_2"
+		var r1: ItemInstance = equipment[&"ring_1"]
+		var r2: ItemInstance = equipment[&"ring_2"]
+		return &"ring_1" if r1.power() <= r2.power() else &"ring_2"
+	return d.slot
+
+
+func can_equip(item: ItemInstance) -> Dictionary:
+	var d := item.data()
+	if d == null or not d.is_equipment():
+		return {"ok": false, "msg": "Этот предмет нельзя надеть"}
+	if level < d.required_level:
+		return {"ok": false, "msg": "Требуется уровень %d" % d.required_level}
+	var cd := class_data()
+	if d.class_restriction.size() > 0 and not d.class_restriction.has(String(class_id)):
+		return {"ok": false, "msg": "Недоступно для класса %s" % cd.display_name}
+	if cd and d.slot == &"main_hand" and not cd.allowed_weapons.has(String(d.weapon_type)):
+		return {"ok": false, "msg": "%s не владеет этим оружием" % cd.display_name}
+	if cd and d.slot == &"off_hand":
+		if not cd.allowed_offhands.has(String(d.weapon_type)):
+			return {"ok": false, "msg": "%s не может держать это в левой руке" % cd.display_name}
+		var main: ItemInstance = equipment.get(&"main_hand")
+		if main and main.data().two_handed:
+			return {"ok": false, "msg": "Двуручное оружие занимает обе руки"}
+	return {"ok": true, "msg": ""}
+
+
+## Equips an item. The previously worn item goes to the bag.
+func equip(item: ItemInstance, from_bag := true, forced_slot: StringName = &"") -> Dictionary:
+	var check := can_equip(item)
+	if not check["ok"]:
+		return check
+	var slot := forced_slot if forced_slot != &"" else slot_for(item)
+	var d := item.data()
+	var to_bag: Array[ItemInstance] = []
+	if equipment.get(slot) != null:
+		to_bag.append(equipment[slot])
+	if d.slot == &"main_hand" and d.two_handed and equipment.get(&"off_hand") != null:
+		to_bag.append(equipment[&"off_hand"])
+	var needed := to_bag.size() - (1 if from_bag else 0)
+	if needed > inventory.free_slots():
+		return {"ok": false, "msg": "Инвентарь переполнен"}
+	if from_bag:
+		inventory.items.erase(item)
+	if d.slot == &"main_hand" and d.two_handed:
+		equipment.erase(&"off_hand")
+	equipment[slot] = item
+	item.is_new = false
+	for old in to_bag:
+		inventory.items.append(old)
+	inventory.changed.emit()
+	mark_dirty()
+	_clamp_resources()
+	EventBus.equipment_changed.emit()
+	return {"ok": true, "msg": ""}
+
+
+func unequip(slot: StringName) -> bool:
+	var it: ItemInstance = equipment.get(slot)
+	if it == null:
+		return false
+	if inventory.is_full():
+		EventBus.notify.emit("Инвентарь переполнен", Color(1, 0.4, 0.3))
+		return false
+	equipment.erase(slot)
+	inventory.add(it)
+	mark_dirty()
+	_clamp_resources()
+	EventBus.equipment_changed.emit()
+	return true
+
+
+func equipped_in(slot: StringName) -> ItemInstance:
+	return equipment.get(slot)
+
+
+## The item currently in the slot this item would go to (for comparison).
+func compare_target(item: ItemInstance) -> ItemInstance:
+	var d := item.data()
+	if d == null or not d.is_equipment():
+		return null
+	if d.slot == &"ring":
+		var r1: ItemInstance = equipment.get(&"ring_1")
+		var r2: ItemInstance = equipment.get(&"ring_2")
+		if r1 == null or r2 == null:
+			return null
+		return r1 if r1.power() <= r2.power() else r2
+	return equipment.get(d.slot)
+
+
+func _clamp_resources() -> void:
+	hp = minf(hp, get_stat(Stats.MAX_HP))
+	mp = minf(mp, get_stat(Stats.MAX_MP))
+
+
+# ------------------------------------------------------------------ save data
+func to_dict() -> Dictionary:
+	var eq := {}
+	for slot in equipment:
+		if equipment[slot] != null:
+			eq[String(slot)] = (equipment[slot] as ItemInstance).to_dict()
+	return {
+		"has_character": has_character, "name": hero_name, "class": String(class_id), "appearance": appearance,
+		"level": level, "xp": xp, "gold": gold, "talent_points": talent_points, "talents": _sn_dict_to_str(talents),
+		"inventory": inventory.to_array(), "stash": stash.to_array(), "equipment": eq,
+		"regions": _sn_arr(unlocked_regions), "bosses": _sn_arr(defeated_bosses), "areas": _sn_arr(discovered_areas),
+		"chests": _sn_arr(opened_chests), "region": String(current_region),
+		"pos": [position.x, position.y, position.z] if position != Vector3.INF else [],
+		"hp": hp, "mp": mp, "play_time": play_time, "kills": kills,
+	}
+
+
+func from_dict(d: Dictionary) -> void:
+	reset_new_game()
+	has_character = bool(d.get("has_character", false))
+	hero_name = String(d.get("name", "Герой"))
+	class_id = StringName(d.get("class", "knight"))
+	appearance = default_appearance()
+	appearance.merge(d.get("appearance", {}), true)
+	level = clampi(int(d.get("level", 1)), 1, Progression.MAX_LEVEL)
+	xp = int(d.get("xp", 0))
+	gold = int(d.get("gold", 0))
+	talent_points = int(d.get("talent_points", 0))
+	var t: Dictionary = d.get("talents", {})
+	for k in t:
+		talents[StringName(k)] = int(t[k])
+	inventory.load_array(d.get("inventory", []))
+	stash.load_array(d.get("stash", []))
+	var eq: Dictionary = d.get("equipment", {})
+	for slot in eq:
+		var it := ItemInstance.from_dict(eq[slot])
+		if it.data() != null:
+			equipment[StringName(slot)] = it
+	unlocked_regions = _str_arr(d.get("regions", ["emerald_meadows"]))
+	defeated_bosses = _str_arr(d.get("bosses", []))
+	discovered_areas = _str_arr(d.get("areas", []))
+	opened_chests = _str_arr(d.get("chests", []))
+	current_region = StringName(d.get("region", "emerald_meadows"))
+	var p: Array = d.get("pos", [])
+	position = Vector3(p[0], p[1], p[2]) if p.size() == 3 else Vector3.INF
+	play_time = float(d.get("play_time", 0.0))
+	kills = int(d.get("kills", 0))
+	mark_dirty()
+	hp = float(d.get("hp", -1.0))
+	mp = float(d.get("mp", -1.0))
+	if hp <= 0.0:
+		hp = get_stat(Stats.MAX_HP)
+	if mp < 0.0:
+		mp = get_stat(Stats.MAX_MP)
+	_clamp_resources()
+
+
+static func _sn_arr(a: Array) -> Array:
+	var out: Array = []
+	for v in a:
+		out.append(String(v))
+	return out
+
+
+static func _str_arr(a: Array) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for v in a:
+		out.append(StringName(v))
+	return out
+
+
+static func _sn_dict_to_str(dct: Dictionary) -> Dictionary:
+	var out := {}
+	for k in dct:
+		out[String(k)] = dct[k]
+	return out

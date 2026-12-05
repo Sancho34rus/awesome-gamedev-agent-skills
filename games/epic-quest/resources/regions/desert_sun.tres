@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_data.gd" id="1_fckj4"]
+
+[resource]
+script = ExtResource("1_fckj4")
+id = &"desert_sun"
+display_name = "Пустыня забытого солнца"
+description = "Барханы, пирамиды и гробницы фараонов."
+min_level = 20
+max_level = 30
+color = Color(0.95, 0.75, 0.35, 1)
+boss_name = "Песчаный Колосс"
+order = 2

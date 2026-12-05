@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_74j0b"]
+
+[resource]
+script = ExtResource("1_74j0b")
+id = &"ranger_hood"
+display_name = "Капюшон следопыта"
+description = "Глубокий капюшон скрывает лицо в тени."
+category = 1
+slot = &"helmet"
+item_level = 2
+base_stats = {
+&"agility": Vector2(2, 3),
+&"armor": Vector2(4, 6),
+&"dodge": Vector2(0.01, 0.02)
+}
+visual_parts = PackedStringArray("Rogue_Hooded:Rogue_Head_Hooded")
+icon = &"hood"
+class_restriction = PackedStringArray()
+base_price = 30
+source_text = "Монстры"

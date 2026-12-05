@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_77cvw"]
+
+[resource]
+script = ExtResource("1_77cvw")
+id = &"firefly_swarm"
+display_name = "Рой светлячков"
+description = "{cnt} самонаводящихся светлячков, по {dmg} урона каждый."
+icon = &"firefly"
+color = Color(1, 0.95, 0.4, 1)
+unlock_level = 4
+kind = 4
+cooldown = 8.0
+cost = 20.0
+damage_mult = 0.9
+uses_spell_power = true
+damage_type = &"nature"
+reach = 20.0
+angle_deg = 70.0
+projectile_speed = 16.0
+count = 6
+animation = &"Spellcast_Shoot"
+impact_delay = 0.3
+vfx = &"firefly"
+sound = &"cast"

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_0udbc"]
+
+[resource]
+script = ExtResource("1_0udbc")
+id = &"root_staff"
+display_name = "Посох корней"
+description = "Живой посох — на нём до сих пор распускаются листья."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+base_stats = {
+&"hp_regen": Vector2(0.5, 1),
+&"spell_power": Vector2(9, 12)
+}
+model_path = "res://assets/models/weapons/Skeleton_Staff.glb"
+grip_rotation = Vector3(0, 180, 0)
+grip_offset = Vector3(0, 0.033, 0)
+visual_parts = PackedStringArray()
+tint = Color(0.45, 0.8, 0.35, 1)
+tint_strength = 0.55
+icon = &"staff"
+class_restriction = PackedStringArray()
+base_price = 22
+source_text = "Стартовое снаряжение друида"

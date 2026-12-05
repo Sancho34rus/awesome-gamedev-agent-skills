@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_aar2l"]
+
+[resource]
+script = ExtResource("1_aar2l")
+id = &"shield_bash"
+display_name = "Удар щитом"
+description = "Бьёт щитом перед собой: {dmg} урона и оглушение на 1.6 с."
+icon = &"shield"
+color = Color(0.7, 0.85, 1, 1)
+cooldown = 7.0
+cost = 12.0
+reach = 2.6
+angle_deg = 90.0
+knockback = 6.0
+status = &"stun"
+status_chance = 1.0
+status_duration = 1.6
+animation = &"Block_Attack"
+vfx = &"impact"
+sound = &"shield_hit"
+camera_shake = 0.3

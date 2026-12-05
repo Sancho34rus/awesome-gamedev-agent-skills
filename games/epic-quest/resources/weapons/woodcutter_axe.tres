@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_7u8r1"]
+
+[resource]
+script = ExtResource("1_7u8r1")
+id = &"woodcutter_axe"
+display_name = "Топор лесоруба"
+description = "Им рубили дрова, теперь рубят слизней."
+slot = &"main_hand"
+weapon_type = &"axe"
+max_rarity = 2
+base_stats = {
+&"attack": Vector2(9, 12)
+}
+visual_parts = PackedStringArray("Barbarian:1H_Axe")
+icon = &"axe"
+class_restriction = PackedStringArray()
+base_price = 18
+source_text = "Торговцы, монстры"

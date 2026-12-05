@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_fk1lb"]
+
+[resource]
+script = ExtResource("1_fk1lb")
+id = &"druid_heavy"
+display_name = "Сгусток лозы"
+icon = &"leaf"
+color = Color(0.4, 0.9, 0.3, 1)
+kind = 3
+cooldown = 1.5
+cost = 6.0
+damage_mult = 1.9
+uses_spell_power = true
+damage_type = &"poison"
+radius = 2.5
+reach = 22.0
+projectile_speed = 20.0
+status = &"poison"
+status_chance = 0.6
+status_duration = 4.0
+status_power = 0.15
+animation = &"Spellcast_Long"
+anim_speed = 1.6
+impact_delay = 0.5
+vfx = &"vine_orb"
+sound = &"cast_heavy"

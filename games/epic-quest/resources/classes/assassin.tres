@@ -1,0 +1,173 @@
+[gd_resource type="Resource" script_class="CharacterClassData" format=3]
+
+[ext_resource type="Resource" path="res://resources/skills/assassin_basic.tres" id="1_wk1ho"]
+[ext_resource type="Resource" path="res://resources/skills/assassin_heavy.tres" id="2_alvjl"]
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="3_vhuc8"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4_n66c6"]
+[ext_resource type="Resource" path="res://resources/skills/shadow_step.tres" id="5_hoxtt"]
+[ext_resource type="Resource" path="res://resources/skills/venom_strike.tres" id="6_8m6d5"]
+[ext_resource type="Resource" path="res://resources/skills/smoke_veil.tres" id="7_yrn52"]
+[ext_resource type="Resource" path="res://resources/skills/fan_of_knives.tres" id="8_tsb3u"]
+[ext_resource type="Resource" path="res://resources/skills/death_dance.tres" id="9_2a8un"]
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_ewsbi"]
+
+[sub_resource type="Resource" id="Resource_1urbs"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_shadows"
+display_name = "Дитя теней"
+description = "+1.2% уклонения за ранг"
+icon = &"shadow"
+max_rank = 5
+stats_per_rank = {
+&"dodge": 0.012
+}
+
+[sub_resource type="Resource" id="Resource_1ae0e"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_ambush"
+display_name = "Засада"
+description = "Шаг в тень: +30% урона за ранг"
+icon = &"shadow"
+tier = 1
+skill_bonus = {
+&"shadow_step": 0.3
+}
+
+[sub_resource type="Resource" id="Resource_wml7c"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_phantom"
+display_name = "Фантом"
+description = "Танец смерти +20% урона, +3% скорости за ранг"
+icon = &"shadow"
+tier = 2
+stats_per_rank = {
+&"move_speed": 0.03
+}
+skill_bonus = {
+&"death_dance": 0.2
+}
+
+[sub_resource type="Resource" id="Resource_bkd6x"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_toxin"
+display_name = "Токсины"
+description = "+2 атаки, +4% сопр. яду за ранг"
+icon = &"poison"
+branch = 1
+max_rank = 5
+stats_per_rank = {
+&"attack": 2.0,
+&"poison_res": 0.04
+}
+
+[sub_resource type="Resource" id="Resource_q4bv3"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_virulence"
+display_name = "Вирулентность"
+description = "Отравленный удар: +30% урона за ранг"
+icon = &"poison"
+branch = 1
+tier = 1
+skill_bonus = {
+&"venom_strike": 0.3
+}
+
+[sub_resource type="Resource" id="Resource_06hlr"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_plague"
+display_name = "Мор"
+description = "Веер ножей +20%, +2% крита за ранг"
+icon = &"knives"
+branch = 1
+tier = 2
+stats_per_rank = {
+&"crit_chance": 0.02
+}
+skill_bonus = {
+&"fan_of_knives": 0.2
+}
+
+[sub_resource type="Resource" id="Resource_shcs4"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_sharpen"
+display_name = "Заточка"
+description = "+8% крит. урона за ранг"
+icon = &"dagger"
+branch = 2
+max_rank = 5
+stats_per_rank = {
+&"crit_damage": 0.08
+}
+
+[sub_resource type="Resource" id="Resource_ovaj0"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_flurry"
+display_name = "Шквал"
+description = "+4% скорости атаки за ранг"
+icon = &"dagger"
+branch = 2
+tier = 1
+stats_per_rank = {
+&"attack_speed": 0.04
+}
+
+[sub_resource type="Resource" id="Resource_qbqdc"]
+script = ExtResource("10_ewsbi")
+id = &"assassin_executioner"
+display_name = "Палач"
+description = "+3% крита, +5 атаки за ранг"
+icon = &"crit"
+branch = 2
+tier = 2
+stats_per_rank = {
+&"attack": 5.0,
+&"crit_chance": 0.03
+}
+
+[resource]
+script = ExtResource("3_vhuc8")
+id = &"assassin"
+display_name = "Ассасин"
+description = "Мастер двух клинков и ядов. Появляется из ниоткуда и исчезает в дыму."
+tagline = "Тень, которой не видно"
+icon = &"dagger"
+color = Color(0.6, 0.35, 0.9, 1)
+primary_attribute = &"agility"
+resource_label = "Энергия"
+base_stats = {
+&"agility": 15.0,
+&"armor": 8.0,
+&"attack_speed": 0.1,
+&"crit_chance": 0.08,
+&"intellect": 4.0,
+&"max_hp": 95.0,
+&"max_mp": 80.0,
+&"strength": 7.0,
+&"vitality": 8.0
+}
+growth_per_level = {
+&"agility": 2.6,
+&"armor": 1.1,
+&"intellect": 0.4,
+&"max_hp": 13.0,
+&"max_mp": 4.0,
+&"strength": 1.0,
+&"vitality": 1.4
+}
+allowed_weapons = PackedStringArray("dagger", "sword")
+allowed_offhands = PackedStringArray("dagger")
+starting_items = PackedStringArray("rogue_dagger", "offhand_dagger", "leather_jerkin")
+default_outfit = {
+"chest": ["Rogue_Hooded:Rogue_Body"],
+"gloves": ["Rogue:Rogue_ArmLeft", "Rogue:Rogue_ArmRight"],
+"legs": ["Rogue:Rogue_LegLeft", "Rogue:Rogue_LegRight"],
+"tint": Color(0.32, 0.3, 0.42, 1),
+"tint_strength": 0.6
+}
+branch_names = PackedStringArray("Тени", "Яды", "Клинки")
+skills = Array[ExtResource("4_n66c6")]([ExtResource("5_hoxtt"), ExtResource("6_8m6d5"), ExtResource("7_yrn52"), ExtResource("8_tsb3u"), ExtResource("9_2a8un")])
+talents = Array[ExtResource("10_ewsbi")]([SubResource("Resource_1urbs"), SubResource("Resource_1ae0e"), SubResource("Resource_wml7c"), SubResource("Resource_bkd6x"), SubResource("Resource_q4bv3"), SubResource("Resource_06hlr"), SubResource("Resource_shcs4"), SubResource("Resource_ovaj0"), SubResource("Resource_qbqdc")])
+basic_attack = ExtResource("1_wk1ho")
+heavy_attack = ExtResource("2_alvjl")
+run_anim = &"Running_B"
+basic_combo = PackedStringArray("Dualwield_Melee_Attack_Chop", "Dualwield_Melee_Attack_Slice", "Dualwield_Melee_Attack_Stab")

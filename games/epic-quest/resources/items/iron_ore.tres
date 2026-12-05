@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_i0u2a"]
+
+[resource]
+script = ExtResource("1_i0u2a")
+id = &"iron_ore"
+display_name = "Железная руда"
+description = "Основной материал для улучшения снаряжения."
+category = 4
+visual_parts = PackedStringArray()
+icon = &"ore"
+class_restriction = PackedStringArray()
+stack_max = 99
+base_price = 4
+source_text = "Разбор предметов, монстры"

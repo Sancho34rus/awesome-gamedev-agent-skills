@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_okweb"]
+
+[resource]
+script = ExtResource("1_okweb")
+id = &"dragon_fury"
+display_name = "Драконья ярость"
+description = "Легендарный двуручный меч, выкованный в пламени Дракона-Властелина. Клинок тлеет вечным жаром."
+slot = &"main_hand"
+weapon_type = &"greatsword"
+two_handed = true
+item_level = 8
+min_rarity = 4
+base_stats = {
+&"attack": Vector2(34, 42),
+&"crit_damage": Vector2(0.15, 0.25),
+&"fire_res": Vector2(0.08, 0.12),
+&"strength": Vector2(6, 9)
+}
+damage_type = &"fire"
+visual_parts = PackedStringArray("Knight:2H_Sword")
+tint = Color(1, 0.35, 0.12, 1)
+tint_strength = 0.6
+icon = &"greatsword"
+class_restriction = PackedStringArray()
+base_price = 900
+source_text = "Дракон-Властелин"
+can_drop = false

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_t5ffd"]
+
+[resource]
+script = ExtResource("1_t5ffd")
+id = &"rogue_dagger"
+display_name = "Кинжал странника"
+description = "Лёгкий и острый — идеален для быстрых ударов."
+slot = &"main_hand"
+weapon_type = &"dagger"
+base_stats = {
+&"attack": Vector2(6, 8),
+&"crit_chance": Vector2(0.02, 0.03)
+}
+visual_parts = PackedStringArray("Rogue:Knife")
+icon = &"dagger"
+class_restriction = PackedStringArray()
+base_price = 20
+source_text = "Стартовое снаряжение ассасина"

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_np1y3"]
+
+[resource]
+script = ExtResource("1_np1y3")
+id = &"crypt_key"
+display_name = "Ключ от склепа"
+description = "Тяжёлый бронзовый ключ."
+category = 5
+model_path = "res://assets/models/dungeon/key.glb"
+visual_parts = PackedStringArray()
+icon = &"key"
+class_restriction = PackedStringArray()
+base_price = 0
+source_text = "Задание"

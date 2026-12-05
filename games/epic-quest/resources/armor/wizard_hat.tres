@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_pmr6t"]
+
+[resource]
+script = ExtResource("1_pmr6t")
+id = &"wizard_hat"
+display_name = "Шляпа волшебника"
+description = "Остроконечная шляпа с широкими полями."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(3, 5),
+&"intellect": Vector2(2, 3),
+&"max_mp": Vector2(10, 15)
+}
+visual_parts = PackedStringArray("Mage:Mage_Hat")
+icon = &"hat"
+class_restriction = PackedStringArray()
+base_price = 25
+source_text = "Торговцы, монстры"

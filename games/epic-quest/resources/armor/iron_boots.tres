@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_h5r3k"]
+
+[resource]
+script = ExtResource("1_h5r3k")
+id = &"iron_boots"
+display_name = "Железные сапоги"
+description = "Тяжёлые сапоги с железными оковками."
+category = 1
+slot = &"boots"
+item_level = 3
+base_stats = {
+&"armor": Vector2(7, 9),
+&"max_hp": Vector2(10, 15)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"boot_cuffs"
+tint = Color(0.78, 0.82, 0.9, 1)
+tint_strength = 1.0
+icon = &"boots"
+class_restriction = PackedStringArray()
+base_price = 24
+source_text = "Монстры"

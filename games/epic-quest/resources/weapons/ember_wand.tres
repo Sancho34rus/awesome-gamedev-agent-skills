@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_nhkxv"]
+
+[resource]
+script = ExtResource("1_nhkxv")
+id = &"ember_wand"
+display_name = "Жезл искр"
+description = "Короткий жезл, на конце которого пляшет огонёк."
+slot = &"main_hand"
+weapon_type = &"wand"
+item_level = 3
+base_stats = {
+&"crit_chance": Vector2(0.01, 0.03),
+&"spell_power": Vector2(12, 16)
+}
+damage_type = &"fire"
+visual_parts = PackedStringArray("Mage:1H_Wand")
+tint = Color(1, 0.5, 0.2, 1)
+tint_strength = 0.4
+icon = &"wand"
+class_restriction = PackedStringArray()
+base_price = 60
+source_text = "Сундуки, торговцы"

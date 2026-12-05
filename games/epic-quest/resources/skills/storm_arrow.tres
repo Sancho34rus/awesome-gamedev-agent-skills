@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_lfume"]
+
+[resource]
+script = ExtResource("1_lfume")
+id = &"storm_arrow"
+display_name = "Стрела бури"
+description = "Громовая стрела пронзает всех на пути: {dmg} урона и оглушение."
+icon = &"lightning"
+color = Color(0.5, 0.8, 1, 1)
+is_ultimate = true
+unlock_level = 8
+kind = 3
+cooldown = 40.0
+cost = 35.0
+damage_mult = 6.0
+damage_type = &"lightning"
+reach = 40.0
+projectile_speed = 34.0
+count = 99
+status = &"stun"
+status_chance = 1.0
+status_duration = 1.5
+animation = &"2H_Ranged_Shoot"
+impact_delay = 0.55
+vfx = &"storm_arrow"
+sound = &"thunder"
+camera_shake = 0.6

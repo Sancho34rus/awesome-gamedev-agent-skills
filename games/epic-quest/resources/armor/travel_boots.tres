@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_oyop8"]
+
+[resource]
+script = ExtResource("1_oyop8")
+id = &"travel_boots"
+display_name = "Походные сапоги"
+description = "Разношенные, удобные, проверенные дорогой."
+category = 1
+slot = &"boots"
+base_stats = {
+&"armor": Vector2(3, 5),
+&"move_speed": Vector2(0.03, 0.05)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"boot_cuffs"
+tint = Color(0.5, 0.33, 0.2, 1)
+tint_strength = 1.0
+icon = &"boots"
+class_restriction = PackedStringArray()
+base_price = 15
+source_text = "Торговцы, монстры"

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_beyt2"]
+
+[resource]
+script = ExtResource("1_beyt2")
+id = &"tracker_pants"
+display_name = "Штаны следопыта"
+description = "Штаны с множеством карманов и мягкими сапогами."
+category = 1
+slot = &"legs"
+base_stats = {
+&"armor": Vector2(5, 7),
+&"move_speed": Vector2(0.02, 0.04)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_LegLeft", "Rogue:Rogue_LegRight")
+icon = &"legs"
+class_restriction = PackedStringArray()
+base_price = 20
+source_text = "Монстры"

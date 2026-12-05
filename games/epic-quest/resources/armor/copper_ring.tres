@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_13u0y"]
+
+[resource]
+script = ExtResource("1_13u0y")
+id = &"copper_ring"
+display_name = "Медное кольцо"
+description = "Простое кольцо с гравировкой."
+category = 2
+slot = &"ring"
+base_stats = {
+&"attack": Vector2(2, 4),
+&"spell_power": Vector2(2, 4)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 25
+source_text = "Монстры"

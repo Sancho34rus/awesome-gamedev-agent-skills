@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_8abh1"]
+
+[resource]
+script = ExtResource("1_8abh1")
+id = &"holy_bulwark"
+display_name = "Святой оплот"
+description = "Окружает святым светом: +60 брони и +10 восстановления здоровья на {dur} с."
+icon = &"holy"
+color = Color(1, 0.9, 0.4, 1)
+unlock_level = 4
+kind = 7
+cooldown = 20.0
+cost = 20.0
+damage_mult = 0.0
+duration = 8.0
+buff_stats = {
+&"armor": 60.0,
+&"hp_regen": 10.0
+}
+animation = &"Cheer"
+impact_delay = 0.2
+vfx = &"holy"
+sound = &"buff"

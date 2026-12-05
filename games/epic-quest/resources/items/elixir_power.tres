@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_fcagu"]
+
+[resource]
+script = ExtResource("1_fcagu")
+id = &"elixir_power"
+display_name = "Эликсир мощи"
+description = "На 60 секунд увеличивает силу атаки и магии на 20."
+category = 3
+min_rarity = 2
+model_path = "res://assets/models/dungeon/bottle_B_green.glb"
+visual_parts = PackedStringArray()
+icon = &"potion_gold"
+class_restriction = PackedStringArray()
+stack_max = 10
+base_price = 60
+source_text = "Алхимик"

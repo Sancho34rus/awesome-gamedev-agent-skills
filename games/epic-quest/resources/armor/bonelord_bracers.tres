@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_g6ol4"]
+
+[resource]
+script = ExtResource("1_g6ol4")
+id = &"bonelord_bracers"
+display_name = "Наручи Костяного Владыки"
+description = "Холодны на ощупь даже в зной."
+category = 1
+slot = &"gloves"
+item_level = 5
+min_rarity = 2
+base_stats = {
+&"armor": Vector2(7, 9),
+&"attack": Vector2(3, 5)
+}
+visual_parts = PackedStringArray("Barbarian:Barbarian_ArmLeft", "Barbarian:Barbarian_ArmRight")
+tint = Color(0.85, 0.82, 0.7, 1)
+tint_strength = 0.6
+icon = &"gloves"
+class_restriction = PackedStringArray()
+set_id = &"bone_lord"
+base_price = 120
+source_text = "Склеп, скелеты"

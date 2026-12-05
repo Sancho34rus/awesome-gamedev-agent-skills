@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_qjxkw"]
+
+[resource]
+script = ExtResource("1_qjxkw")
+id = &"rejuvenation"
+display_name = "Омоложение"
+description = "Мгновенно лечит {pct}% здоровья и восстанавливает ещё 10 ед./с в течение {dur} с."
+icon = &"heal"
+color = Color(0.5, 1, 0.6, 1)
+unlock_level = 2
+kind = 8
+cooldown = 14.0
+cost = 22.0
+duration = 8.0
+buff_stats = {
+&"hp_regen": 10.0
+}
+heal_percent = 0.3
+animation = &"Spellcast_Raise"
+impact_delay = 0.3
+vfx = &"heal"
+sound = &"heal"

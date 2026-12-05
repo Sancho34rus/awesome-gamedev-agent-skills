@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_emlpi"]
+
+[resource]
+script = ExtResource("1_emlpi")
+id = &"emerald_slime"
+display_name = "Изумрудный слизень"
+family = &"slime"
+model_path = "res://assets/models/monsters/GreenBlob.glb"
+model_scale = 0.85
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "Death",
+&"hit": "HitRecieve",
+&"idle": "Idle",
+&"run": "Walk",
+&"spawn": "Jump",
+&"taunt": "Yes",
+&"walk": "Walk"
+}
+attacks = Array[Dictionary]([{
+"anim": "Bite_Front",
+"cooldown": 1.6,
+"kind": "melee",
+"mult": 1.0,
+"name": "Укус",
+"radius": 1.4,
+"range": 1.7,
+"windup": 0.45
+}, {
+"anim": "Jump",
+"cooldown": 6.0,
+"kind": "leap",
+"mult": 1.6,
+"name": "Прыжок-шлепок",
+"radius": 2.4,
+"range": 5.0,
+"telegraph": true,
+"windup": 0.7
+}])
+base_hp = 45.0
+hp_per_level = 16.0
+base_damage = 6.0
+damage_per_level = 1.8
+armor = 2.0
+resistances = {
+&"fire": -0.25,
+&"poison": 0.5
+}
+move_speed = 1.6
+run_speed = 3.6
+aggro_range = 9.0
+collision_radius = 0.6
+collision_height = 1.3
+xp = 14
+gold = Vector2i(1, 4)
+loot_table = &"slime"
+hit_sound = &"hit_slime"
+health_bar_height = 1.8

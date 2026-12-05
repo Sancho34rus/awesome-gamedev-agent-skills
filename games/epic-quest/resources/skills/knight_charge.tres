@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_exslo"]
+
+[resource]
+script = ExtResource("1_exslo")
+id = &"knight_charge"
+display_name = "Натиск"
+description = "Рывок вперёд, сбивающий врагов: {dmg} урона и оглушение."
+icon = &"charge"
+color = Color(0.8, 0.9, 1, 1)
+unlock_level = 6
+kind = 6
+cooldown = 11.0
+cost = 15.0
+damage_mult = 1.6
+radius = 2.0
+reach = 9.0
+status = &"stun"
+status_chance = 1.0
+status_duration = 1.0
+animation = &"1H_Melee_Attack_Stab"
+impact_delay = 0.1
+vfx = &"dash"
+sound = &"dash"

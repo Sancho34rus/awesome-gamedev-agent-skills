@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_uar1v"]
+
+[resource]
+script = ExtResource("1_uar1v")
+id = &"chain_lightning"
+display_name = "Цепная молния"
+description = "Молния перескакивает между {cnt} врагами: {dmg} урона каждому."
+icon = &"lightning"
+color = Color(0.6, 0.8, 1, 1)
+unlock_level = 4
+kind = 5
+cooldown = 7.0
+cost = 22.0
+damage_mult = 1.7
+uses_spell_power = true
+damage_type = &"lightning"
+radius = 7.0
+reach = 16.0
+count = 4
+status = &"stun"
+status_chance = 0.2
+status_duration = 0.6
+animation = &"Spellcast_Shoot"
+vfx = &"lightning"
+sound = &"thunder"

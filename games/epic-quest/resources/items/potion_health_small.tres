@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_8tnkm"]
+
+[resource]
+script = ExtResource("1_8tnkm")
+id = &"potion_health_small"
+display_name = "Малое зелье здоровья"
+description = "Восстанавливает 35% здоровья."
+category = 3
+model_path = "res://assets/models/dungeon/bottle_A_brown.glb"
+visual_parts = PackedStringArray()
+icon = &"potion_red"
+class_restriction = PackedStringArray()
+stack_max = 20
+base_price = 12
+heal_amount = 0.35
+source_text = "Алхимик, монстры"

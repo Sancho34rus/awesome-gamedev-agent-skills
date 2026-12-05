@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_wep4u"]
+
+[resource]
+script = ExtResource("1_wep4u")
+id = &"brawler_ring"
+display_name = "Кольцо драчуна"
+description = "Тяжёлое кольцо, которое удобно сжимать в кулаке."
+category = 2
+slot = &"ring"
+item_level = 3
+base_stats = {
+&"crit_damage": Vector2(0.05, 0.1),
+&"strength": Vector2(3, 5)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 60
+source_text = "Орки"

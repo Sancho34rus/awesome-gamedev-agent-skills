@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_2xsy1"]
+
+[resource]
+script = ExtResource("1_2xsy1")
+id = &"heavenly_judgement"
+display_name = "Небесный приговор"
+description = "Столп небесного света обрушивается на область: {dmg} урона и оглушение всех врагов."
+icon = &"holy"
+color = Color(1, 0.85, 0.3, 1)
+is_ultimate = true
+unlock_level = 8
+kind = 2
+cooldown = 45.0
+cost = 40.0
+damage_mult = 5.0
+damage_type = &"holy"
+radius = 6.0
+reach = 10.0
+status = &"stun"
+status_chance = 1.0
+status_duration = 2.0
+animation = &"1H_Melee_Attack_Jump_Chop"
+impact_delay = 0.6
+vfx = &"pillar"
+sound = &"thunder"
+camera_shake = 0.8

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_b8waq"]
+
+[resource]
+script = ExtResource("1_b8waq")
+id = &"meadow_amulet"
+display_name = "Амулет лугов"
+description = "Подвеска с засушенным клевером."
+category = 2
+slot = &"necklace"
+base_stats = {
+&"hp_regen": Vector2(0.5, 1),
+&"max_hp": Vector2(20, 30)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"amulet"
+icon = &"amulet"
+class_restriction = PackedStringArray()
+base_price = 40
+source_text = "Монстры, сундуки"

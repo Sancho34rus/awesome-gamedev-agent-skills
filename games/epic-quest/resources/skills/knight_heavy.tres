@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_psjyt"]
+
+[resource]
+script = ExtResource("1_psjyt")
+id = &"knight_heavy"
+display_name = "Сокрушающий удар"
+color = Color(1, 0.9, 0.6, 1)
+cooldown = 1.2
+cost = 0.0
+damage_mult = 2.3
+reach = 2.9
+angle_deg = 160.0
+knockback = 5.0
+status = &"stun"
+status_chance = 0.3
+status_duration = 1.0
+animation = &"1H_Melee_Attack_Jump_Chop"
+impact_delay = 0.55
+vfx = &"slash_heavy"
+sound = &"swing_heavy"
+camera_shake = 0.25

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_ljifm"]
+
+[resource]
+script = ExtResource("1_ljifm")
+id = &"iron_sword"
+display_name = "Железный меч"
+description = "Надёжный клинок новобранца из кузницы Дубравы."
+slot = &"main_hand"
+weapon_type = &"sword"
+max_rarity = 2
+base_stats = {
+&"attack": Vector2(8, 11)
+}
+visual_parts = PackedStringArray("Knight:1H_Sword")
+icon = &"sword"
+class_restriction = PackedStringArray()
+base_price = 20
+source_text = "Стартовое снаряжение, торговцы"

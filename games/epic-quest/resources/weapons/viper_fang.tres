@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_r1ny3"]
+
+[resource]
+script = ExtResource("1_r1ny3")
+id = &"viper_fang"
+display_name = "Клык гадюки"
+description = "Лезвие покрыто тонким слоем яда."
+slot = &"main_hand"
+weapon_type = &"dagger"
+item_level = 4
+base_stats = {
+&"agility": Vector2(2, 4),
+&"attack": Vector2(10, 13),
+&"crit_chance": Vector2(0.03, 0.05)
+}
+damage_type = &"poison"
+visual_parts = PackedStringArray("Rogue:Knife")
+tint = Color(0.35, 0.95, 0.4, 1)
+tint_strength = 0.5
+icon = &"dagger"
+class_restriction = PackedStringArray()
+base_price = 70
+source_text = "Слизни, сундуки"

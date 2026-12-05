@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_w4yu3"]
+
+[resource]
+script = ExtResource("1_w4yu3")
+id = &"war_cry"
+display_name = "Боевой клич"
+description = "Клич ярости: +30 к атаке и 6% вампиризма на {dur} с."
+icon = &"roar"
+color = Color(1, 0.4, 0.2, 1)
+unlock_level = 4
+kind = 7
+cooldown = 22.0
+damage_mult = 0.0
+duration = 10.0
+buff_stats = {
+&"attack": 30.0,
+&"lifesteal": 0.06
+}
+animation = &"Taunt"
+impact_delay = 0.3
+vfx = &"roar"
+sound = &"roar"

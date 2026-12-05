@@ -1,0 +1,49 @@
+class_name BodyShapeModifier
+extends SkeletonModifier3D
+## Applies body-type and face proportions on top of any animation.
+## Scales are absolute (rest scale × factor) so they never accumulate.
+
+var bone_scales: Dictionary = {}   ## bone name -> Vector3
+var _indices: Dictionary = {}
+
+
+## Returns the scale that should be applied to the model root. Bone scales
+## compensate the head so it keeps its proportions.
+func configure(body: String, face: int) -> Vector3:
+	bone_scales.clear()
+	var root := Vector3.ONE
+	match body:
+		"slim":
+			root = Vector3(0.92, 1.03, 0.92)
+		"sturdy":
+			root = Vector3(1.12, 0.98, 1.1)
+			bone_scales["chest"] = Vector3(1.04, 1.0, 1.04)
+		"curvy":
+			root = Vector3(1.0, 1.0, 1.0)
+			bone_scales["hips"] = Vector3(1.12, 1.0, 1.08)
+			bone_scales["spine"] = Vector3(1.0 / 1.12, 1.0, 1.0 / 1.08)
+			bone_scales["chest"] = Vector3(1.04, 1.0, 1.06)
+	var chest: Vector3 = bone_scales.get("chest", Vector3.ONE)
+	var head := Vector3.ONE / (root * chest)
+	match face:
+		1: head *= Vector3(1.06, 0.96, 1.03)
+		2: head *= Vector3(0.95, 1.05, 0.97)
+	if not head.is_equal_approx(Vector3.ONE):
+		bone_scales["head"] = head
+	_indices.clear()
+	return root
+
+
+func _process_modification_with_delta(_delta: float) -> void:
+	var sk := get_skeleton()
+	if sk == null or bone_scales.is_empty():
+		return
+	if _indices.is_empty():
+		for b in bone_scales:
+			_indices[b] = sk.find_bone(b)
+	for b in bone_scales:
+		var idx: int = _indices.get(b, -1)
+		if idx < 0:
+			continue
+		var rest_scale := sk.get_bone_rest(idx).basis.get_scale()
+		sk.set_bone_pose_scale(idx, rest_scale * (bone_scales[b] as Vector3))

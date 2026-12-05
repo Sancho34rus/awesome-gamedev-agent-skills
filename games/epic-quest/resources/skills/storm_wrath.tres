@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_80rel"]
+
+[resource]
+script = ExtResource("1_80rel")
+id = &"storm_wrath"
+display_name = "Гнев бури"
+description = "Молния природы поражает {cnt} врагов: {dmg} урона."
+icon = &"lightning"
+color = Color(0.6, 0.9, 1, 1)
+unlock_level = 6
+kind = 5
+cooldown = 9.0
+cost = 24.0
+damage_mult = 1.9
+uses_spell_power = true
+damage_type = &"lightning"
+radius = 7.0
+reach = 16.0
+count = 3
+status = &"stun"
+status_chance = 0.35
+status_duration = 0.8
+animation = &"Spellcast_Shoot"
+vfx = &"lightning"
+sound = &"thunder"

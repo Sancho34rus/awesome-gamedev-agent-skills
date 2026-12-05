@@ -1,0 +1,169 @@
+[gd_resource type="Resource" script_class="CharacterClassData" format=3]
+
+[ext_resource type="Resource" path="res://resources/skills/druid_basic.tres" id="1_5lwvj"]
+[ext_resource type="Resource" path="res://resources/skills/druid_heavy.tres" id="2_eeuiw"]
+[ext_resource type="Script" path="res://scripts/data/class_data.gd" id="3_fsgia"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4_4cp58"]
+[ext_resource type="Resource" path="res://resources/skills/entangling_roots.tres" id="5_16fs1"]
+[ext_resource type="Resource" path="res://resources/skills/rejuvenation.tres" id="6_vsv6x"]
+[ext_resource type="Resource" path="res://resources/skills/firefly_swarm.tres" id="7_frcwe"]
+[ext_resource type="Resource" path="res://resources/skills/storm_wrath.tres" id="8_4vtcb"]
+[ext_resource type="Resource" path="res://resources/skills/eteria_bloom.tres" id="9_gxq4g"]
+[ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_o1064"]
+
+[sub_resource type="Resource" id="Resource_r1lw6"]
+script = ExtResource("10_o1064")
+id = &"druid_growth"
+display_name = "Рост"
+description = "+3 силы магии за ранг"
+icon = &"leaf"
+max_rank = 5
+stats_per_rank = {
+&"spell_power": 3.0
+}
+
+[sub_resource type="Resource" id="Resource_mo1u1"]
+script = ExtResource("10_o1064")
+id = &"druid_thorns"
+display_name = "Терновник"
+description = "Хватка корней: +30% урона за ранг"
+icon = &"roots"
+tier = 1
+skill_bonus = {
+&"entangling_roots": 0.3
+}
+
+[sub_resource type="Resource" id="Resource_rikmk"]
+script = ExtResource("10_o1064")
+id = &"druid_wild_storm"
+display_name = "Дикая буря"
+description = "Гнев бури: +25% урона за ранг"
+icon = &"lightning"
+tier = 2
+skill_bonus = {
+&"storm_wrath": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_4qe7p"]
+script = ExtResource("10_o1064")
+id = &"druid_bark"
+display_name = "Дубовая кора"
+description = "+5 брони за ранг"
+icon = &"shield"
+branch = 1
+max_rank = 5
+stats_per_rank = {
+&"armor": 5.0
+}
+
+[sub_resource type="Resource" id="Resource_abg4n"]
+script = ExtResource("10_o1064")
+id = &"druid_swarm"
+display_name = "Рой"
+description = "Рой светлячков: +25% урона за ранг"
+icon = &"firefly"
+branch = 1
+tier = 1
+skill_bonus = {
+&"firefly_swarm": 0.25
+}
+
+[sub_resource type="Resource" id="Resource_0rsxe"]
+script = ExtResource("10_o1064")
+id = &"druid_primal"
+display_name = "Первобытная мощь"
+description = "+40 здоровья, +3 выносливости за ранг"
+icon = &"heart"
+branch = 1
+tier = 2
+stats_per_rank = {
+&"max_hp": 40.0,
+&"vitality": 3.0
+}
+
+[sub_resource type="Resource" id="Resource_l6ctm"]
+script = ExtResource("10_o1064")
+id = &"druid_sap"
+display_name = "Живой сок"
+description = "+1 восст. здоровья за ранг"
+icon = &"heal"
+branch = 2
+max_rank = 5
+stats_per_rank = {
+&"hp_regen": 1.0
+}
+
+[sub_resource type="Resource" id="Resource_ooctu"]
+script = ExtResource("10_o1064")
+id = &"druid_bloom_t"
+display_name = "Пышное цветение"
+description = "Цветение Этерии +20%, +15 маны за ранг"
+icon = &"bloom"
+branch = 2
+tier = 1
+stats_per_rank = {
+&"max_mp": 15.0
+}
+skill_bonus = {
+&"eteria_bloom": 0.2
+}
+
+[sub_resource type="Resource" id="Resource_miyaf"]
+script = ExtResource("10_o1064")
+id = &"druid_harmony"
+display_name = "Гармония"
+description = "−4% перезарядки, +0.6 восст. маны за ранг"
+icon = &"heal"
+branch = 2
+tier = 2
+stats_per_rank = {
+&"cooldown_reduction": 0.04,
+&"mp_regen": 0.6
+}
+
+[resource]
+script = ExtResource("3_fsgia")
+id = &"druid"
+display_name = "Друид"
+description = "Хранитель природы. Лечит себя, опутывает врагов корнями и призывает гнев бури."
+tagline = "Голос древнего леса"
+icon = &"leaf"
+color = Color(0.4, 0.85, 0.45, 1)
+primary_attribute = &"intellect"
+base_stats = {
+&"agility": 7.0,
+&"armor": 8.0,
+&"hp_regen": 2.0,
+&"intellect": 12.0,
+&"max_hp": 100.0,
+&"max_mp": 105.0,
+&"mp_regen": 1.5,
+&"strength": 6.0,
+&"vitality": 10.0
+}
+growth_per_level = {
+&"agility": 0.9,
+&"armor": 1.1,
+&"intellect": 2.2,
+&"max_hp": 14.0,
+&"max_mp": 8.0,
+&"strength": 0.7,
+&"vitality": 1.7
+}
+allowed_weapons = PackedStringArray("staff", "wand")
+allowed_offhands = PackedStringArray("tome")
+starting_items = PackedStringArray("root_staff", "wanderer_cape", "mystic_leggings")
+default_outfit = {
+"chest": ["Mage:Mage_Body"],
+"gloves": ["Rogue:Rogue_ArmLeft", "Rogue:Rogue_ArmRight"],
+"legs": ["Rogue:Rogue_LegLeft", "Rogue:Rogue_LegRight"],
+"tint": Color(0.45, 0.6, 0.32, 1),
+"tint_strength": 0.55
+}
+branch_names = PackedStringArray("Природа", "Звери", "Исцеление")
+skills = Array[ExtResource("4_4cp58")]([ExtResource("5_16fs1"), ExtResource("6_vsv6x"), ExtResource("7_frcwe"), ExtResource("8_4vtcb"), ExtResource("9_gxq4g")])
+talents = Array[ExtResource("10_o1064")]([SubResource("Resource_r1lw6"), SubResource("Resource_mo1u1"), SubResource("Resource_rikmk"), SubResource("Resource_4qe7p"), SubResource("Resource_abg4n"), SubResource("Resource_0rsxe"), SubResource("Resource_l6ctm"), SubResource("Resource_ooctu"), SubResource("Resource_miyaf")])
+basic_attack = ExtResource("1_5lwvj")
+heavy_attack = ExtResource("2_eeuiw")
+basic_combo = PackedStringArray("Spellcast_Shoot")
+ranged = true
