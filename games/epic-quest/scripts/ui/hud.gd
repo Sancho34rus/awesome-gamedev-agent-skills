@@ -458,8 +458,13 @@ const SKILL_ANGLES: Array[float] = [190.0, 152.0, 114.0, 76.0]
 const ACTION_SPOTS := {
 	&"ultimate": Vector2(-290, -78), &"heavy_attack": Vector2(-285, 55), &"dodge": Vector2(-415, 45),
 	&"jump": Vector2(-415, -60), &"target_next": Vector2(-435, -165), &"interact": Vector2(-295, -205),
-	&"potion_hp": Vector2(-555, 50), &"potion_mp": Vector2(-555, -35), &"auto_hunt": Vector2(-555, -128),
+	&"potion_hp": Vector2(-555, 50), &"potion_mp": Vector2(-640, 50), &"auto_hunt": Vector2(-555, -128),
 }
+## On a PC these actions live on keys/mouse only (H, Tab, Space, Shift, R, RMB):
+## their round buttons are shown on phones, where there is no keyboard.
+const TOUCH_ONLY_ACTIONS: Array[StringName] = [&"auto_hunt", &"target_next", &"jump", &"dodge", &"ultimate", &"heavy_attack"]
+## Potions sit in one row along the bottom edge (phone spots are in ACTION_SPOTS).
+const DESKTOP_POTION_SPOTS := {&"potion_hp": Vector2(-295, 68), &"potion_mp": Vector2(-380, 68)}
 const LOOT_FEED_MAX := 4
 var _actions_anchor: Control
 var _hero_frame: Control
@@ -531,6 +536,8 @@ func _layout_actions() -> void:
 	var left := 0.0
 	for c in _actions_anchor.get_children():
 		var ctl := c as Control
+		if not ctl.visible:
+			continue
 		top = minf(top, ctl.position.y)
 		left = minf(left, ctl.position.x)
 	var col_bottom := _top_right_col.position.y + _top_right_col.get_combined_minimum_size().y
@@ -605,8 +612,8 @@ func _process(delta: float) -> void:
 	for i in _skill_buttons.size():
 		var b := _skill_buttons[i]
 		var sk: SkillData = slots[i] if i < slots.size() else null
-		if sk == null:
-			b.visible = false
+		if sk == null or (b.action in TOUCH_ONLY_ACTIONS and not InputState.touch_mode):
+			b.visible = false   # on PC the ultimate is on the R key only
 			continue
 		b.visible = true
 		b.icon_id = sk.icon
@@ -660,15 +667,54 @@ func _refresh_buffs() -> void:
 		_buffs.remove_child(c)
 		c.queue_free()
 	while _buffs.get_child_count() < list.size():
-		var l := UiTheme.label("", 15, Color.WHITE, &"bold")
-		var p := _panel(Color(0.1, 0.08, 0.05, 0.8))
-		p.add_child(l)
-		_buffs.add_child(p)
+		_buffs.add_child(_make_buff_icon())
 	for i in list.size():
 		var e: Dictionary = list[i]
-		var l2 := _buffs.get_child(i).get_child(0) as Label
-		l2.text = "%s %s" % [e.get("name", ""), Blessings.format_time(float(e.get("time", 0.0)))]
-		l2.add_theme_color_override("font_color", e.get("color", Color.WHITE))
+		var cell := _buffs.get_child(i) as Control
+		var col: Color = e.get("color", Color.WHITE)
+		var icon := cell.get_node(^"Icon") as IconView
+		icon.icon_id = e.get("icon", &"holy")
+		icon.tint = col
+		var ring := cell.get_node(^"Ring") as Panel
+		var sb := ring.get_theme_stylebox(&"panel") as StyleBoxFlat
+		sb.border_color = col
+		var t := float(e.get("time", 0.0))
+		(cell.get_node(^"Time") as Label).text = HudFormat.short_time(t)
+		cell.tooltip_text = "%s — %s" % [e.get("name", ""), Blessings.format_time(t)]
+		cell.set_meta(&"buff", e.get("id", &""))
+
+
+## One small round buff icon with the remaining time over its lower edge (name in the tooltip).
+func _make_buff_icon() -> Control:
+	var cell := Control.new()
+	cell.custom_minimum_size = Vector2(38, 40)
+	cell.mouse_filter = Control.MOUSE_FILTER_PASS
+	var ring := Panel.new()
+	ring.name = "Ring"
+	ring.position = Vector2(1, 0)
+	ring.size = Vector2(36, 36)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.05, 0.12, 0.85)
+	sb.set_corner_radius_all(18)
+	sb.set_border_width_all(2)
+	ring.add_theme_stylebox_override(&"panel", sb)
+	cell.add_child(ring)
+	var icon := IconView.new()
+	icon.name = "Icon"
+	icon.position = Vector2(5, 2)
+	icon.size = Vector2(28, 28)
+	cell.add_child(icon)
+	var time := UiTheme.label("", 12, Color.WHITE, &"bold")
+	time.name = "Time"
+	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	time.position = Vector2(-7, 24)
+	time.size = Vector2(52, 16)
+	time.add_theme_constant_override(&"outline_size", 4)
+	time.add_theme_color_override(&"font_outline_color", Color(0, 0, 0, 0.9))
+	time.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.add_child(time)
+	return cell
 
 
 func _refresh_frame() -> void:
@@ -924,7 +970,7 @@ func _place_hero_frame() -> void:
 	_hero_frame.position = pos
 	_buffs.position = Vector2(pos.x + 4.0, pos.y + h + 4.0)
 	var left_free := Settings.hud_frame_pos != 0
-	_quest_card.position = Vector2(16, 12 if left_free else pos.y + h + 40.0)
+	_quest_card.position = Vector2(16, 12 if left_free else pos.y + h + 50.0)
 	# target / boss bars: in the free strip at the top, or under the menu row
 	var lo := 16.0 + 380.0 + 14.0 if left_free else pos.x + w + 14.0
 	var hi := row_left - 14.0
@@ -950,8 +996,19 @@ func _update_touch_visibility() -> void:
 	_touch_shown = 1 if InputState.touch_mode else 0
 	for c in _touch_only:
 		c.visible = InputState.touch_mode
+	if _actions_anchor:
+		for c in _actions_anchor.get_children():
+			var b := c as ActionButton
+			if b == null:
+				continue
+			if b.action in TOUCH_ONLY_ACTIONS:
+				b.visible = InputState.touch_mode and b != _auto_btn
+			if DESKTOP_POTION_SPOTS.has(b.action):
+				var spot: Vector2 = ATTACK_CENTER + (ACTION_SPOTS[b.action] if InputState.touch_mode else DESKTOP_POTION_SPOTS[b.action])
+				b.position = spot - Vector2.ONE * b.radius
+		_layout_actions.call_deferred()
 	if _auto_btn:   # on phones the big attack button toggles auto-battle instead
-		_auto_btn.visible = not InputState.touch_mode
+		_auto_btn.visible = false
 	if _attack_btn:
 		_attack_btn.caption = "АВТО" if InputState.touch_mode and GameState.auto_hunt else ""
 

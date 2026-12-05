@@ -6,9 +6,10 @@
 script = ExtResource("1_fckj4")
 id = &"desert_sun"
 display_name = "Пустыня забытого солнца"
-description = "Барханы, пирамиды и гробницы фараонов."
+description = "Барханы, лагерь кочевников, гробница фараона и храм Песчаного Колосса. Оазис Кара-Су — лагерь с торговцами и кузнецом."
 min_level = 12
-max_level = 30
+max_level = 25
+scene_path = "res://scenes/worlds/desert_sun.tscn"
 color = Color(0.95, 0.75, 0.35, 1)
 boss_name = "Песчаный Колосс"
 order = 2

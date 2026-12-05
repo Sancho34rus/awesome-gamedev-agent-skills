@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_7mxc2"]
+
+[resource]
+script = ExtResource("1_7mxc2")
+id = &"sand_colossus"
+display_name = "Песчаный Колосс"
+family = &"orc"
+model_path = "res://assets/models/monsters/Orc_Skull.glb"
+model_scale = 2.0
+tint = Color(0.88, 0.72, 0.42, 1)
+tint_strength = 0.7
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "Death",
+&"hit": "HitReact",
+&"idle": "Idle",
+&"run": "Run",
+&"spawn": "Yes",
+&"taunt": "Wave",
+&"walk": "Walk"
+}
+attacks = Array[Dictionary]([{
+"anim": "Weapon",
+"cooldown": 2.4,
+"kind": "melee",
+"mult": 1.4,
+"name": "Удар каменного кулака",
+"phase": 1,
+"radius": 3.8,
+"range": 4.6,
+"telegraph": true,
+"windup": 0.7
+}, {
+"anim": "Punch",
+"cooldown": 1.6,
+"kind": "melee",
+"mult": 1.0,
+"name": "Тычок",
+"phase": 1,
+"radius": 3.0,
+"range": 4.0,
+"windup": 0.35
+}, {
+"anim": "Jump",
+"cooldown": 9.0,
+"kind": "leap",
+"mult": 1.8,
+"name": "Прыжок колосса",
+"phase": 1,
+"radius": 5.0,
+"range": 12.0,
+"status": "stun",
+"telegraph": true,
+"windup": 0.9
+}, {
+"anim": "Yes",
+"color": Color(0.95, 0.75, 0.35, 1),
+"cooldown": 10.0,
+"count": 6,
+"kind": "meteor",
+"mult": 1.2,
+"name": "Песчаная буря",
+"phase": 2,
+"radius": 3.0,
+"range": 18.0,
+"status": "slow",
+"telegraph": true,
+"windup": 1.4
+}, {
+"anim": "Wave",
+"cooldown": 22.0,
+"count": 3,
+"kind": "summon",
+"mult": 0.0,
+"name": "Зов мумий",
+"phase": 2,
+"radius": 0.0,
+"range": 25.0,
+"summon": "sand_mummy",
+"windup": 1.0
+}, {
+"anim": "Jump",
+"color": Color(0.95, 0.75, 0.35, 1),
+"cooldown": 12.0,
+"kind": "nova",
+"mult": 2.0,
+"name": "Сотрясение пустыни",
+"phase": 3,
+"radius": 8.0,
+"range": 8.0,
+"status": "stun",
+"telegraph": true,
+"windup": 1.6
+}])
+is_boss = true
+hit_sound = &"hit_heavy"
+leash_range = 60.0
+base_hp = 3000.0
+hp_per_level = 330.0
+base_damage = 24.0
+damage_per_level = 4.0
+armor = 40.0
+resistances = {
+&"fire": 0.4,
+&"poison": 0.6,
+&"ice": -0.2
+}
+move_speed = 2.2
+run_speed = 5.0
+aggro_range = 20.0
+collision_radius = 1.5
+collision_height = 5.0
+xp = 2200
+gold = Vector2i(260, 420)
+loot_table = &"sand_colossus"
+health_bar_height = 6.2

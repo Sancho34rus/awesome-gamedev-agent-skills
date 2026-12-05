@@ -18,6 +18,19 @@ var _breath_timer := 0.0
 var _summons: Array[Node] = []
 
 
+## Bosses hit harder and last longer than their data says (players asked for
+## real boss fights); their guards and summons are ordinary enemies.
+const BOSS_HP_MULT := 1.8
+const BOSS_DMG_MULT := 1.45
+
+
+func compute_stats() -> void:
+	super.compute_stats()
+	max_hp *= BOSS_HP_MULT
+	hp = max_hp
+	damage *= BOSS_DMG_MULT
+
+
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"bosses")

@@ -6,9 +6,10 @@
 script = ExtResource("1_j40gs")
 id = &"ice_mountains"
 display_name = "Ледяные горы"
-description = "Заснеженные пики и ледяные пещеры."
-min_level = 30
-max_level = 40
+description = "Заснеженные перевалы, замёрзшее озеро, курганы ледяных мертвецов и трон Ледяного Великана."
+min_level = 25
+max_level = 38
+scene_path = "res://scenes/worlds/ice_mountains.tscn"
 color = Color(0.6, 0.85, 1, 1)
 boss_name = "Ледяной Великан"
 order = 3

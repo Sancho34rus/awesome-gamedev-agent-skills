@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q16_tomb"
+title = "Проклятие фараона"
+description = "Из Гробницы фараона по ночам выходят мумии. Узнай, что там творится, и уничтожь нежить."
+objective = "Уничтожить мумий"
+target = &"sand_mummy"
+count = 14
+giver = &"desert_elder"
+requires = PackedStringArray("q15_jackals")
+min_level = 16
+xp_reward = 5000
+gold_reward = 900
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 3
+completion_text = "Печати гробницы снова целы. Но что-то пробудило Колосса…"

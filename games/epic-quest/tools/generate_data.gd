@@ -279,24 +279,24 @@ func _items() -> void:
 		"icon": &"ring", "base_price": 60, "description": "Тяжёлое кольцо, которое удобно сжимать в кулаке.", "source_text": "Орки"})
 
 	# ---------------- consumables
-	_item("items", "potion_health_small", "Малое зелье здоровья", C, {"stack_max": 20, "heal_amount": 0.35, "icon": &"potion_red", "base_price": 12,
+	_item("items", "potion_health_small", "Малое зелье здоровья", C, {"stack_max": 9999, "heal_amount": 0.35, "icon": &"potion_red", "base_price": 12,
 		"model_path": "res://assets/models/dungeon/bottle_A_brown.glb", "description": "Восстанавливает 35% здоровья.", "source_text": "Алхимик, монстры"})
-	_item("items", "potion_health", "Зелье здоровья", C, {"stack_max": 20, "heal_amount": 0.6, "icon": &"potion_red", "base_price": 30, "item_level": 5,
+	_item("items", "potion_health", "Зелье здоровья", C, {"stack_max": 9999, "heal_amount": 0.6, "icon": &"potion_red", "base_price": 30, "item_level": 5,
 		"model_path": "res://assets/models/dungeon/bottle_A_brown.glb", "description": "Восстанавливает 60% здоровья.", "source_text": "Алхимик"})
-	_item("items", "potion_mana_small", "Малое зелье маны", C, {"stack_max": 20, "mana_amount": 0.4, "icon": &"potion_blue", "base_price": 12,
+	_item("items", "potion_mana_small", "Малое зелье маны", C, {"stack_max": 9999, "mana_amount": 0.4, "icon": &"potion_blue", "base_price": 12,
 		"model_path": "res://assets/models/dungeon/bottle_A_green.glb", "description": "Восстанавливает 40% маны.", "source_text": "Алхимик, монстры"})
-	_item("items", "elixir_power", "Эликсир мощи", C, {"stack_max": 10, "icon": &"potion_gold", "base_price": 60, "min_rarity": 2,
+	_item("items", "elixir_power", "Эликсир мощи", C, {"stack_max": 999, "icon": &"potion_gold", "base_price": 60, "min_rarity": 2,
 		"model_path": "res://assets/models/dungeon/bottle_B_green.glb", "description": "На 60 секунд увеличивает силу атаки и магии на 20.", "source_text": "Алхимик"})
 	# ---------------- materials
-	_item("items", "slime_gel", "Изумрудная слизь", M, {"stack_max": 99, "icon": &"gel", "base_price": 3, "description": "Липкая и светится в темноте. Нужна алхимикам.", "source_text": "Слизни"})
-	_item("items", "wolf_pelt", "Волчья шкура", M, {"stack_max": 99, "icon": &"tusk", "base_price": 7, "tint": Color(0.6, 0.6, 0.62), "description": "Тёплый густой мех. Охотно берут торговцы и кожевники.", "source_text": "Волки"})
-	_item("items", "bandit_badge", "Знак разбойника", M, {"stack_max": 99, "icon": &"tusk", "base_price": 10, "tint": Color(0.85, 0.3, 0.25), "description": "Медная бляха лесной шайки. Стража платит за каждую.", "source_text": "Разбойники"})
-	_item("items", "orc_tusk", "Клык орка", M, {"stack_max": 99, "icon": &"tusk", "base_price": 6, "description": "Крепче железа. Ценится кузнецами.", "source_text": "Орки"})
-	_item("items", "bone_dust", "Костяная пыль", M, {"stack_max": 99, "icon": &"dust", "base_price": 5, "description": "Остатки древней магии некромантов.", "source_text": "Скелеты"})
-	_item("items", "iron_ore", "Железная руда", M, {"stack_max": 99, "icon": &"ore", "base_price": 4, "description": "Основной материал для улучшения снаряжения.", "source_text": "Разбор предметов, монстры"})
-	_item("items", "arcane_essence", "Магическая эссенция", M, {"stack_max": 99, "icon": &"essence", "base_price": 10, "min_rarity": 2, "description": "Выделяется при разборе редких предметов.", "source_text": "Разбор предметов"})
-	_item("items", "dragon_scale", "Драконья чешуя", M, {"stack_max": 99, "icon": &"scale", "base_price": 50, "min_rarity": 4, "description": "Пылающая чешуя Дракона-Властелина.", "source_text": "Дракон-Властелин"})
-	_item("items", "meadow_herb", "Луговой зверобой", M, {"stack_max": 99, "icon": &"herb", "base_price": 2, "description": "Целебная трава. Растёт на солнечных полянах.", "source_text": "Сбор на лугах"})
+	_item("items", "slime_gel", "Изумрудная слизь", M, {"stack_max": 9999, "icon": &"gel", "base_price": 3, "description": "Липкая и светится в темноте. Нужна алхимикам.", "source_text": "Слизни"})
+	_item("items", "wolf_pelt", "Волчья шкура", M, {"stack_max": 9999, "icon": &"tusk", "base_price": 7, "tint": Color(0.6, 0.6, 0.62), "description": "Тёплый густой мех. Охотно берут торговцы и кожевники.", "source_text": "Волки"})
+	_item("items", "bandit_badge", "Знак разбойника", M, {"stack_max": 9999, "icon": &"tusk", "base_price": 10, "tint": Color(0.85, 0.3, 0.25), "description": "Медная бляха лесной шайки. Стража платит за каждую.", "source_text": "Разбойники"})
+	_item("items", "orc_tusk", "Клык орка", M, {"stack_max": 9999, "icon": &"tusk", "base_price": 6, "description": "Крепче железа. Ценится кузнецами.", "source_text": "Орки"})
+	_item("items", "bone_dust", "Костяная пыль", M, {"stack_max": 9999, "icon": &"dust", "base_price": 5, "description": "Остатки древней магии некромантов.", "source_text": "Скелеты"})
+	_item("items", "iron_ore", "Железная руда", M, {"stack_max": 9999, "icon": &"ore", "base_price": 4, "description": "Основной материал для улучшения снаряжения.", "source_text": "Разбор предметов, монстры"})
+	_item("items", "arcane_essence", "Магическая эссенция", M, {"stack_max": 9999, "icon": &"essence", "base_price": 10, "min_rarity": 2, "description": "Выделяется при разборе редких предметов.", "source_text": "Разбор предметов"})
+	_item("items", "dragon_scale", "Драконья чешуя", M, {"stack_max": 9999, "icon": &"scale", "base_price": 50, "min_rarity": 4, "description": "Пылающая чешуя Дракона-Властелина.", "source_text": "Дракон-Властелин"})
+	_item("items", "meadow_herb", "Луговой зверобой", M, {"stack_max": 9999, "icon": &"herb", "base_price": 2, "description": "Целебная трава. Растёт на солнечных полянах.", "source_text": "Сбор на лугах"})
 	_item("items", "crypt_key", "Ключ от склепа", Q, {"stack_max": 1, "icon": &"key", "base_price": 0, "model_path": "res://assets/models/dungeon/key.glb",
 		"description": "Тяжёлый бронзовый ключ.", "source_text": "Задание"})
 

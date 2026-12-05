@@ -11,6 +11,6 @@ category = 4
 visual_parts = PackedStringArray()
 icon = &"herb"
 class_restriction = PackedStringArray()
-stack_max = 99
+stack_max = 9999
 base_price = 2
 source_text = "Сбор на лугах"

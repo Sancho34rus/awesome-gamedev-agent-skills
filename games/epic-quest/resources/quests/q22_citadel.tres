@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q22_citadel"
+title = "Цитадель палачей"
+description = "Демоны-палачи собираются в цитадели для похода на оплот. Ударь первым."
+objective = "Убить демонов-палачей"
+target = &"demon_brute"
+count = 15
+giver = &"hell_paladin"
+requires = PackedStringArray("q21_hellhounds")
+min_level = 43
+xp_reward = 26000
+gold_reward = 3800
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Поход демонов сорван. Остался лишь их Владыка."

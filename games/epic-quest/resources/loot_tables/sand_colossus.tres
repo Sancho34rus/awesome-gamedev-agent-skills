@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_lt"]
+
+[resource]
+script = ExtResource("1_lt")
+id = &"sand_colossus"
+rolls = Vector2i(3, 4)
+entries = Array[Dictionary]([{
+"item": "@equipment",
+"weight": 4.0
+}, {
+"item": "@set:dragonslayer",
+"weight": 1.5
+}, {
+"item": "arcane_essence",
+"max": 4,
+"min": 2,
+"weight": 2.0
+}, {
+"item": "elixir_power",
+"weight": 1.0
+}])
+guaranteed = Array[Dictionary]([{
+"item": "@equipment"
+}, {
+"item": "@equipment"
+}, {
+"item": "@equipment"
+}, {
+"item": "arcane_essence",
+"max": 4,
+"min": 2
+}])
+gold_mult = 6.0
+rarity_bonus = 2.4
+min_rarity = 2

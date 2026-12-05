@@ -94,7 +94,33 @@ func find_uid(uid: int) -> ItemInstance:
 	return null
 
 
+## Joins split stacks of the same item (old saves kept potions in stacks of 20).
+## Returns how many cells were freed.
+func merge_stacks() -> int:
+	var first := {}
+	var freed: Array[ItemInstance] = []
+	for it in items:
+		if not it.is_stackable():
+			continue
+		var cap := maxi(1, it.data().stack_max)
+		var head: ItemInstance = first.get(it.base_id)
+		if head == null or head.quantity >= cap:
+			first[it.base_id] = it
+			continue
+		var moved := mini(cap - head.quantity, it.quantity)
+		head.quantity += moved
+		it.quantity -= moved
+		if it.quantity <= 0:
+			freed.append(it)
+		else:
+			first[it.base_id] = it
+	for it in freed:
+		items.erase(it)
+	return freed.size()
+
+
 func sort(mode: int) -> void:
+	merge_stacks()
 	match mode:
 		SortMode.RARITY:
 			items.sort_custom(func(a: ItemInstance, b: ItemInstance) -> bool:
@@ -151,4 +177,5 @@ func load_array(arr: Array) -> void:
 		var it := ItemInstance.from_dict(d)
 		if it.data() != null:
 			items.append(it)
+	merge_stacks()
 	changed.emit()

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q21_hellhounds"
+title = "Гончие преисподней"
+description = "Паладин Аурелий просит проредить стаи адских гончих у стен оплота."
+objective = "Убить адских гончих"
+target = &"hellhound"
+count = 18
+giver = &"hell_paladin"
+requires = PackedStringArray()
+min_level = 38
+xp_reward = 18000
+gold_reward = 2600
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 3
+completion_text = "Стены оплота устояли. Свет не угас благодаря тебе."

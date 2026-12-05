@@ -77,6 +77,14 @@ func setup(p_data: MonsterData, p_level: int, p_tier: int, p_home: Vector3) -> v
 	home = p_home
 
 
+## HP, damage and armor from data, level and tier (bosses add their own multipliers).
+func compute_stats() -> void:
+	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier] * Settings.enemy_hp_mult() * BASE_HP_MULT
+	hp = max_hp
+	damage = (data.base_damage + data.damage_per_level * (level - 1)) * TIER_DMG[tier] * BASE_DMG_MULT
+	armor = data.armor * (1.0 + level * 0.12)
+
+
 func _ready() -> void:
 	add_to_group(&"enemies")
 	collision_layer = 4
@@ -86,10 +94,7 @@ func _ready() -> void:
 		push_warning("Enemy without data")
 		queue_free()
 		return
-	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier] * Settings.enemy_hp_mult() * BASE_HP_MULT
-	hp = max_hp
-	damage = (data.base_damage + data.damage_per_level * (level - 1)) * TIER_DMG[tier] * BASE_DMG_MULT
-	armor = data.armor * (1.0 + level * 0.12)
+	compute_stats()
 	display_name = data.display_name
 	if tier == 3:
 		display_name = RARE_PREFIX[randi() % RARE_PREFIX.size()] + " " + data.display_name.to_lower()

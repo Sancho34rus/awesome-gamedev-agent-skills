@@ -6,9 +6,10 @@
 script = ExtResource("1_7wu0q")
 id = &"burning_hell"
 display_name = "Пылающий ад"
-description = "Реки лавы и демонические крепости."
-min_level = 40
+description = "Пепельные пустоши, лавовые озёра, цитадель палачей и Пламенный трон Владыки Пепла."
+min_level = 38
 max_level = 50
+scene_path = "res://scenes/worlds/burning_hell.tscn"
 color = Color(1, 0.35, 0.15, 1)
 boss_name = "Владыка Пепла"
 order = 4

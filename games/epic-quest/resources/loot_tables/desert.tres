@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_lt"]
+
+[resource]
+script = ExtResource("1_lt")
+id = &"desert"
+rolls = Vector2i(1, 2)
+entries = Array[Dictionary]([{
+"item": "@equipment",
+"weight": 3.6
+}, {
+"item": "bone_dust",
+"max": 3,
+"min": 1,
+"weight": 2.5
+}, {
+"item": "iron_ore",
+"max": 3,
+"min": 1,
+"weight": 2.0
+}, {
+"item": "arcane_essence",
+"max": 1,
+"min": 1,
+"weight": 0.6
+}, {
+"item": "potion_health",
+"weight": 1.2
+}, {
+"item": "potion_mana_small",
+"weight": 0.8
+}, {
+"item": "@nothing",
+"weight": 2.2
+}])
+gold_mult = 1.3

@@ -12,5 +12,5 @@ min_rarity = 2
 visual_parts = PackedStringArray()
 icon = &"essence"
 class_restriction = PackedStringArray()
-stack_max = 99
+stack_max = 9999
 source_text = "Разбор предметов"

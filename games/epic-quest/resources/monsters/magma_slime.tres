@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_1le8g"]
+
+[resource]
+script = ExtResource("1_1le8g")
+id = &"magma_slime"
+display_name = "Магмовый слизень"
+family = &"slime"
+model_path = "res://assets/models/monsters/GreenSpikyBlob.glb"
+model_scale = 1.2
+tint = Color(1.0, 0.35, 0.08, 1)
+tint_strength = 0.7
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "Death",
+&"hit": "HitRecieve",
+&"idle": "Idle",
+&"run": "Walk",
+&"spawn": "Jump",
+&"taunt": "Yes",
+&"walk": "Walk"
+}
+attacks = Array[Dictionary]([{
+"anim": "Bite_Front",
+"cooldown": 1.5,
+"kind": "melee",
+"mult": 1.0,
+"name": "Ядовитый укус",
+"radius": 1.6,
+"range": 1.9,
+"status": "poison",
+"windup": 0.4
+}, {
+"anim": "Yes",
+"cooldown": 7.0,
+"kind": "aoe",
+"mult": 1.5,
+"name": "Шипастый взрыв",
+"radius": 3.6,
+"range": 3.0,
+"status": "poison",
+"telegraph": true,
+"windup": 0.9
+}])
+base_hp = 360.0
+hp_per_level = 38.0
+base_damage = 24.0
+damage_per_level = 3.6
+armor = 30.0
+damage_type = &"fire"
+resistances = {
+&"fire": 0.8,
+&"ice": -0.4
+}
+move_speed = 1.8
+run_speed = 4.2
+collision_radius = 0.75
+xp = 92
+gold = Vector2i(10, 22)
+loot_table = &"inferno"
+hit_sound = &"hit_slime"

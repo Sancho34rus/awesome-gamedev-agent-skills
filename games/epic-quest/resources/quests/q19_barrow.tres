@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q19_barrow"
+title = "Курган мертвецов"
+description = "В кургане поднялись ледяные мертвецы. Застава не выдержит, если они придут все разом."
+objective = "Уничтожить ледяных мертвецов"
+target = &"frost_dead"
+count = 16
+giver = &"ice_captain"
+requires = PackedStringArray("q18_frost_wolves")
+min_level = 29
+xp_reward = 13000
+gold_reward = 1900
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 3
+completion_text = "Курган затих. Но горы дрожат — Великан проснулся."

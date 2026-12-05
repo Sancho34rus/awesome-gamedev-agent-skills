@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q18_frost_wolves"
+title = "Волчий перевал"
+description = "Капитан Ингвар просит расчистить Волчий перевал — снежные волки нападают на патрули."
+objective = "Убить снежных волков"
+target = &"frost_wolf"
+count = 16
+giver = &"ice_captain"
+requires = PackedStringArray()
+min_level = 25
+xp_reward = 9000
+gold_reward = 1300
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 3
+completion_text = "Патрули вернулись целыми. Отличная работа, воин."

@@ -552,8 +552,23 @@ func has_buff(id: StringName) -> bool:
 func buff_list() -> Array:
 	var out := []
 	for id in _buffs:
-		out.append({"id": id, "time": float(_buffs[id]["time"]), "name": _buff_name(id), "color": _buffs[id].get("color", Color.WHITE)})
+		out.append({"id": id, "time": float(_buffs[id]["time"]), "name": _buff_name(id), "color": _buffs[id].get("color", Color.WHITE), "icon": _buff_icon(id)})
 	return out
+
+
+## Procedural icon (IconPainter id) shown for a buff in the HUD.
+func _buff_icon(id: StringName) -> StringName:
+	if Blessings.is_blessing(id):
+		return Blessings.icon(id)
+	var cd := GameState.class_data()
+	if cd:
+		for s in cd.skills:
+			if s.id == id:
+				return s.icon
+	var it := GameDB.get_item(id)
+	if it and it.icon != &"":
+		return it.icon
+	return &"holy"
 
 
 func _tick_buffs(delta: float) -> void:

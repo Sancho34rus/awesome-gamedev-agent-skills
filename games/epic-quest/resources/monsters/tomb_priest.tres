@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_j3xey"]
+
+[resource]
+script = ExtResource("1_j3xey")
+id = &"tomb_priest"
+display_name = "Жрец гробниц"
+family = &"skeleton"
+model_path = "res://assets/models/characters/Skeleton_Mage.glb"
+model_scale = 0.85
+uses_rig_library = true
+tint = Color(0.95, 0.78, 0.3, 1)
+tint_strength = 0.45
+hide_meshes = PackedStringArray()
+weapon_model = "res://assets/models/weapons/Skeleton_Staff.glb"
+anims = {
+&"death": "Death_C_Skeletons",
+&"hit": "Hit_A",
+&"idle": "Idle_Combat",
+&"run": "Running_C",
+&"spawn": "Skeletons_Awaken_Floor",
+&"taunt": "Taunt",
+&"walk": "Walking_D_Skeletons"
+}
+attacks = Array[Dictionary]([{
+"anim": "Spellcast_Shoot",
+"color": Color(0.6, 0.3, 1, 1),
+"cooldown": 2.4,
+"keep_distance": 7.0,
+"kind": "projectile",
+"mult": 1.1,
+"name": "Теневой снаряд",
+"radius": 1.2,
+"range": 13.0,
+"speed": 14.0,
+"windup": 0.55
+}, {
+"anim": "Spellcast_Summon",
+"cooldown": 8.0,
+"kind": "aoe_target",
+"mult": 1.5,
+"name": "Костяной круг",
+"radius": 2.8,
+"range": 10.0,
+"status": "slow",
+"telegraph": true,
+"windup": 1.2
+}])
+base_hp = 130.0
+hp_per_level = 20.0
+base_damage = 17.0
+damage_per_level = 3.0
+armor = 10.0
+damage_type = &"arcane"
+resistances = {
+&"holy": -0.5,
+&"poison": 0.9
+}
+move_speed = 1.6
+run_speed = 3.8
+aggro_range = 14.0
+collision_height = 1.9
+xp = 58
+gold = Vector2i(6, 14)
+loot_table = &"desert"
+hit_sound = &"hit_bone"
+health_bar_height = 2.4

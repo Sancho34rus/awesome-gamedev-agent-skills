@@ -29,8 +29,15 @@ func _build(ctx: Variant) -> void:
 	sub.add_theme_color_override("font_color", Color(1, 0.6, 0.35))
 	v.add_child(sub)
 	var lore_text := "Над Изумрудными лугами снова светит солнце. Жители Дубравы будут слагать о вас песни. Камень телепортации теперь откроет путь в Зачарованный лес."
-	if _boss_id == &"gloomwing":
-		lore_text = "Яд уходит из Зачарованного леса, светлячки снова кружат над тропами. Ваше имя войдёт в легенды Этерии."
+	match _boss_id:
+		&"gloomwing":
+			lore_text = "Яд уходит из Зачарованного леса, светлячки снова кружат над тропами. Камень телепортации откроет путь в Пустыню забытого солнца."
+		&"sand_colossus":
+			lore_text = "Колосс рассыпался в песок, и караваны снова идут через барханы. Впереди — Ледяные горы."
+		&"ice_giant":
+			lore_text = "Трон Великана пуст, метель стихает над перевалами. Путь в Пылающую преисподнюю открыт."
+		&"ash_lord":
+			lore_text = "Владыка Пепла низвергнут, и над преисподней впервые за века показалось солнце. Вы — величайший герой Этерии!"
 	var lore := UiTheme.label(lore_text, 19, UiTheme.TEXT, &"title")
 	lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

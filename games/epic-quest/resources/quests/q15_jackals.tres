@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q15_jackals"
+title = "Шакалы у оазиса"
+description = "Старейшина Хасан просит отогнать стаи пустынных шакалов, что воруют воду и скот у оазиса."
+objective = "Убить пустынных шакалов"
+target = &"desert_jackal"
+count = 15
+giver = &"desert_elder"
+requires = PackedStringArray()
+min_level = 12
+xp_reward = 3000
+gold_reward = 600
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 2
+completion_text = "Оазис снова спит спокойно. Пустыня благодарит тебя."

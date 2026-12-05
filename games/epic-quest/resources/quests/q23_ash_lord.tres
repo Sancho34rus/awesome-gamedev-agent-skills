@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q23_ash_lord"
+title = "Владыка Пепла"
+description = "На Пламенном троне восседает Владыка Пепла — источник всей тьмы Этерии. Победи его."
+objective = "Победить Владыку Пепла"
+kind = &"boss"
+target = &"ash_lord"
+giver = &"hell_paladin"
+requires = PackedStringArray("q22_citadel")
+min_level = 47
+xp_reward = 60000
+gold_reward = 10000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 5
+completion_text = "Владыка Пепла низвергнут! Этерия свободна — и ты её величайший герой."

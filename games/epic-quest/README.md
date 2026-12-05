@@ -1,12 +1,14 @@
 # Epic Quest — Путь героя
 
 A 3D fantasy action-RPG made with **Godot 4.7** with the skills in this repository.
-The UI is in Russian. It has two regions joined by a waystone teleport network:
-**Emerald Meadows** (levels 1–6) with the town of **Dubrava** (Дубрава), and the
-**Enchanted Forest** (Зачарованный лес, levels 5–12) with the rangers' camp.
-It contains 6 classes, 14 quests, 6 monster families, two three-phase dragon
-bosses, loot with rarities and sets, crafting, a stash, a talent tree,
-hour-long blessings, and saving.
+The UI is in Russian. It has five regions from level 1 to 50 joined by a
+waystone teleport network: **Emerald Meadows** (levels 1–6) with the town of
+**Dubrava** (Дубрава), the **Enchanted Forest** (Зачарованный лес, 5–12), the
+**Desert of the Sun** (Пустыня Солнца, 12–25), the **Ice Mountains** (Ледяные
+горы, 25–38) and the **Burning Hell** (Пылающий Ад, 38–50).
+It contains 6 classes, 23 quests, 34 monsters, five three-phase bosses, loot
+with rarities and sets, crafting, a stash, a talent tree, eleven farm
+dungeons, hour-long blessings, and saving.
 
 ## World
 
@@ -17,16 +19,33 @@ hour-long blessings, and saving.
   (quests from Лесничая Велена, a trader, a druid who blesses, a stash), the
   glowing mushroom glade, the overgrown elven ruins, the smugglers' hideout,
   the wolf rocks and the poisoned marsh where **Мрачнокрыл** nests.
+- **Desert of the Sun** (12–25): the oasis camp, jackal dunes, the nomad camp,
+  the caravan graveyard, the pharaoh's tomb, the sun obelisks and the temple of
+  the **Песчаный Колосс**. Jackals, mummies, tomb priests, nomads and dune
+  slimes.
+- **Ice Mountains** (25–38): the Северный Клык outpost, the wolf pass, the
+  frozen lake, the warlocks' abbey, the barrow of the dead, the troll lair and
+  the throne of the **Ледяной Великан**.
+- **Burning Hell** (38–50): the Последний оплот camp, the ash wastes, lava
+  lakes, titan bones, the executioners' citadel, the ash altars and the flame
+  throne of the **Владыка Пепла**.
+- Each new region has a camp with five NPCs (quest giver, gear trader,
+  smith, alchemist, priest with blessings), a stash, the dungeon gate, seven
+  waystones, 18 monster packs and a chain of three quests ending with its boss.
+- **Bosses** have 80% more health and hit 45% harder than ordinary monsters of
+  their level; their guards and summons are ordinary monsters.
 - **Waystones** (◆ on the map): walking up to one attunes it. Using it, or the
   "Телепорт" button on the world map, opens the travel window: any attuned
   stone in any open region. The hub stone of every open region is always
   available. Travel is blocked in combat. A region opens at its minimum level
   or after the previous region's boss is defeated.
 - **Farm dungeons** (Подземелья): the gates by the south road of Dubrava, or
-  the "Подземелья для прокачки…" button in the teleport window, list six
+  the "Подземелья для прокачки…" button in the teleport window, list eleven
   tiers: I Затопленные катакомбы (from level 1), II Склеп костей (3),
-  III Волчьи норы (5), IV Казармы налётчиков (7), V Чертог теней (10) and
-  VI Бездна (14). Each tier is a closed round hall. Monsters of the tier's
+  III Волчьи норы (5), IV Казармы налётчиков (7), V Чертог теней (10),
+  VI Бездна (14), VII Песчаные гробницы (20), VIII Ледяные копи (25),
+  IX Чертоги троллей (31), X Огненные недра (37) and XI Бездна Пепла (44, up
+  to level 50). Gates stand in Dubrava and in the three new camps. Each tier is a closed round hall. Monsters of the tier's
   levels walk out of four gates straight to the hero and come back 2.5–3 s
   after they die, so you can stand in the middle with auto-battle on and level
   up. In the hall, auto-battle holds its spot: it fights what comes within 7 m
@@ -131,6 +150,16 @@ gamepad covers combat, pause and closing windows.
   (Умения, Инвентарь, Персонаж, Настройки) left of the round minimap with the
   location name, Задания / Карта / Меню and gold under the map. Settings →
   "Здоровье и мана" moves the HP/MP panel to the top centre or to the right.
+  Blessings and other buffs are small round icons with the minutes left under
+  the HP bar (the name is in the tooltip). On PC the action wheel has only the
+  attack button and skills 1–4; the potions (Q, F) sit in a row at the bottom,
+  and auto-battle (H), target (Tab), jump, dodge, the ultimate (R) and the
+  heavy attack (RMB) are on keys. Phones keep every button.
+- **Bag.** Compact cells (about 84 px, 92 px on phones). Potions and other
+  consumables stack up to 9999, so all health potions share one cell; old
+  saves merge their split stacks. Selecting a piece of gear shows "Если надеть:"
+  with the stat change; equipping shows what was taken off and put on and the
+  +/− for each stat next to the character.
 - **Menus** follow the reference screens in `docs/ui_reference/`: violet glass
   windows with a navigation column (Персонаж, Инвентарь, Умения, Задания,
   Карта, Настройки). The character screen shows the painted hero (or the live
@@ -188,7 +217,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 423 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 593 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
@@ -203,6 +232,14 @@ and **any engine or script error logged during the run is a failure**:
   hall, monsters that walk to a standing hero, auto-battle that holds its spot
   while kills, XP and fast respawns pile up, the save made inside, the map, the
   exit, the teleport button, tier VI levels and falling in a dungeon.
+- **Regions 12–50.** Region data and level ranges, every monster's model, loot
+  and summons, boss multipliers against ordinary monsters, dungeon tiers up to
+  50, then travel to the desert, the ice mountains and hell: arrival, waystones,
+  camp NPCs and services, the dungeon gate, monster packs and levels, the boss
+  arena, the map, and each region's three quests through the dialogues.
+- **This round's UI.** Hidden PC buttons (keys still work), potions in a row
+  at the bottom, buff icons, potion stacks and old-save merging, the equip
+  preview and the taken off / put on card, compact bag cells.
 - **Travel.** Waystone placement, attuning, the teleport window, travel to the
   forest and back, the forest's NPCs, monsters, blessings and quests q12–q14,
   and the region in the save.

@@ -208,6 +208,10 @@ func _run() -> void:
 		await _auto_detour()
 	if only in ["", "travel"]:
 		await _travel_and_forest()
+	if only in ["", "regions"]:
+		await _high_regions()
+	if only in ["", "round"]:
+		await _feedback_round()
 	if only in ["", "farm"]:
 		await _farm_dungeons()
 	if only in ["", "craft"]:
@@ -463,6 +467,264 @@ func _travel_and_forest() -> void:
 	_no_errors("travel")
 
 
+# ------------------------------------------------------------------ regions 12–50
+const HIGH_REGIONS := [
+	[&"desert_sun", &"oasis", &"desert_elder", &"sand_colossus", [&"q15_jackals", &"q16_tomb", &"q17_colossus"]],
+	[&"ice_mountains", &"fang_post", &"ice_captain", &"ice_giant", [&"q18_frost_wolves", &"q19_barrow", &"q20_giant"]],
+	[&"burning_hell", &"last_bastion", &"hell_paladin", &"ash_lord", [&"q21_hellhounds", &"q22_citadel", &"q23_ash_lord"]],
+]
+
+
+func _high_regions() -> void:
+	_section("Regions up to level 50: desert, ice mountains, hell")
+	# data: every region up to 50 is playable, levels follow each other
+	var prev_max := 0
+	var playable := 0
+	for r: RegionData in GameDB.regions_sorted():
+		if r.max_level <= 50:
+			_check(r.scene_path != "" and ResourceLoader.exists(r.scene_path), "%s has a scene" % r.id)
+			_check(r.min_level <= prev_max + 1 or prev_max == 0, "%s starts where the previous region ends (%d → %d)" % [r.id, prev_max, r.min_level])
+			prev_max = r.max_level
+			playable += 1
+	_check(playable >= 5 and prev_max == 50, "five playable regions up to level 50 (%d, max %d)" % [playable, prev_max])
+	for row: Array in HIGH_REGIONS:
+		var md := GameDB.get_monster(row[3])
+		_check(md != null and md.is_boss and md.display_name == GameDB.get_region(row[0]).boss_name, "%s boss %s is a real boss" % [row[0], row[3]])
+	var missing: Array[String] = []
+	for m: MonsterData in GameDB.monsters.values():
+		if not ResourceLoader.exists(m.model_path):
+			missing.append("%s model" % m.id)
+		if m.loot_table != &"" and GameDB.get_loot_table(m.loot_table) == null:
+			missing.append("%s loot %s" % [m.id, m.loot_table])
+		for a: Dictionary in m.attacks:
+			if a.has("summon") and GameDB.get_monster(StringName(a["summon"])) == null:
+				missing.append("%s summon %s" % [m.id, a["summon"]])
+	_check(missing.is_empty(), "every monster has a model, a loot table and real summons%s" % ("" if missing.is_empty() else ": " + ", ".join(missing)))
+	_check(GameDB.monsters.size() >= 34, "the bestiary grew (%d monsters)" % GameDB.monsters.size())
+	# boss toughness: bosses get extra HP and damage, ordinary monsters do not
+	var bd := GameDB.get_monster(&"sand_colossus")
+	var b := Boss.new()
+	b.setup(bd, 26, 0, Vector3.ZERO)
+	b.compute_stats()
+	var plain := Enemy.new()
+	plain.setup(bd, 26, 0, Vector3.ZERO)
+	plain.compute_stats()
+	_check(is_equal_approx(b.max_hp, plain.max_hp * Boss.BOSS_HP_MULT) and is_equal_approx(b.damage, plain.damage * Boss.BOSS_DMG_MULT) and b.hp == b.max_hp,
+		"bosses have x%.2f HP and x%.2f damage (%.0f HP, %.0f dmg)" % [Boss.BOSS_HP_MULT, Boss.BOSS_DMG_MULT, b.max_hp, b.damage])
+	var guard := Enemy.new()
+	guard.setup(GameDB.get_monster(&"sand_mummy"), 24, 0, Vector3.ZERO)
+	guard.compute_stats()
+	var md2 := GameDB.get_monster(&"sand_mummy")
+	_check(is_equal_approx(guard.max_hp, (md2.base_hp + md2.hp_per_level * 23) * Settings.enemy_hp_mult() * Enemy.BASE_HP_MULT), "guards keep their normal HP")
+	b.free()
+	plain.free()
+	guard.free()
+	# dungeons go up to level 50
+	var top := 0
+	var bad_mobs: Array[String] = []
+	for t: Dictionary in FarmDungeons.TIERS:
+		top = maxi(top, (t["levels"] as Vector2i).y)
+		for mid: String in t["monsters"]:
+			if GameDB.get_monster(StringName(mid)) == null:
+				bad_mobs.append("%s:%s" % [t["id"], mid])
+	_check(bad_mobs.is_empty(), "every dungeon monster exists %s" % ", ".join(bad_mobs))
+	_check(top >= 50 and FarmDungeons.TIERS.size() >= 11, "farm dungeons reach level 50 (%d tiers, top %d)" % [FarmDungeons.TIERS.size(), top])
+	# travel into each region and look around
+	_new_hero(&"berserker", 12)
+	for row: Array in HIGH_REGIONS:
+		var rid: StringName = row[0]
+		var rd := GameDB.get_region(rid)
+		while GameState.level < rd.min_level:
+			GameState.add_xp(60000)
+		GameState.refresh_region_unlocks()
+		_check(GameState.unlocked_regions.has(rid), "%s opens at level %d" % [rid, rd.min_level])
+		var err := Travel.go(rid, row[1])
+		_check(err == "", "travel to %s starts (%s)" % [rid, err])
+		var world := await _wait_scene(rd.scene_path)
+		_check(world != null and world.scene_file_path == rd.scene_path, "%s scene loads" % rid)
+		if world == null or world.scene_file_path != rd.scene_path:
+			continue
+		_no_errors("%s load" % rid)
+		var player: Player = world.get("player")
+		var ui: Node = world.get("ui")
+		var hub: Vector2 = Travel.stone(rid, row[1])["pos"]
+		var arrive := Vector2(player.global_position.x, player.global_position.z)
+		_check(arrive.distance_to(hub) < 5.0 and player.global_position.y > float(world.call("ground", arrive.x, arrive.y)) - 0.5, "%s: arrived on the ground by the camp stone (%.1f m)" % [rid, arrive.distance_to(hub)])
+		_stones_valid(world, rid, 134.0)
+		var npcs := get_tree().get_nodes_in_group(&"npcs")
+		_check(npcs.size() >= 5 and _npc(row[2]) != null, "%s: camp with %d NPCs" % [rid, npcs.size()])
+		var services := {}
+		for n in npcs:
+			for sv: String in (n.get("services") as PackedStringArray):
+				services[sv] = true
+		_check(services.has("shop_gear") and services.has("shop_potions") and services.has("forge") and services.has("blessings"), "%s: shop, potions, forge and blessings in the camp" % rid)
+		_check(world.find_children("*", "DungeonPortal", true, false).size() == 1 and world.find_children("*", "StashChest", true, false).size() == 1, "%s: dungeon gate and stash in the camp" % rid)
+		var spawners := world.find_children("*", "EnemySpawner", true, false)
+		_check(spawners.size() >= 16, "%s: many monster packs (%d)" % [rid, spawners.size()])
+		_check(spawners.any(func(sp: Node) -> bool: return sp.get("boss") == true and (sp.get("monsters") as PackedStringArray).has(String(row[3]))), "%s: the boss %s waits in its arena" % [rid, row[3]])
+		var camp: Vector2 = (world as WildRegion).cfg["camp"]["pos"]
+		var in_camp := spawners.filter(func(sp: Node) -> bool:
+			var p3 := (sp as Node3D).global_position
+			return Vector2(p3.x, p3.z).distance_to(camp) - float(sp.get("radius")) < 26.0)
+		_check(in_camp.is_empty(), "%s: no monsters inside the camp" % rid)
+		await _secs(2.0)
+		var lo := 99
+		var hi := 0
+		var count := 0
+		for e in get_tree().get_nodes_in_group(&"enemies"):
+			var en := e as Enemy
+			if en and en.data and not en.data.is_boss:
+				lo = mini(lo, en.level)
+				hi = maxi(hi, en.level)
+				count += 1
+		_check(count >= 40 and lo >= rd.min_level and hi <= rd.max_level, "%s: %d monsters of levels %d–%d (region %d–%d)" % [rid, count, lo, hi, rd.min_level, rd.max_level])
+		var tex: ImageTexture = world.call("map_texture")
+		_check(tex != null and tex.get_width() > 0, "%s: the map is painted" % rid)
+		var pois := (world.get("map_pois") as Array).filter(func(d: Dictionary) -> bool: return d.get("kind") != &"waystone")
+		_check(pois.size() >= 7, "%s: %d places on the map" % [rid, pois.size()])
+		ui.call("open_window", &"map")
+		await _frames(3)
+		_check(ui.get("current") != null, "%s: the map window opens" % rid)
+		ui.call("close_window")
+		var qs: Array[StringName] = []
+		qs.assign(row[4])
+		await _do_quests(qs, ui, player)
+		_check(Quests.state(qs[2]) == "done", "%s: the quest line is finished" % rid)
+		if rid == &"desert_sun":
+			# the camp's dungeon gate leads to a high tier and back to this camp
+			while GameState.level < 21:
+				GameState.add_xp(60000)
+			var gate_pos := (world.find_children("*", "DungeonPortal", true, false)[0] as Node3D).global_position
+			player.place_at(gate_pos + Vector3(0, 0, 2.5), PI)
+			await _frames(5)
+			var e1 := FarmDungeons.enter(&"d7")
+			_check(e1 == "", "desert camp: tier VII opens at level 21 (%s)" % e1)
+			var hall := await _wait_scene(FarmDungeons.SCENE)
+			await _secs(4.0)
+			var lv := 0
+			for e in get_tree().get_nodes_in_group(&"enemies"):
+				lv = maxi(lv, (e as Enemy).level)
+			_check(hall != null and hall.get("is_dungeon") == true and lv >= 21, "tier VII hall with level 21+ monsters (%d)" % lv)
+			var e2 := FarmDungeons.leave()
+			_check(e2 == "", "leaving the hall starts (%s)" % e2)
+			var back := await _wait_scene(rd.scene_path)
+			var bp := (back.get("player") as Node3D).global_position
+			_check(back.scene_file_path == rd.scene_path and bp.distance_to(gate_pos) < 8.0, "back in the desert by the gate (%.1f m)" % bp.distance_to(gate_pos))
+			world = back
+			player = back.get("player")
+			ui = back.get("ui")
+		_no_errors("%s" % rid)
+	var err2 := Travel.go(&"emerald_meadows", &"dubrava")
+	_check(err2 == "", "travel back home starts (%s)" % err2)
+	await _wait_scene(WORLD)
+	_no_errors("high regions")
+
+
+# ------------------------------------------------------------------ this feedback round
+func _feedback_round() -> void:
+	_section("HUD buttons, buff icons, potion stacks, equip diff")
+	_new_hero(&"knight", 10)
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	var ui: Node = world.get("ui")
+	var hud: Control = ui.get("hud")
+	InputState.touch_mode = false
+	await _frames(4)
+	var shown: Array[String] = []
+	var potions: Array[Control] = []
+	for c in hud.find_children("*", "Control", true, false):
+		var ab := c as ActionButton
+		if ab and ab.is_visible_in_tree():
+			shown.append(String(ab.action))
+			if ab.action == &"potion_hp" or ab.action == &"potion_mp":
+				potions.append(ab)
+	var gone := [&"auto_hunt", &"target_next", &"jump", &"dodge", &"ultimate", &"heavy_attack"].filter(func(a: StringName) -> bool: return shown.has(String(a)))
+	_check(gone.is_empty() and shown.has("attack") and shown.has("skill_1") and shown.has("skill_4"), "PC HUD: only attack, 4 skills and potions (%s)" % ", ".join(shown))
+	_check(potions.size() == 2 and absf(potions[0].get_global_rect().get_center().y - potions[1].get_global_rect().get_center().y) < 1.0, "PC HUD: potions sit in one row")
+	if potions.size() == 2:
+		_check(potions[0].get_global_rect().end.y > hud.size.y - 80.0, "PC HUD: the potion row is at the bottom")
+	var rects: Array[Dictionary] = hud.call("tappable_rects")
+	var overl: Array[String] = []
+	for i in rects.size():
+		for j in range(i + 1, rects.size()):
+			var ra: Dictionary = rects[i]
+			var rb: Dictionary = rects[j]
+			if ra.has("radius") and rb.has("radius") and (ra["center"] as Vector2).distance_to(rb["center"]) < float(ra["radius"]) + float(rb["radius"]) + 4.0:
+				overl.append("%s/%s" % [ra["name"], rb["name"]])
+	_check(overl.is_empty(), "PC HUD: no overlapping buttons %s" % ", ".join(overl))
+	# keys still work for hidden buttons: H toggles auto-battle
+	var auto0 := GameState.auto_hunt
+	await _key_tap(KEY_H)
+	_check(GameState.auto_hunt != auto0, "the H key still toggles auto-battle")
+	if GameState.auto_hunt != auto0:
+		await _key_tap(KEY_H)
+	# phones keep every button
+	InputState.touch_mode = true
+	await _frames(4)
+	var touch_shown := hud.find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return c is ActionButton and (c as Control).is_visible_in_tree())
+	_check(touch_shown.size() >= 9, "phone HUD keeps dodge, ultimate and the other buttons (%d)" % touch_shown.size())
+	InputState.touch_mode = false
+	await _frames(4)
+	# buffs are small icons with a timer
+	for id: StringName in Blessings.DEFS:
+		player.add_buff(id, Blessings.stats_for(id), Blessings.DURATION, Blessings.DEFS[id]["color"], false)
+	await _frames(4)
+	var buffs: HBoxContainer = hud.get("_buffs")
+	var icons_ok := buffs.get_child_count() == Blessings.DEFS.size()
+	var widest := 0.0
+	for cell in buffs.get_children():
+		var cc := cell as Control
+		widest = maxf(widest, cc.size.x)
+		var iv := cc.get_node_or_null(^"Icon") as IconView
+		var tl := cc.get_node_or_null(^"Time") as Label
+		icons_ok = icons_ok and iv != null and iv.icon_id != &"" and tl != null and tl.text.ends_with("м") and cc.tooltip_text.contains("Благословение")
+	_check(icons_ok and widest <= 48.0, "buffs are small icons with a timer and a tooltip (%d, %.0f px wide)" % [buffs.get_child_count(), widest])
+	# potions gather in one stack
+	GameState.inventory.items.clear()
+	for i in 6:
+		GameState.inventory.add(ItemInstance.make(&"potion_health", 20))
+		GameState.inventory.add(ItemInstance.make(&"potion_mana_small", 20))
+	_check(GameState.inventory.items.size() == 2 and GameState.inventory.count(&"potion_health") == 120, "HP and MP potions share one stack each (%d cells)" % GameState.inventory.items.size())
+	var old_save: Array = []
+	for i in 5:
+		old_save.append({"id": "potion_health", "qty": 20})
+	GameState.inventory.load_array(old_save)
+	_check(GameState.inventory.items.size() == 1 and GameState.inventory.count(&"potion_health") == 100, "old saves merge split potion stacks (%d cells)" % GameState.inventory.items.size())
+	# equipping shows what came off, what went on and the stat change
+	GameState.inventory.items.clear()
+	var better := LootGenerator.create(&"iron_sword", 10, 3)
+	var cur: ItemInstance = GameState.equipment.get(&"main_hand")
+	GameState.inventory.add(better)
+	ui.call("open_window", &"character")
+	await _frames(4)
+	var w: Node = ui.get("current")
+	var pv := GameState.equip_preview(better)
+	_check(not GameState.stat_diff(pv["before"], pv["after"]).is_empty(), "equip preview finds stat changes")
+	w.set("_selected", better)
+	w.call("_show_details")
+	var det: RichTextLabel = w.get("_details")
+	_check(det.get_parsed_text().contains("Если надеть"), "item details preview the stat change before equipping")
+	w.call("_primary_action")
+	await _frames(3)
+	var diff: Control = w.find_child("EquipDiff", true, false) as Control
+	var txt := (w.find_child("EquipDiffText", true, false) as RichTextLabel).get_parsed_text() if diff else ""
+	_check(diff != null and diff.is_visible_in_tree() and txt.contains("Надето:") and txt.contains(better.display_name()), "the character panel shows what was put on")
+	if cur:
+		_check(txt.contains("Снято:") and txt.contains(cur.display_name()), "and what was taken off")
+	var deltas := w.find_children("Delta_*", "Label", true, false).filter(func(l: Node) -> bool: return (l as Label).visible)
+	_check(not deltas.is_empty(), "key stats show +/- next to their values (%d)" % deltas.size())
+	_check(diff == null or diff.get_parent() is Control and (diff.get_global_rect().end.y <= (w as Control).get_viewport_rect().size.y + 1.0), "the change card stays on screen")
+	ui.call("close_window")
+	await _frames(2)
+	ui.call("open_window", &"inventory")
+	await _frames(4)
+	var inv: Node = ui.get("current")
+	var cell := float(inv.get("_cell"))
+	_check(cell <= (92.0 if InputState.touch_mode else 84.0) and cell >= 64.0, "bag cells are compact (%.0f px)" % cell)
+	ui.call("close_window")
+	_no_errors("feedback round")
+
+
 # ------------------------------------------------------------------ farm dungeons
 func _farm_dungeons() -> void:
 	_section("Farm dungeons by level")
@@ -611,7 +873,7 @@ func _farm_dungeons() -> void:
 	# a strong hero: the hardest tier, then falling there sends him home
 	while GameState.level < 15:
 		GameState.add_xp(5000)
-	_check(FarmDungeons.TIERS.all(func(t: Dictionary) -> bool: return FarmDungeons.is_open(t)), "all tiers open at level 15")
+	_check(FarmDungeons.TIERS.all(func(t: Dictionary) -> bool: return FarmDungeons.is_open(t) == (int(t["min_level"]) <= 15)), "at level 15 tiers I–VI are open and the high tiers wait for their level")
 	_check(FarmDungeons.enter(&"d6") == "", "tier VI can be entered")
 	world = await _wait_scene(DUNGEON)
 	_check(world != null and world.scene_file_path == DUNGEON and GameState.farm_tier == &"d6", "tier VI loads")

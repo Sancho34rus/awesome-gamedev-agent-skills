@@ -12,3 +12,11 @@ static func pair(value: float, max_value: float) -> String:
 	if value > 0.0 and v == 0:
 		v = 1
 	return "%d / %d" % [v, mx]
+
+
+## Compact remaining time for buff icons: "42м", "15с".
+static func short_time(sec: float) -> String:
+	var s := maxi(0, ceili(sec))
+	if s >= 60:
+		return "%dм" % ceili(s / 60.0)
+	return "%dс" % s

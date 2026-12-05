@@ -12,6 +12,6 @@ visual_parts = PackedStringArray()
 tint = Color(0.6, 0.6, 0.62, 1)
 icon = &"tusk"
 class_restriction = PackedStringArray()
-stack_max = 99
+stack_max = 9999
 base_price = 7
 source_text = "Волки"

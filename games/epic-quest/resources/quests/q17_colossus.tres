@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q17_colossus"
+title = "Песчаный Колосс"
+description = "В храме на севере пустыни ожил древний Колосс. Пока он стоит, караваны не пройдут."
+objective = "Победить Песчаного Колосса"
+kind = &"boss"
+target = &"sand_colossus"
+giver = &"desert_elder"
+requires = PackedStringArray("q16_tomb")
+min_level = 22
+xp_reward = 14000
+gold_reward = 3000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Колосс пал! Твоё имя высекут на обелисках солнца."

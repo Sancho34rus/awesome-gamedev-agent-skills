@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q20_giant"
+title = "Ледяной Великан"
+description = "Ледяной Великан спустился с трона и замораживает всё живое. Останови его."
+objective = "Победить Ледяного Великана"
+kind = &"boss"
+target = &"ice_giant"
+giver = &"ice_captain"
+requires = PackedStringArray("q19_barrow")
+min_level = 35
+xp_reward = 32000
+gold_reward = 5000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Великан повержен! Северные песни будут о тебе."

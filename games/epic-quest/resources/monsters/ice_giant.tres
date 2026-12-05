@@ -1,0 +1,120 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_7mxc2"]
+
+[resource]
+script = ExtResource("1_7mxc2")
+id = &"ice_giant"
+display_name = "Ледяной Великан"
+family = &"orc"
+model_path = "res://assets/models/monsters/Orc_Skull.glb"
+model_scale = 2.2
+tint = Color(0.66, 0.85, 1.0, 1)
+tint_strength = 0.75
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "Death",
+&"hit": "HitReact",
+&"idle": "Idle",
+&"run": "Run",
+&"spawn": "Yes",
+&"taunt": "Wave",
+&"walk": "Walk"
+}
+attacks = Array[Dictionary]([{
+"anim": "Weapon",
+"cooldown": 2.4,
+"kind": "melee",
+"mult": 1.5,
+"name": "Ледяной молот",
+"phase": 1,
+"radius": 4.0,
+"range": 4.8,
+"status": "slow",
+"telegraph": true,
+"windup": 0.75
+}, {
+"anim": "Punch",
+"cooldown": 1.6,
+"kind": "melee",
+"mult": 1.0,
+"name": "Удар кулаком",
+"phase": 1,
+"radius": 3.0,
+"range": 4.2,
+"windup": 0.35
+}, {
+"anim": "Jump",
+"cooldown": 9.0,
+"kind": "leap",
+"mult": 1.9,
+"name": "Лавина",
+"phase": 1,
+"radius": 5.0,
+"range": 12.0,
+"status": "freeze",
+"telegraph": true,
+"windup": 0.9
+}, {
+"anim": "Yes",
+"color": Color(0.55, 0.85, 1.0, 1),
+"cooldown": 9.0,
+"count": 7,
+"kind": "meteor",
+"mult": 1.25,
+"name": "Град сосулек",
+"phase": 2,
+"radius": 3.0,
+"range": 18.0,
+"status": "slow",
+"telegraph": true,
+"windup": 1.4
+}, {
+"anim": "Wave",
+"cooldown": 22.0,
+"count": 3,
+"kind": "summon",
+"mult": 0.0,
+"name": "Зов стаи",
+"phase": 2,
+"radius": 0.0,
+"range": 25.0,
+"summon": "frost_wolf",
+"windup": 1.0
+}, {
+"anim": "Jump",
+"color": Color(0.55, 0.85, 1.0, 1),
+"cooldown": 12.0,
+"kind": "nova",
+"mult": 2.1,
+"name": "Ледяной взрыв",
+"phase": 3,
+"radius": 8.5,
+"range": 8.5,
+"status": "freeze",
+"telegraph": true,
+"windup": 1.7
+}])
+is_boss = true
+hit_sound = &"hit_heavy"
+damage_type = &"ice"
+leash_range = 60.0
+base_hp = 3600.0
+hp_per_level = 380.0
+base_damage = 28.0
+damage_per_level = 4.4
+armor = 55.0
+resistances = {
+&"ice": 0.75,
+&"fire": -0.3,
+&"poison": 0.3
+}
+move_speed = 2.0
+run_speed = 4.8
+aggro_range = 20.0
+collision_radius = 1.7
+collision_height = 5.5
+xp = 3600
+gold = Vector2i(380, 600)
+loot_table = &"ice_giant"
+health_bar_height = 6.8

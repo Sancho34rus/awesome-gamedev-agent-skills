@@ -11,6 +11,6 @@ category = 4
 visual_parts = PackedStringArray()
 icon = &"ore"
 class_restriction = PackedStringArray()
-stack_max = 99
+stack_max = 9999
 base_price = 4
 source_text = "Разбор предметов, монстры"

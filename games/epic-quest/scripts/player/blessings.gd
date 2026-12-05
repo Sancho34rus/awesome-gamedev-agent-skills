@@ -8,21 +8,25 @@ const DURATION := 3600.0
 
 ## id -> definition. "stats" grow with the hero level via scale().
 const DEFS := {
-	&"bless_might": {"name": "Благословение силы", "desc": "+12% к атаке и силе заклинаний",
+	&"bless_might": {"icon": &"rage", "name": "Благословение силы", "desc": "+12% к атаке и силе заклинаний",
 		"color": Color(1.0, 0.55, 0.3), "price": 40, "pct": {&"attack": 0.12, &"spell_power": 0.12}},
-	&"bless_ward": {"name": "Благословение стойкости", "desc": "+15% к здоровью и броне",
+	&"bless_ward": {"icon": &"shield", "name": "Благословение стойкости", "desc": "+15% к здоровью и броне",
 		"color": Color(0.55, 0.8, 1.0), "price": 40, "pct": {&"max_hp": 0.15, &"armor": 0.15}},
-	&"bless_swift": {"name": "Благословение ветра", "desc": "+8% к скорости атаки и бега",
+	&"bless_swift": {"icon": &"charge", "name": "Благословение ветра", "desc": "+8% к скорости атаки и бега",
 		"color": Color(0.6, 1.0, 0.7), "price": 35, "flat": {&"attack_speed": 0.08, &"move_speed": 0.08}},
-	&"bless_wisdom": {"name": "Благословение мудрости", "desc": "+20% к мане и её восстановлению",
+	&"bless_wisdom": {"icon": &"arcane", "name": "Благословение мудрости", "desc": "+20% к мане и её восстановлению",
 		"color": Color(0.75, 0.6, 1.0), "price": 35, "pct": {&"max_mp": 0.2, &"mp_regen": 0.2}},
-	&"bless_fortune": {"name": "Благословение удачи", "desc": "+5% крит. шанса, +15% золота и редких вещей",
+	&"bless_fortune": {"icon": &"crit", "name": "Благословение удачи", "desc": "+5% крит. шанса, +15% золота и редких вещей",
 		"color": Color(1.0, 0.85, 0.35), "price": 50, "flat": {&"crit_chance": 0.05, &"gold_find": 0.15, &"magic_find": 0.15}},
 }
 
 
 static func is_blessing(id: StringName) -> bool:
 	return DEFS.has(id)
+
+
+static func icon(id: StringName) -> StringName:
+	return DEFS[id].get("icon", &"holy") if DEFS.has(id) else &"holy"
 
 
 static func display_name(id: StringName) -> String:

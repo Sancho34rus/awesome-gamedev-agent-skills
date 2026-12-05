@@ -25,7 +25,22 @@ const TIERS: Array[Dictionary] = [
 		"color": Color(0.75, 0.5, 1.0), "desc": "Смешанные отряды, чаще элита."},
 	{"id": &"d6", "roman": "VI", "name": "Бездна", "min_level": 14, "levels": Vector2i(15, 20),
 		"monsters": ["orc_raider", "skeleton_mage", "alpha_wolf", "bandit_brute", "skeleton_warrior", "spiky_slime"], "count": 10, "respawn": 3.0,
-		"color": Color(1.0, 0.3, 0.45), "desc": "Самые опасные монстры Этерии."},
+		"color": Color(1.0, 0.3, 0.45), "desc": "Сильнейшие монстры лугов и леса."},
+	{"id": &"d7", "roman": "VII", "name": "Песчаные гробницы", "min_level": 20, "levels": Vector2i(21, 25),
+		"monsters": ["sand_mummy", "tomb_priest", "desert_jackal", "nomad_raider", "dune_slime"], "count": 10, "respawn": 3.0,
+		"color": Color(0.95, 0.78, 0.4), "desc": "Мумии, жрецы и кочевники пустыни."},
+	{"id": &"d8", "roman": "VIII", "name": "Ледяные копи", "min_level": 25, "levels": Vector2i(26, 31),
+		"monsters": ["frost_wolf", "ice_slime", "frost_dead", "frost_witch", "frost_wolf"], "count": 10, "respawn": 3.0,
+		"color": Color(0.6, 0.85, 1.0), "desc": "Снежные волки и ледяная нежить."},
+	{"id": &"d9", "roman": "IX", "name": "Чертоги троллей", "min_level": 31, "levels": Vector2i(32, 37),
+		"monsters": ["snow_troll", "frost_dead", "frost_witch", "snow_troll", "frost_wolf"], "count": 10, "respawn": 3.0,
+		"color": Color(0.75, 0.9, 1.0), "desc": "Тролли и колдуны вечной зимы."},
+	{"id": &"d10", "roman": "X", "name": "Огненные недра", "min_level": 37, "levels": Vector2i(38, 44),
+		"monsters": ["hellhound", "magma_slime", "infernal_knight", "hellhound", "ash_warlock"], "count": 11, "respawn": 3.0,
+		"color": Color(1.0, 0.5, 0.2), "desc": "Адские гончие и магмовые слизни."},
+	{"id": &"d11", "roman": "XI", "name": "Бездна Пепла", "min_level": 44, "levels": Vector2i(45, 50),
+		"monsters": ["demon_brute", "infernal_knight", "ash_warlock", "hellhound", "magma_slime", "demon_brute"], "count": 12, "respawn": 3.0,
+		"color": Color(1.0, 0.25, 0.2), "desc": "Самые опасные демоны Этерии."},
 ]
 
 

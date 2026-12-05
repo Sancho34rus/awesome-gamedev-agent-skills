@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_rl21i"]
+
+[resource]
+script = ExtResource("1_rl21i")
+id = &"frost_wolf"
+display_name = "Снежный волк"
+family = &"wolf"
+model_path = "res://assets/models/monsters/Wolf.glb"
+model_scale = 0.5
+model_rotation_y = -90.0
+tint = Color(0.86, 0.93, 1.0, 1)
+tint_strength = 0.65
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "",
+&"hit": "",
+&"idle": "Idle",
+&"run": "Walking",
+&"spawn": "Idle",
+&"taunt": "Idle",
+&"walk": "Walking"
+}
+attacks = Array[Dictionary]([{
+"anim": "",
+"cooldown": 1.2,
+"kind": "melee",
+"mult": 1.0,
+"name": "Укус",
+"radius": 1.4,
+"range": 1.8,
+"windup": 0.3
+}, {
+"anim": "",
+"cooldown": 6.0,
+"kind": "leap",
+"mult": 1.5,
+"name": "Прыжок на жертву",
+"radius": 2.0,
+"range": 7.0,
+"telegraph": true,
+"windup": 0.55
+}])
+base_damage = 20.0
+damage_per_level = 3.2
+xp = 70
+damage_type = &"ice"
+base_hp = 220.0
+hp_per_level = 28.0
+armor = 18.0
+resistances = {
+&"ice": 0.6,
+&"fire": -0.3
+}
+move_speed = 2.6
+run_speed = 6.2
+aggro_range = 13.0
+collision_radius = 0.55
+collision_height = 1.1
+gold = Vector2i(8, 16)
+loot_table = &"frost"
+health_bar_height = 1.6

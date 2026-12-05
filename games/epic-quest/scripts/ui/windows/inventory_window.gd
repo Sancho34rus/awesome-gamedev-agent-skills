@@ -40,6 +40,11 @@ var _doll_page: Control
 var _stats_page: ScrollContainer
 var _stats_text: RichTextLabel
 var _stats_btn: Button
+var _stat_deltas: Dictionary = {}     ## stat -> Label "+12" shown after an equip
+var _diff_panel: PanelContainer       ## "Снято / Надето" card over the hero
+var _diff_text: RichTextLabel
+var _diff_left := 0.0                 ## seconds until the change card hides
+const DIFF_SHOW_TIME := 12.0
 
 
 func _init() -> void:
@@ -96,6 +101,13 @@ func _build(_ctx: Variant) -> void:
 		_doll_page = _build_doll(slot, art_w)
 		_doll_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		lv.add_child(_doll_page)
+		_build_diff_panel()
+		_diff_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		_diff_panel.offset_left = 6
+		_diff_panel.offset_right = -6
+		_diff_panel.offset_bottom = -6
+		_diff_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_art_stack.add_child(_diff_panel)
 		_stats_page = _build_stats_page()
 		_stats_page.visible = false
 		lv.add_child(_stats_page)
@@ -106,6 +118,8 @@ func _build(_ctx: Variant) -> void:
 		left_w = left.custom_minimum_size.x
 		_details_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		lv.add_child(_details_card)
+		_build_diff_panel()
+		lv.add_child(_diff_panel)
 		_stats_page = _build_stats_page()
 		_stats_page.visible = false
 		lv.add_child(_stats_page)
@@ -123,12 +137,12 @@ func _build(_ctx: Variant) -> void:
 	right_stack.add_child(rv)
 	var right_inner := avail_w - left_w - 14.0 - 24.0
 	rv.add_child(_build_tabs())
-	var cols := 5
+	# compact cells (~84 px, a bit larger for fingers): more columns instead of
+	# huge icons on wide screens
+	var target := 92.0 if InputState.touch_mode else 84.0
+	var cols := clampi(ceili((right_inner - 16.0 + 8.0) / (target + 8.0)), 5, 14)
 	_cell = floorf((right_inner - 16.0 - (cols - 1) * 8.0) / cols)
-	if _cell > 150.0:
-		cols = clampi(int((right_inner - 16.0 + 8.0) / 138.0), 5, 12)
-		_cell = floorf((right_inner - 16.0 - (cols - 1) * 8.0) / cols)
-	_cell = clampf(_cell, 76.0, 150.0)
+	_cell = clampf(_cell, 64.0, 104.0)
 	var gl: Array = UiWindow.item_grid(cols)
 	rv.add_child(gl[0])
 	_grid = gl[1]
@@ -250,6 +264,11 @@ func _build_stats_block() -> Control:
 		var val := UiTheme.label("", 19, UiTheme.TEXT, &"bold")
 		h.add_child(val)
 		_stat_values[r[2]] = val
+		var dl := UiTheme.label("", 15, UiTheme.GOOD, &"bold")
+		dl.name = "Delta_" + String(r[2])
+		dl.visible = false
+		h.add_child(dl)
+		_stat_deltas[r[2]] = dl
 		grid.add_child(h)
 	var foot := UiTheme.hbox(8)
 	v.add_child(foot)
@@ -513,6 +532,8 @@ func _show_details() -> void:
 	_detail_name.text = _selected.display_name()
 	_detail_name.add_theme_color_override("font_color", Rarity.color(_selected.rarity).lerp(Color.WHITE, 0.2))
 	_details.text = ItemTooltip.describe(_selected, not equipped)
+	if not equipped and d.is_equipment():
+		_details.text += "\n" + _preview_bbcode(_selected)
 	if equipped:
 		_actions.add_child(UiTheme.button("Снять", func() -> void: _unequip(_selected), Vector2(150, 48)))
 	elif d.is_equipment():
@@ -540,10 +561,13 @@ func _primary_action() -> void:
 		return
 	var d := _selected.data()
 	if d.is_equipment():
-		var res := GameState.equip(_selected)
+		var item := _selected
+		var pv := GameState.equip_preview(item)
+		var res := GameState.equip(item)
 		if not res["ok"]:
 			notify(String(res["msg"]))
 		else:
+			show_equip_change([item], pv["removed"], pv["before"], GameState.compute_stats(false))
 			Audio.play(&"equip", 0.05, -4.0)
 			if _preview:
 				_preview.play(&"Interact")
@@ -581,7 +605,10 @@ func open_workshop() -> void:
 func _unequip(it: ItemInstance) -> void:
 	for s: StringName in GameState.equipment:
 		if GameState.equipment[s] == it:
+			var before := GameState.compute_stats(false)
 			if GameState.unequip(s):
+				var removed: Array[ItemInstance] = [it]
+				show_equip_change([], removed, before, GameState.compute_stats(false))
 				Audio.play(&"equip", 0.05, -4.0)
 			break
 	refresh()
@@ -607,6 +634,9 @@ func _drop_selected() -> void:
 
 func _equip_best() -> void:
 	var changed := 0
+	var before := GameState.compute_stats(false)
+	var put_on: Array[ItemInstance] = []
+	var taken: Array[ItemInstance] = []
 	for it: ItemInstance in GameState.inventory.items.duplicate():
 		var d := it.data()
 		if d == null or not d.is_equipment() or not GameState.can_equip(it)["ok"]:
@@ -614,11 +644,19 @@ func _equip_best() -> void:
 		var cur := GameState.compare_target(it)
 		var target_slot := GameState.slot_for(it)
 		if GameState.equipment.get(target_slot) == null or (cur and it.power() > cur.power() + 0.5):
+			var pv := GameState.equip_preview(it)
 			if GameState.equip(it)["ok"]:
 				changed += 1
+				put_on.append(it)
+				for old: ItemInstance in pv["removed"]:
+					if put_on.has(old):
+						put_on.erase(old)
+					else:
+						taken.append(old)
 	notify("Надето предметов: %d" % changed if changed > 0 else "Лучшее уже надето", UiTheme.GOOD if changed > 0 else UiTheme.TEXT_DIM)
 	if changed > 0:
 		Audio.play(&"equip")
+		show_equip_change(put_on, taken, before, GameState.compute_stats(false))
 	refresh()
 
 
@@ -658,3 +696,106 @@ func _refresh_stats() -> void:
 	s += "\n[color=#c4b8e6]Время в игре: %d ч %02d мин · Побеждено врагов: %d · Боссов: %d[/color]" % [mins / 60, mins % 60, GameState.kills, GameState.defeated_bosses.size()]
 	_stats_text.text = s
 
+
+
+# =================================================================== equip change
+func _build_diff_panel() -> void:
+	_diff_panel = PanelContainer.new()
+	_diff_panel.name = "EquipDiff"
+	_diff_panel.add_theme_stylebox_override("panel", UiTheme.glass(14, 10, 0.94))
+	_diff_panel.visible = false
+	_diff_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_diff_panel.tooltip_text = "Нажмите, чтобы скрыть"
+	_diff_panel.gui_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and (e as InputEventMouseButton).pressed) or (e is InputEventScreenTouch and (e as InputEventScreenTouch).pressed):
+			hide_equip_change())
+	_diff_text = UiTheme.rich()
+	_diff_text.name = "EquipDiffText"
+	_diff_text.fit_content = true
+	_diff_text.scroll_active = false
+	_diff_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_diff_text.add_theme_font_size_override("normal_font_size", UiTheme.fs(16))
+	_diff_text.add_theme_font_size_override("bold_font_size", UiTheme.fs(16))
+	_diff_panel.add_child(_diff_text)
+
+
+## Shows what was taken off and put on and how the hero's stats moved
+## (green = better, red = worse) on the left panel and next to the key stats.
+func show_equip_change(put_on: Array[ItemInstance], taken: Array[ItemInstance], before: Dictionary, after: Dictionary) -> void:
+	if _diff_panel == null:
+		return
+	var diff := GameState.stat_diff(before, after)
+	var t := "[b][color=#f7cf62]Смена снаряжения[/color][/b]\n"
+	for it in taken:
+		t += "[color=#ff8a7a]Снято:[/color] [color=%s]%s[/color]\n" % [Rarity.color(it.rarity).lerp(Color.WHITE, 0.3).to_html(false), it.display_name()]
+	for it in put_on:
+		t += "[color=#6fe86f]Надето:[/color] [color=%s]%s[/color]\n" % [Rarity.color(it.rarity).lerp(Color.WHITE, 0.3).to_html(false), it.display_name()]
+	t += _diff_lines(diff, 7)
+	var gain := 0.0
+	for it in put_on:
+		gain += it.power()
+	for it in taken:
+		gain -= it.power()
+	if absf(gain) >= 0.5:
+		t += "\n[b]%s[/b]" % ("[color=#6fe86f]Сила снаряжения +%d — стало лучше[/color]" % roundi(gain) if gain > 0.0 else "[color=#ff8a7a]Сила снаряжения %d — стало хуже[/color]" % roundi(gain))
+	_diff_text.text = t.strip_edges()
+	_diff_panel.visible = true
+	_diff_left = DIFF_SHOW_TIME
+	for k: StringName in _stat_deltas:
+		var l := _stat_deltas[k] as Label
+		var dv := float(after.get(k, 0.0)) - float(before.get(k, 0.0))
+		var eps := 0.0005 if k in Stats.PERCENT else 0.05
+		l.visible = absf(dv) > eps
+		if l.visible:
+			l.text = Stats.format_value(k, dv, true)
+			l.add_theme_color_override("font_color", UiTheme.GOOD if dv > 0.0 else Color(1.0, 0.45, 0.4))
+
+
+func hide_equip_change() -> void:
+	_diff_left = 0.0
+	if _diff_panel:
+		_diff_panel.visible = false
+	for k: StringName in _stat_deltas:
+		(_stat_deltas[k] as Label).visible = false
+
+
+func _process(delta: float) -> void:
+	if _diff_left > 0.0:
+		_diff_left -= delta
+		if _diff_left <= 0.0:
+			hide_equip_change()
+
+
+## "+12 Атака (120 → 132)" lines, green for gains and red for losses.
+func _diff_lines(diff: Array[Dictionary], limit: int) -> String:
+	if diff.is_empty():
+		return "[color=#c4b8e6]Характеристики не изменились[/color]\n"
+	var t := ""
+	for i in mini(diff.size(), limit):
+		var e: Dictionary = diff[i]
+		var k: StringName = e["key"]
+		var dv := float(e["delta"])
+		t += "[color=%s][b]%s[/b][/color] %s  [color=#9a90bb](%s → %s)[/color]\n" % ["#6fe86f" if dv > 0.0 else "#ff7a6a", Stats.format_value(k, dv, true), e["name"],
+			Stats.format_value(k, float(e["before"]), false), Stats.format_value(k, float(e["after"]), false)]
+	if diff.size() > limit:
+		t += "[color=#9a90bb]…и ещё %d[/color]\n" % (diff.size() - limit)
+	return t
+
+
+## Details card: how the hero's stats would change if this item were put on.
+func _preview_bbcode(it: ItemInstance) -> String:
+	var pv := GameState.equip_preview(it)
+	var t := "[b][color=#cdb6ff]Если надеть:[/color][/b]\n"
+	var removed: Array = pv["removed"]
+	if removed.is_empty():
+		t += "[color=#c4b8e6]Ячейка свободна[/color]\n"
+	else:
+		for old: ItemInstance in removed:
+			t += "[color=#ff8a7a]Снимется:[/color] %s\n" % old.display_name()
+	t += _diff_lines(GameState.stat_diff(pv["before"], pv["after"]), 10)
+	var gain := it.power()
+	for old: ItemInstance in removed:
+		gain -= old.power()
+	if not removed.is_empty() and absf(gain) >= 0.5:
+		t += "[b]%s[/b]" % ("[color=#6fe86f]Лучше надетого (+%d к силе)[/color]" % roundi(gain) if gain > 0.0 else "[color=#ff8a7a]Хуже надетого (%d к силе)[/color]" % roundi(gain))
+	return t

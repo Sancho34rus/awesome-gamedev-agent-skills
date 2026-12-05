@@ -332,6 +332,43 @@ func slot_for(item: ItemInstance) -> StringName:
 	return d.slot
 
 
+## What equipping `item` would do: hero stats (without temporary buffs) now
+## and after, plus the items that would go back to the bag.
+## {before: Dictionary, after: Dictionary, removed: Array[ItemInstance], slot}
+func equip_preview(item: ItemInstance) -> Dictionary:
+	var slot := slot_for(item)
+	var removed: Array[ItemInstance] = []
+	if slot == &"":
+		return {"before": {}, "after": {}, "removed": removed, "slot": slot}
+	var eq := equipment.duplicate()
+	if eq.get(slot) != null and eq[slot] != item:
+		removed.append(eq[slot])
+	var d := item.data()
+	if d.slot == &"main_hand" and d.two_handed and eq.get(&"off_hand") != null:
+		removed.append(eq[&"off_hand"])
+		eq.erase(&"off_hand")
+	eq[slot] = item
+	return {"before": compute_stats(false), "after": compute_stats(false, eq), "removed": removed, "slot": slot}
+
+
+## Stats that changed between two stat sets, most important first:
+## [{key, name, before, after, delta}] (only real changes).
+const DIFF_ORDER: Array[StringName] = [&"attack", &"spell_power", &"max_hp", &"armor", &"max_mp", &"crit_chance", &"crit_damage",
+	&"attack_speed", &"strength", &"agility", &"intellect", &"vitality", &"dodge", &"lifesteal", &"cooldown_reduction",
+	&"hp_regen", &"mp_regen", &"move_speed", &"fire_res", &"ice_res", &"lightning_res", &"poison_res", &"magic_find", &"gold_find"]
+
+
+static func stat_diff(before: Dictionary, after: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k: StringName in DIFF_ORDER:
+		var a := float(before.get(k, 0.0))
+		var b := float(after.get(k, 0.0))
+		var eps := 0.0005 if k in Stats.PERCENT else 0.05
+		if absf(b - a) > eps:
+			out.append({"key": k, "name": Stats.display_name(k), "before": a, "after": b, "delta": b - a})
+	return out
+
+
 func can_equip(item: ItemInstance) -> Dictionary:
 	var d := item.data()
 	if d == null or not d.is_equipment():

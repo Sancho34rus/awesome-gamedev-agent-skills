@@ -13,6 +13,6 @@ model_path = "res://assets/models/dungeon/bottle_B_green.glb"
 visual_parts = PackedStringArray()
 icon = &"potion_gold"
 class_restriction = PackedStringArray()
-stack_max = 10
+stack_max = 999
 base_price = 60
 source_text = "Алхимик"

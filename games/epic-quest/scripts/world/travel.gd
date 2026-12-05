@@ -24,6 +24,33 @@ const STONES := {
 		{"id": &"gloom_marsh", "name": "Гнилые топи", "pos": Vector2(-12.5, 64)},
 		{"id": &"bandit_hideout", "name": "Логово контрабандистов", "pos": Vector2(74, 37)},
 	],
+	&"desert_sun": [
+		{"id": &"oasis", "name": "Оазис Кара-Су", "pos": Vector2(6, 85)},
+		{"id": &"dunes", "name": "Барханы шакалов", "pos": Vector2(-51, 42)},
+		{"id": &"nomads", "name": "Лагерь кочевников", "pos": Vector2(58, 57)},
+		{"id": &"caravans", "name": "Кладбище караванов", "pos": Vector2(8, 17)},
+		{"id": &"tomb", "name": "Гробница фараона", "pos": Vector2(-45, -26)},
+		{"id": &"obelisks", "name": "Обелиски солнца", "pos": Vector2(60, -19)},
+		{"id": &"colossus", "name": "Храм Колосса", "pos": Vector2(6, -66)},
+	],
+	&"ice_mountains": [
+		{"id": &"fang_post", "name": "Застава Северный Клык", "pos": Vector2(6, 87)},
+		{"id": &"wolf_pass", "name": "Волчий перевал", "pos": Vector2(-53, 43)},
+		{"id": &"still_lake", "name": "Озеро Тихий Лёд", "pos": Vector2(51, 60)},
+		{"id": &"witch_abbey", "name": "Обитель колдунов", "pos": Vector2(9, 17)},
+		{"id": &"barrow", "name": "Курган мертвецов", "pos": Vector2(-48, -24)},
+		{"id": &"troll_lair", "name": "Логово троллей", "pos": Vector2(64, -17)},
+		{"id": &"giant_throne", "name": "Трон Великана", "pos": Vector2(6, -66)},
+	],
+	&"burning_hell": [
+		{"id": &"last_bastion", "name": "Последний оплот", "pos": Vector2(6, 87), "arrive": Vector2(-3, 0)},
+		{"id": &"ash_waste", "name": "Пепельные пустоши", "pos": Vector2(-52, 44)},
+		{"id": &"lava_lakes", "name": "Лавовые озёра", "pos": Vector2(51, 60)},
+		{"id": &"titan_bones", "name": "Кости титанов", "pos": Vector2(9, 16)},
+		{"id": &"citadel", "name": "Цитадель палачей", "pos": Vector2(-47, -22)},
+		{"id": &"altars", "name": "Алтари пепла", "pos": Vector2(62, -19)},
+		{"id": &"flame_throne", "name": "Пламенный трон", "pos": Vector2(6, -66)},
+	],
 }
 
 const COMBAT_BLOCK := "Нельзя телепортироваться во время боя"

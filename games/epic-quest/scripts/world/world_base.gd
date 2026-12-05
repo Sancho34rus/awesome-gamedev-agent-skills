@@ -30,6 +30,8 @@ var _bounds_cache: Dictionary = {}
 var terrain_colors: Dictionary = {}    ## terrain shader colour overrides (grass_a, path_col, …)
 var has_water := false                 ## water plane even without a river (pools, marshes)
 var map_tint := Color.WHITE            ## multiplies the painted map colours
+var map_colors: Dictionary = {}        ## painted map overrides: low, high, flower, path, rock, sand, water, deep
+var water_colors: Dictionary = {}      ## water shader overrides (deep_color, shallow_color, foam_color, …)
 
 
 func _ready() -> void:
@@ -181,6 +183,8 @@ func _build_terrain() -> void:
 		var wm := ShaderMaterial.new()
 		wm.shader = WATER_SHADER
 		wm.set_shader_parameter(&"noise_tex", nt)
+		for wk: String in water_colors:
+			wm.set_shader_parameter(StringName(wk), water_colors[wk])
 		water.material_override = wm
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		water.position.y = terrain.water_level
@@ -194,6 +198,14 @@ func map_texture(res := 256) -> ImageTexture:
 	var img := Image.create(res, res, false, Image.FORMAT_RGB8)
 	var half := terrain.size * 0.5
 	var light := Vector3(-0.5, 0.8, -0.4).normalized()
+	var c_low: Color = map_colors.get("low", Color(0.36, 0.58, 0.25))
+	var c_high: Color = map_colors.get("high", Color(0.52, 0.66, 0.3))
+	var c_flower: Color = map_colors.get("flower", Color(0.85, 0.75, 0.3))
+	var c_sand: Color = map_colors.get("sand", Color(0.52, 0.45, 0.36))
+	var c_rock: Color = map_colors.get("rock", Color(0.5, 0.5, 0.52))
+	var c_path: Color = map_colors.get("path", Color(0.66, 0.53, 0.36))
+	var c_water: Color = map_colors.get("water", Color(0.22, 0.45, 0.68))
+	var c_deep: Color = map_colors.get("deep", Color(0.12, 0.28, 0.5))
 	for py in res:
 		for px in res:
 			var x := -half + (px + 0.5) / res * terrain.size
@@ -201,13 +213,13 @@ func map_texture(res := 256) -> ImageTexture:
 			var h := terrain.sample(x, z)
 			var n := terrain.normal_at(x, z)
 			var paint := terrain.paint(x, z, n)
-			var col := Color(0.36, 0.58, 0.25).lerp(Color(0.52, 0.66, 0.3), clampf(h / 10.0, 0.0, 1.0))
-			col = col.lerp(Color(0.85, 0.75, 0.3), paint.a * 0.35)
-			col = col.lerp(Color(0.52, 0.45, 0.36), paint.b)
-			col = col.lerp(Color(0.5, 0.5, 0.52), paint.g)
-			col = col.lerp(Color(0.66, 0.53, 0.36), paint.r)
-			if h < terrain.water_level:
-				col = Color(0.22, 0.45, 0.68).lerp(Color(0.12, 0.28, 0.5), clampf((terrain.water_level - h) / 1.5, 0.0, 1.0))
+			var col := c_low.lerp(c_high, clampf(h / 10.0, 0.0, 1.0))
+			col = col.lerp(c_flower, paint.a * 0.35)
+			col = col.lerp(c_sand, paint.b)
+			col = col.lerp(c_rock, paint.g)
+			col = col.lerp(c_path, paint.r)
+			if h < terrain.water_level and (terrain.river.is_valid() or has_water):
+				col = c_water.lerp(c_deep, clampf((terrain.water_level - h) / 1.5, 0.0, 1.0))
 			col *= map_tint
 			var shade := clampf(n.dot(light) * 1.25, 0.55, 1.15)
 			col = Color(col.r * shade, col.g * shade, col.b * shade)
