@@ -18,6 +18,8 @@ var locked := false
 var lock_text := ""
 var unaffordable := false
 var accent := UiTheme.GOLD
+var caption := ""          ## small text under the icon (e.g. "АВТО")
+var toggled_on := false    ## toggle buttons glow green while on
 var _down := false
 var _index := -1
 var _flash := 0.0
@@ -110,7 +112,13 @@ func _draw() -> void:
 	if locked:
 		draw_circle(c, r, Color(0, 0, 0, 0.55))
 		_text(c + Vector2(0, 7), lock_text, int(r * 0.36), Color(0.95, 0.88, 0.7))
+	if caption != "":
+		_text(c + Vector2(0, r * 0.78), caption, int(maxf(12.0, r * 0.34)), Color(0.55, 1.0, 0.6) if toggled_on else Color(0.9, 0.86, 0.76))
 	var ring_col := accent if not dim else Color(0.4, 0.38, 0.35)
+	if toggled_on:
+		ring_col = Color(0.4, 1.0, 0.5)
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
+		draw_arc(c, r + 4.0, 0, TAU, 48, Color(0.4, 1.0, 0.5, 0.25 + 0.35 * pulse), 4.0, true)
 	if unaffordable and not locked:
 		ring_col = Color(0.3, 0.45, 0.9)
 	draw_arc(c, r, 0, TAU, 48, ring_col, 3.5, true)

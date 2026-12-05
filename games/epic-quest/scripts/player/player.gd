@@ -19,6 +19,7 @@ var model: HeroModel
 var camera_rig: CameraRig
 var status: StatusEffects
 var combat: PlayerCombat
+var auto_hunt: AutoHunt
 var state: State = State.NORMAL
 var spawn_point := Vector3.ZERO
 var invulnerable_until := 0.0
@@ -71,6 +72,10 @@ func _ready() -> void:
 	combat = PlayerCombat.new()
 	combat.name = "Combat"
 	add_child(combat)
+
+	auto_hunt = AutoHunt.new()
+	auto_hunt.name = "AutoHunt"
+	add_child(auto_hunt)
 
 	camera_rig = CameraRig.new()
 	camera_rig.name = "CameraRig"
@@ -129,6 +134,9 @@ func _process_normal(delta: float) -> void:
 	_move_dir = (cam_r * input.x - cam_f * input.y)
 	if _move_dir.length() > 1.0:
 		_move_dir = _move_dir.normalized()
+	if input.length() < 0.05 and not disabled and auto_hunt.move_dir.length() > 0.1:
+		_move_dir = auto_hunt.move_dir   # auto-hunt walks the hero
+		input = Vector2(0.0, -1.0)
 	var speed := move_speed()
 	var acting := combat.is_attacking()
 	if acting:

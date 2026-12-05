@@ -29,6 +29,8 @@ var hp := -1.0
 var mp := -1.0
 var play_time := 0.0
 var kills := 0
+var auto_skills: Dictionary = {}      ## skill id -> bool (auto-hunt may cast it); missing = default
+var auto_hunt := false                ## runtime only: the hero fights on his own
 var buffs: Dictionary = {}            ## runtime only: stat -> value (from skills)
 
 var _stats_cache: Dictionary = {}
@@ -67,6 +69,8 @@ func reset_new_game() -> void:
 	gold = 25
 	talent_points = 0
 	talents.clear()
+	auto_skills.clear()
+	auto_hunt = false
 	inventory.items.clear()
 	stash.items.clear()
 	equipment.clear()
@@ -216,6 +220,19 @@ func _check_new_skills() -> void:
 		if r.min_level == level and not unlocked_regions.has(r.id):
 			unlocked_regions.append(r.id)
 			EventBus.notify.emit("Открыт регион: %s" % r.display_name, Color(0.5, 0.9, 1.0))
+
+
+## Whether auto-hunt may cast this skill. By default every regular skill is
+## on and the ultimate is off (players usually save it for bosses).
+func is_auto_skill(sk: SkillData) -> bool:
+	if sk == null:
+		return false
+	return bool(auto_skills.get(sk.id, not sk.is_ultimate))
+
+
+func set_auto_skill(sk: SkillData, on: bool) -> void:
+	if sk:
+		auto_skills[sk.id] = on
 
 
 func is_skill_unlocked(sk: SkillData) -> bool:
@@ -406,6 +423,7 @@ func to_dict() -> Dictionary:
 		"chests": _sn_arr(opened_chests), "region": String(current_region),
 		"pos": [position.x, position.y, position.z] if position != Vector3.INF else [],
 		"hp": hp, "mp": mp, "play_time": play_time, "kills": kills,
+		"auto_skills": _sn_dict_to_str(auto_skills),
 	}
 
 
@@ -454,6 +472,9 @@ func from_dict(d: Dictionary) -> void:
 			position = v
 	play_time = maxf(0.0, SaveUtil.num(d.get("play_time")))
 	kills = maxi(0, SaveUtil.integer(d.get("kills")))
+	var au := SaveUtil.dict(d.get("auto_skills"))
+	for k in au:
+		auto_skills[StringName(str(k))] = SaveUtil.flag(au[k])
 	mark_dirty()
 	hp = SaveUtil.num(d.get("hp"), -1.0)
 	mp = SaveUtil.num(d.get("mp"), -1.0)

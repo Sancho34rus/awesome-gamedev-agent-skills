@@ -73,6 +73,26 @@ func _fill_skills() -> void:
 	var slots: Array[SkillData] = []
 	var p: Player = game_ui.get("world").get("player")
 	if p:
+		var head := PanelContainer.new()
+		head.add_theme_stylebox_override("panel", UiTheme.box(Color(0.07, 0.12, 0.08, 0.9), Color(0.4, 0.8, 0.45), 2, 10, 2, 10))
+		_skills_box.add_child(head)
+		var hh := UiTheme.hbox(14)
+		head.add_child(hh)
+		var info := UiTheme.rich()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.text = "[b][color=#8cf09a]Автоохота[/color][/b]  [color=#b0a890](клавиша %s)[/color]\nГерой сам ищет монстров рядом, атакует, пьёт зелья и применяет навыки с отметкой «Авто». Движение стиком или клавишами сразу перехватывает управление." % Settings.key_label(&"auto_hunt")
+		hh.add_child(info)
+		var ah := CheckButton.new()
+		ah.name = "AutoHuntToggle"
+		ah.text = "Вкл"
+		ah.focus_mode = Control.FOCUS_NONE
+		ah.add_theme_font_size_override("font_size", UiTheme.fs(18))
+		ah.button_pressed = GameState.auto_hunt
+		ah.toggled.connect(func(on: bool) -> void:
+			if is_instance_valid(p):
+				p.auto_hunt.set_active(on))
+		hh.add_child(ah)
+	if p:
 		slots = p.combat.skill_slots()
 	var hk: Array[String] = []
 	for a: StringName in PlayerCombat.SKILL_INPUTS:
@@ -118,6 +138,32 @@ func _fill_skills() -> void:
 			t += "\n[color=#ff6a60]Откроется на уровне %d[/color]" % sk.unlock_level
 		r.text = t
 		v.add_child(r)
+		if sk != cd.basic_attack and sk != cd.heavy_attack:
+			h.add_child(_auto_toggle(sk, cd))
+
+
+## "Авто" switch: may auto-hunt cast this skill?
+func _auto_toggle(sk: SkillData, cd: CharacterClassData) -> Control:
+	var box := UiTheme.vbox(2)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.custom_minimum_size.x = 96
+	var cb := CheckButton.new()
+	cb.name = "Auto_" + String(sk.id)
+	cb.focus_mode = Control.FOCUS_NONE
+	cb.add_theme_font_size_override("font_size", UiTheme.fs(16))
+	cb.text = "Авто"
+	var ok := AutoHunt.supports(sk, cd)
+	cb.button_pressed = ok and GameState.is_auto_skill(sk)
+	cb.disabled = not ok
+	cb.tooltip_text = "Использовать навык в автоохоте" if ok else "Этот навык в автоохоте не используется — только вручную"
+	cb.toggled.connect(func(on: bool) -> void:
+		GameState.set_auto_skill(sk, on)
+		Audio.play(&"click", 0.05, -10.0))
+	box.add_child(cb)
+	var hint := UiTheme.label("в автоохоте" if ok else "только вручную", 13, UiTheme.TEXT_DIM)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	return box
 
 
 func _fill_talents() -> void:

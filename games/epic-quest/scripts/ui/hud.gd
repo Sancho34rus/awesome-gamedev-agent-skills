@@ -333,10 +333,11 @@ const SKILL_ANGLES: Array[float] = [190.0, 152.0, 114.0, 76.0]
 const ACTION_SPOTS := {
 	&"ultimate": Vector2(-290, -78), &"heavy_attack": Vector2(-285, 55), &"dodge": Vector2(-415, 45),
 	&"jump": Vector2(-415, -60), &"target_next": Vector2(-435, -165), &"interact": Vector2(-295, -205),
-	&"potion_hp": Vector2(-555, 50), &"potion_mp": Vector2(-555, -35),
+	&"potion_hp": Vector2(-555, 50), &"potion_mp": Vector2(-555, -35), &"auto_hunt": Vector2(-555, -128),
 }
 const LOOT_FEED_MAX := 4
 var _actions_anchor: Control
+var _auto_btn: ActionButton
 var _top_right_col: Control
 
 
@@ -372,6 +373,11 @@ func _build_actions() -> void:
 	_potion_hp = _action(anchor, &"potion_hp", &"potion_red", 34.0, a0 + ACTION_SPOTS[&"potion_hp"], "Q")
 	_potion_mp = _action(anchor, &"potion_mp", &"potion_blue", 34.0, a0 + ACTION_SPOTS[&"potion_mp"], "F")
 	_interact_btn = _action(anchor, &"interact", &"key", 40.0, a0 + ACTION_SPOTS[&"interact"], "E")
+	_auto_btn = _action(anchor, &"auto_hunt", &"crit", 36.0, a0 + ACTION_SPOTS[&"auto_hunt"], "H")
+	_auto_btn.caption = "АВТО"
+	_auto_btn.accent = Color(0.6, 0.9, 0.65)
+	_auto_btn.toggled_on = GameState.auto_hunt
+	EventBus.auto_hunt_changed.connect(func(on: bool) -> void: _auto_btn.toggled_on = on)
 	_interact_btn.visible = false
 	_interact_btn.accent = Color(0.5, 1.0, 0.6)
 	resized.connect(_layout_actions)

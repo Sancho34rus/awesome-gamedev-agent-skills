@@ -40,7 +40,7 @@ const REBINDABLE: Array = [
 	[&"ultimate", "Ультимейт"], [&"interact", "Взаимодействие"], [&"target_next", "Следующая цель"],
 	[&"potion_hp", "Зелье здоровья"], [&"potion_mp", "Зелье маны"],
 	[&"menu_inventory", "Сумка"], [&"menu_skills", "Навыки"], [&"menu_quests", "Задания"],
-	[&"menu_map", "Карта"], [&"menu_character", "Герой"],
+	[&"menu_map", "Карта"], [&"menu_character", "Герой"], [&"auto_hunt", "Автоохота вкл/выкл"],
 ]
 ## Keys that can never be bound: Esc opens the pause menu / cancels, Alt frees
 ## the mouse cursor, Meta belongs to the OS.

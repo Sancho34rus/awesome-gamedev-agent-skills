@@ -202,7 +202,138 @@ func _run() -> void:
 		await _key_rebinding()
 	if only in ["", "saves"]:
 		await _save_robustness()
+	if only in ["", "auto"]:
+		await _auto_hunt_and_loot()
 	_finish()
+
+
+# ------------------------------------------------------------------ auto-hunt + auto-loot
+func _key_tap(key: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = key
+	ev.physical_keycode = key
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(3)
+	var up := ev.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(2)
+
+
+func _auto_hunt_and_loot() -> void:
+	_section("Auto-hunt, per-skill auto toggles, auto-loot")
+	for cid: StringName in [&"knight", &"mage"]:
+		_new_hero(cid, 12)
+		var world := await _load_world()
+		var player: Player = world.get("player")
+		var ui: Node = world.get("ui")
+		var e := _nearest_enemy(player)
+		if e == null:
+			_check(false, "%s: a monster to hunt" % cid)
+			continue
+		var to := e.global_position - player.global_position
+		to.y = 0.0
+		player.place_at(e.global_position - to.normalized() * (22.0 if GameState.class_data().ranged else 13.0), atan2(to.x, to.z))
+		await _frames(6)
+		var casts: Array[StringName] = []
+		var on_cast := func(id: StringName, _cd: float) -> void: casts.append(id)
+		EventBus.skill_used.connect(on_cast)
+		var start := player.global_position
+		await _key_tap(KEY_H)
+		_check(GameState.auto_hunt, "%s: H turns auto-hunt on" % cid)
+		var kills0 := GameState.kills
+		var hp_e0 := _hp_near(player, 40.0)
+		var moved := 0.0
+		for i in 1500:
+			await get_tree().process_frame
+			player.heal(99999.0, false)
+			moved = maxf(moved, start.distance_to(player.global_position))
+			if GameState.kills >= kills0 + 2 and casts.size() >= 2:
+				break
+		_check(moved > 3.0, "%s: the hero walks to the monsters by himself (%.1f m)" % [cid, moved])
+		_check(GameState.kills > kills0 or _hp_near(player, 40.0) < hp_e0, "%s: auto-hunt fights (kills +%d)" % [cid, GameState.kills - kills0])
+		var ult := player.combat.skill_slots()[4]
+		_check(casts.size() >= 1, "%s: auto-hunt casts skills (%s)" % [cid, ", ".join(casts.map(func(x: StringName) -> String: return String(x)))])
+		_check(not casts.has(ult.id) or GameState.is_auto_skill(ult), "%s: the ultimate stays manual by default" % cid)
+		# switch every skill off in the skills window: only basic attacks remain
+		ui.call("open_window", &"skills", null)
+		await _frames(3)
+		var win: Node = ui.get("current")
+		(win.get("_tabs") as TabBar).current_tab = 0   # spare talent points open the talents tab first
+		await _frames(3)
+		var toggles := win.find_children("Auto_*", "CheckButton", true, false)
+		_check(toggles.size() == 5, "%s: 5 per-skill auto switches in the skills window (%d)" % [cid, toggles.size()])
+		for t in toggles:
+			(t as CheckButton).button_pressed = false
+		var ah := win.find_child("AutoHuntToggle", true, false) as CheckButton
+		_check(ah != null and ah.button_pressed, "%s: skills window shows auto-hunt as on" % cid)
+		ui.call("close_window")
+		await _frames(3)
+		var slots := player.combat.skill_slots()
+		_check(slots.all(func(sk: SkillData) -> bool: return sk == null or not GameState.is_auto_skill(sk) or not AutoHunt.supports(sk, GameState.class_data())), "%s: switches update the auto-skill list" % cid)
+		player.combat.cooldowns.clear()
+		casts.clear()
+		var hits0 := _hp_near(player, 40.0)
+		var k1 := GameState.kills
+		for i in 360:
+			await get_tree().process_frame
+			player.heal(99999.0, false)
+			player.restore_mana(99999.0)
+			if i % 60 == 0 and OS.get_environment("AH_DEBUG") != "":
+				var f := player.auto_hunt.foe
+				print("   dbg pos=%s foe=%s d=%.1f mv=%s st=%d att=%s fstate=%s anchor=%s" % [player.global_position, f, f.global_position.distance_to(player.global_position) if f else -1.0, player.auto_hunt.move_dir, player.state, player.combat.is_attacking(), f.get("state") if f else -1, player.auto_hunt.anchor])
+		_check(casts.is_empty(), "%s: no skills cast when all auto switches are off (%d)" % [cid, casts.size()])
+		var ah_foe := player.auto_hunt.foe
+		_check(GameState.kills > k1 or _hp_near(player, 40.0) < hits0 or ah_foe == null, "%s: basic attacks keep hunting (kills +%d, foe %s at %.1f m)" % [cid, GameState.kills - k1,
+			ah_foe.name if ah_foe else "-", ah_foe.global_position.distance_to(player.global_position) if ah_foe else 0.0])
+		# manual control takes over immediately
+		Input.action_press(&"move_forward")
+		await _frames(4)
+		_check(player.auto_hunt.move_dir == Vector3.ZERO and player.auto_hunt.anchor.distance_to(player.global_position) < 1.0, "%s: manual movement overrides auto-hunt" % cid)
+		Input.action_release(&"move_forward")
+		await _key_tap(KEY_H)
+		_check(not GameState.auto_hunt, "%s: H turns auto-hunt off" % cid)
+		# the choice survives a save
+		var saved := GameState.to_dict()
+		GameState.from_dict(saved)
+		_check(slots.all(func(sk: SkillData) -> bool: return sk == null or not GameState.is_auto_skill(sk) or not AutoHunt.supports(sk, GameState.class_data())) and not GameState.auto_hunt,
+			"%s: auto switches saved, auto-hunt starts off after loading" % cid)
+		EventBus.skill_used.disconnect(on_cast)
+	# auto-loot: a drop 12 m away flies into the bag; a dropped-on-purpose one stays
+	var world2 := get_tree().current_scene
+	var p2: Player = world2.get("player")
+	Settings.auto_pickup = true
+	var it := LootGenerator.create(&"iron_sword", 3, Rarity.RARE)
+	var far := LootDrop.spawn_item(p2.global_position + Vector3(12, 1, 0), it)
+	var kept := LootGenerator.create(&"iron_sword", 3, Rarity.RARE)
+	var dropped := LootDrop.spawn_item(p2.global_position + Vector3(-6, 1, 0), kept)
+	dropped.no_auto_pickup = true
+	for i in 240:
+		await get_tree().process_frame
+		if GameState.inventory.items.has(it):
+			break
+	_check(GameState.inventory.items.has(it) and (not is_instance_valid(far) or bool(far.get("_picked"))), "auto-loot: the item 12 m away flew into the bag")
+	await _frames(30)
+	_check(not GameState.inventory.items.has(kept) and is_instance_valid(dropped), "auto-loot ignores items the hero dropped himself")
+	# full bag: the item stays on the ground with a warning
+	var filler: Array[ItemInstance] = []
+	while GameState.inventory.items.size() < GameState.inventory.capacity:
+		var f := LootGenerator.create(&"leather_jerkin", 1, 0)
+		GameState.inventory.add(f)
+		filler.append(f)
+	var notes: Array[String] = []
+	var on_note := func(t: String, _c: Color) -> void: notes.append(t)
+	EventBus.notify.connect(on_note)
+	var last := LootGenerator.create(&"iron_sword", 3, Rarity.RARE)
+	var stuck := LootDrop.spawn_item(p2.global_position + Vector3(8, 1, 0), last)
+	await _frames(90)
+	_check(is_instance_valid(stuck) and not GameState.inventory.items.has(last), "auto-loot: with a full bag the item stays on the ground")
+	_check(notes.any(func(t: String) -> bool: return t.contains("Сумка переполнена")), "auto-loot warns about the full bag")
+	EventBus.notify.disconnect(on_note)
+	for f in filler:
+		GameState.inventory.remove(f)
+	_no_errors("auto-hunt")
 
 
 # ------------------------------------------------------------------ fonts + icons

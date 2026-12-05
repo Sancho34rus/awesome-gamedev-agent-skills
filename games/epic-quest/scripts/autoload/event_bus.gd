@@ -28,5 +28,6 @@ signal open_ui(ui_name: StringName, context: Variant)
 signal close_ui
 signal interact_prompt(text: String, available: bool)
 signal skill_used(skill_id: StringName, cooldown: float)
+signal auto_hunt_changed(on: bool)
 signal time_of_day(hour: float)
 signal weather_changed(weather: StringName)

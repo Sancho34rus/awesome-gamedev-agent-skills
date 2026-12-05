@@ -599,6 +599,8 @@ func _boss(world: Node) -> void:
 	quests.call("accept", &"q08_dragon")
 	_check(quests.call("state", &"q08_dragon") == "active", "dragon quest active")
 	var loot0: int = get_tree().get_nodes_in_group(&"loot").size()
+	var inv_pre: int = gs.inventory.items.size()
+	var gold_pre: int = gs.gold
 	player.call("place_at", boss.global_position + Vector3(0, 0, -9), 0.0)
 	await _frames(20)
 	boss.call("engage", player)
@@ -618,12 +620,13 @@ func _boss(world: Node) -> void:
 	_check(quests.call("state", &"q08_dragon") == "ready", "dragon quest ready to turn in")
 	_check(ui.get("current_id") == &"victory", "victory window shown")
 	await _fits(ui, "victory")
-	_check(get_tree().get_nodes_in_group(&"loot").size() > loot0, "boss dropped loot (%d rewards)" % got[1])
+	# with auto-loot on, the rewards may already be flying into the bag
+	_check(get_tree().get_nodes_in_group(&"loot").size() > loot0 or gs.inventory.items.size() > inv_pre, "boss dropped loot (%d rewards)" % got[1])
 	var inv0: int = gs.inventory.items.size()
 	var gold0: int = gs.gold
 	_press("Забрать всё", ui.get("current"))
 	await _frames(10)
-	_check(gs.inventory.items.size() > inv0 or gs.gold > gold0, "'Take all' picks up the loot")
+	_check(gs.inventory.items.size() > inv0 or gs.gold > gold0 or gs.inventory.items.size() > inv_pre, "'Take all' picks up the loot (bag %d -> %d)" % [inv_pre, gs.inventory.items.size()])
 	if ui.get("current"):
 		ui.call("close_window")
 	await _frames(3)
