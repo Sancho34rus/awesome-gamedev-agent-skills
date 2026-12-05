@@ -125,7 +125,14 @@ godot --headless --path . --export-release "Windows" build/windows/EpicQuest.exe
 godot --headless --path . --export-release "Android" build/android/EpicQuest.apk   # needs the Android SDK
 ```
 
-`tools/` is excluded from every export. Static caches (models, meshes, shaders)
+The `Epic Quest builds` GitHub Actions workflow
+(`.github/workflows/epic-quest-build.yml`) does all of this on every push that
+touches the game. It runs the smoke test, exports Linux, Windows and a
+debug-signed Android APK with the official templates, and publishes them as the
+`epic-quest-latest` pre-release. `packaging/` holds the launch notes (in Russian)
+that go into each archive.
+
+`tools/` and `packaging/` are excluded from every export. Static caches (models, meshes, shaders)
 are released when the game quits, so the exported build exits cleanly.
 
 ## Settings

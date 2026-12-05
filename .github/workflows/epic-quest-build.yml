@@ -1,0 +1,171 @@
+name: Epic Quest builds
+
+# Exports the Epic Quest demo (games/epic-quest) for Linux, Windows and Android
+# with the official Godot export templates, runs the smoke test, and publishes
+# the archives as the "epic-quest-latest" pre-release.
+
+on:
+  push:
+    paths:
+      - 'games/epic-quest/**'
+      - '.github/workflows/epic-quest-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: epic-quest-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_URL: https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+  PROJECT: games/epic-quest
+
+jobs:
+  export:
+    name: Test and export
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot and export templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-stable
+
+      - name: Download Godot and export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          cd ~/godot
+          curl -fsSL -o godot.zip "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
+          curl -fsSL -o templates.tpz "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz && rm templates.tpz
+          # keep only what this workflow exports (the full set is over 1 GB)
+          cd templates
+          mv version.txt linux_release.x86_64 windows_release_x86_64.exe android_debug.apk android_release.apk \
+            ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+          cd .. && rm -rf templates
+
+      - name: Set up Android SDK paths and debug keystore
+        run: |
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+          JAVA="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          keytool -genkeypair -v -keystore ~/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000 -storetype pkcs12
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          mkdir -p ~/.config/godot
+          for f in editor_settings-4.tres editor_settings-4.7.tres; do
+            cat > ~/.config/godot/$f <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA"
+          export/android/debug_keystore = "$HOME/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+            sed -i 's/^          //' ~/.config/godot/$f
+          done
+
+      - name: Import assets
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          # the first import can miss loaders for freshly added fonts; the second is clean
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+
+      - name: Smoke test (whole slice, desktop)
+        id: smoke
+        continue-on-error: true
+        working-directory: ${{ env.PROJECT }}
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 900 godot --headless --path . --script res://tools/smoke_test.gd 2>&1 | tee smoke.log
+          grep -E "^\[smoke\] [0-9]+/[0-9]+ checks passed" smoke.log | tail -1 > smoke_summary.txt
+          ! grep -q "FAIL" smoke.log
+
+      - name: Export Linux and Windows
+        working-directory: ${{ env.PROJECT }}
+        shell: bash
+        run: |
+          mkdir -p build/linux build/windows
+          godot --headless --path . --export-release "Linux" build/linux/EpicQuest.x86_64
+          godot --headless --path . --export-release "Windows" build/windows/EpicQuest.exe
+          ls -la build/linux build/windows
+          test -s build/linux/EpicQuest.x86_64
+          test -s build/windows/EpicQuest.exe
+
+      - name: Check the Linux build starts and quits cleanly
+        working-directory: ${{ env.PROJECT }}
+        run: timeout 120 build/linux/EpicQuest.x86_64 --headless --quit-after 600
+
+      - name: Export Android (debug-signed APK)
+        id: android
+        continue-on-error: true
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android" build/android/EpicQuest.apk
+          test -s build/android/EpicQuest.apk
+
+      - name: Package
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          mkdir -p dist/EpicQuest-linux dist/EpicQuest-windows
+          cp build/linux/EpicQuest.x86_64 CREDITS.md dist/EpicQuest-linux/
+          cp packaging/README-linux.txt "dist/EpicQuest-linux/ЗАПУСК.txt"
+          cp build/windows/EpicQuest.exe CREDITS.md dist/EpicQuest-windows/
+          cp packaging/README-windows.txt "dist/EpicQuest-windows/ЗАПУСК.txt"
+          cd dist
+          tar czf EpicQuest-linux-x86_64.tar.gz EpicQuest-linux
+          zip -qr EpicQuest-windows-x64.zip EpicQuest-windows
+          if [ -s ../build/android/EpicQuest.apk ]; then cp ../build/android/EpicQuest.apk EpicQuest-android-arm64.apk; fi
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EpicQuest-builds
+          path: |
+            ${{ env.PROJECT }}/dist/*.tar.gz
+            ${{ env.PROJECT }}/dist/*.zip
+            ${{ env.PROJECT }}/dist/*.apk
+          retention-days: 30
+
+      - name: Publish the "epic-quest-latest" pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ env.PROJECT }}
+        run: |
+          gh release delete epic-quest-latest --cleanup-tag -y || true
+          cat > notes.md <<EOF
+          **Epic Quest — Путь героя**: тестовая сборка 3D action-RPG на Godot ${GODOT_VERSION}.
+          Ветка \`${GITHUB_REF_NAME}\`, коммит ${GITHUB_SHA::7}.
+
+          | Платформа | Файл |
+          |---|---|
+          | Windows 10/11 x64 | EpicQuest-windows-x64.zip → EpicQuest.exe |
+          | Linux x86_64 | EpicQuest-linux-x86_64.tar.gz → EpicQuest.x86_64 |
+          | Android arm64 | EpicQuest-android-arm64.apk (отладочная подпись) |
+
+          Инструкция по запуску — в файле ЗАПУСК.txt внутри архива.
+          Автоматический smoke-тест всего среза: **${{ steps.smoke.outcome }}** ($(cat smoke_summary.txt 2>/dev/null)).
+          EOF
+          sed -i 's/^          //' notes.md
+          gh release create epic-quest-latest dist/*.tar.gz dist/*.zip $(ls dist/*.apk 2>/dev/null) \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Epic Quest — тестовая сборка (${GITHUB_SHA::7})" --notes-file notes.md
