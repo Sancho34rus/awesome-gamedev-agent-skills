@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q29_world_eater"
+title = "Пожиратель Миров"
+description = "В сердце Бездны пробуждается Пожиратель Миров. Если он проснётся окончательно — Этерии конец."
+objective = "Победить Пожирателя Миров"
+kind = &"boss"
+target = &"world_eater"
+giver = &"abyss_hunter"
+requires = PackedStringArray("q28_void_knights")
+min_level = 67
+xp_reward = 400000
+gold_reward = 50000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 5
+completion_text = "Пожиратель Миров уничтожен! Ты спас не просто Этерию — ты спас все миры."

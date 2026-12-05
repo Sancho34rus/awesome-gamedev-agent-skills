@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"leather_jerkin_r5"
+display_name = "Небесная куртка"
+description = "Ранг V. Металл с парящих островов, лёгкий как облако."
+category = 1
+slot = &"chest"
+base_stats = {
+&"agility": Vector2(11, 32),
+&"armor": Vector2(97, 130)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_Body")
+tint = Color(0.5, 0.88, 1.0, 1)
+tint_strength = 0.62
+icon = &"chest"
+class_restriction = PackedStringArray()
+base_price = 128
+source_text = "Небесное королевство, подземелье XII"
+item_level = 62
+required_level = 60
+rank = 5
+min_rarity = 1

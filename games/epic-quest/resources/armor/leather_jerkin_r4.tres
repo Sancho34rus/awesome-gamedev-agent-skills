@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"leather_jerkin_r4"
+display_name = "Драконья куртка"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 1
+slot = &"chest"
+base_stats = {
+&"agility": Vector2(8, 23),
+&"armor": Vector2(70, 93)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_Body")
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+icon = &"chest"
+class_restriction = PackedStringArray()
+base_price = 103
+source_text = "Пылающий Ад, подземелья X–XI"
+item_level = 46
+required_level = 44
+rank = 4

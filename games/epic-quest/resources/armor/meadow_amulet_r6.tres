@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"meadow_amulet_r6"
+display_name = "Божественный амулет"
+description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+category = 2
+slot = &"necklace"
+base_stats = {
+&"hp_regen": Vector2(7, 15),
+&"max_hp": Vector2(291, 436)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"amulet"
+icon = &"amulet"
+class_restriction = PackedStringArray()
+base_price = 220
+source_text = "Бездна Хаоса, подземелье XIII, боссы"
+item_level = 80
+required_level = 78
+tint = Color(1.0, 0.84, 0.36, 1)
+tint_strength = 0.62
+rank = 6
+min_rarity = 1

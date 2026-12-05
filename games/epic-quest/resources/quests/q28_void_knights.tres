@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q28_void_knights"
+title = "Рыцари пустоты"
+description = "Рыцари пустоты охраняют путь к сердцу Бездны. Пробей их строй."
+objective = "Победить рыцарей пустоты"
+target = &"void_knight"
+count = 18
+giver = &"abyss_hunter"
+requires = PackedStringArray("q27_void_hounds")
+min_level = 64
+xp_reward = 220000
+gold_reward = 24000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Строй прорван. Сердце Бездны бьётся всё громче."

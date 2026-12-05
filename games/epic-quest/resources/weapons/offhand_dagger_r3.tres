@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"offhand_dagger_r3"
+display_name = "Рунный парный кинжал"
+description = "Ранг III. Руны северных кузнецов светятся в темноте."
+slot = &"off_hand"
+weapon_type = &"dagger"
+base_stats = {
+&"agility": Vector2(5, 11),
+&"attack": Vector2(16, 26)
+}
+visual_parts = PackedStringArray("Rogue:Knife_Offhand")
+icon = &"dagger"
+class_restriction = PackedStringArray()
+base_price = 44
+source_text = "Ледяные горы, подземелья VIII–IX"
+item_level = 32
+required_level = 30
+tint = Color(0.58, 0.52, 1.0, 1)
+tint_strength = 0.62
+rank = 3

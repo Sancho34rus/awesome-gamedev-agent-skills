@@ -215,6 +215,8 @@ static func craftable(prof: StringName, only_class := false) -> Array[ItemData]:
 			continue
 		if only_class and not classes_for(d).has(GameState.class_id):
 			continue
+		if d.rank > 1 and d.required_level > GameState.level + 10:
+			continue   # higher ranks show up as the hero approaches them
 		out.append(d)
 	out.sort_custom(func(a: ItemData, b: ItemData) -> bool:
 		return a.item_level < b.item_level if a.item_level != b.item_level else a.display_name < b.display_name)
@@ -262,6 +264,8 @@ static func check(d: ItemData, r: int) -> String:
 		return "Нужен %d уровень профессии «%s»" % [int(LEVEL_NEEDED.get(r, 10)), prof_name(prof)]
 	if r < d.min_rarity or r > d.max_rarity:
 		return "Этот предмет не бывает такого качества"
+	if GameState.level < d.required_level:
+		return "Нужен %d уровень героя" % d.required_level
 	var c := cost(d, r)
 	if not RecipeBook.can_afford(c["mats"], int(c["gold"])):
 		return "Не хватает материалов или золота"

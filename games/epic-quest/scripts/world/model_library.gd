@@ -12,6 +12,7 @@ const LOOPING := ["Idle", "Idle_B", "Idle_Combat", "2H_Melee_Idle", "Running_A",
 
 static var _scenes: Dictionary = {}
 static var _templates: Dictionary = {}
+static var _creature_mats: Dictionary = {}
 static var _rig_lib: AnimationLibrary
 
 
@@ -46,7 +47,32 @@ static func clear() -> void:
 			(t as Node).free()
 	_templates.clear()
 	_scenes.clear()
+	_creature_mats.clear()
 	_rig_lib = null
+
+
+## Creature look: the imported flat material gets a soft rim light, gentle
+## specular and a touch of back-lit translucency, tinted per monster type.
+## Shared between all monsters with the same source material and tint.
+static func creature_material(src: StandardMaterial3D, tint := Color.WHITE, strength := 0.0) -> StandardMaterial3D:
+	var key := "%d|%s|%.2f" % [src.get_instance_id(), tint.to_html(), strength]
+	var m: StandardMaterial3D = _creature_mats.get(key)
+	if m:
+		return m
+	m = src.duplicate() as StandardMaterial3D
+	if strength > 0.0:
+		m.albedo_color = src.albedo_color.lerp(tint, strength)
+	m.roughness = clampf(src.roughness, 0.45, 0.8)
+	m.metallic_specular = 0.45
+	m.rim_enabled = true
+	m.rim = 0.35
+	m.rim_tint = 0.55
+	m.backlight_enabled = true
+	m.backlight = m.albedo_color.darkened(0.55)
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
+	_creature_mats[key] = m
+	return m
 
 
 static func rig_library() -> AnimationLibrary:

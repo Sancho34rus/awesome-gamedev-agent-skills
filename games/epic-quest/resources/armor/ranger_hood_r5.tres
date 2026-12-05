@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ranger_hood_r5"
+display_name = "Небесный капюшон"
+description = "Ранг V. Металл с парящих островов, лёгкий как облако."
+category = 1
+slot = &"helmet"
+item_level = 62
+base_stats = {
+&"agility": Vector2(21, 32),
+&"armor": Vector2(43, 64),
+&"dodge": Vector2(0.016, 0.032)
+}
+visual_parts = PackedStringArray("Rogue_Hooded:Rogue_Head_Hooded")
+icon = &"hood"
+class_restriction = PackedStringArray()
+base_price = 138
+source_text = "Небесное королевство, подземелье XII"
+required_level = 60
+tint = Color(0.5, 0.88, 1.0, 1)
+tint_strength = 0.62
+rank = 5
+min_rarity = 1

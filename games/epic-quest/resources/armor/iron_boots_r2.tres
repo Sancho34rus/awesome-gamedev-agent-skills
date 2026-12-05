@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"iron_boots_r2"
+display_name = "Закалённые сапоги"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+category = 1
+slot = &"boots"
+item_level = 18
+base_stats = {
+&"armor": Vector2(20, 26),
+&"max_hp": Vector2(29, 44)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"boot_cuffs"
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+icon = &"boots"
+class_restriction = PackedStringArray()
+base_price = 45
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+rank = 2

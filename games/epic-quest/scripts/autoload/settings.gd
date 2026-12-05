@@ -115,12 +115,15 @@ func apply() -> void:
 	var vp := get_viewport()
 	if vp:
 		vp.scaling_3d_scale = render_scale
-		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(quality, 0, 3)]
+		# FSR 1 keeps edges sharp when the 3D image is rendered below native size
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if render_scale < 0.99 and _fsr_supported() else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.fsr_sharpness = 0.35
+		# real multisampling from "medium" up (cheap on tile-based phone GPUs)
+		vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][clampi(quality, 0, 3)]
 		vp.use_debanding = quality >= 2
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
-		# switch to simplified LOD meshes earlier on weak devices
-		vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0][clampi(quality, 0, 3)]
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+		# characters are smooth subdivided meshes; keep their detail until far away
+		vp.mesh_lod_threshold = [2.5, 1.5, 1.0, 0.75][clampi(quality, 0, 3)]
 	Engine.max_fps = fps_limit
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
@@ -147,13 +150,18 @@ func _set_bus(bus_name: StringName, vol: float) -> void:
 		AudioServer.set_bus_mute(idx, vol <= 0.001)
 
 
+## FSR upscaling needs a RenderingDevice renderer (not Compatibility).
+static func _fsr_supported() -> bool:
+	return RenderingServer.get_current_rendering_method() in ["forward_plus", "mobile"]
+
+
 ## Applies post-processing according to quality. Called by world scenes.
 func configure_environment(env: Environment, sun: DirectionalLight3D) -> void:
 	if env:
 		var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 		env.glow_enabled = post_effects or quality >= 1
 		env.ssao_enabled = post_effects and forward_plus and quality >= 2
-		env.ssil_enabled = post_effects and forward_plus and quality >= 3
+		env.ssil_enabled = post_effects and forward_plus and quality >= 2
 		env.ssr_enabled = post_effects and forward_plus and quality >= 3
 		env.sdfgi_enabled = false
 		env.volumetric_fog_enabled = forward_plus and quality >= 2

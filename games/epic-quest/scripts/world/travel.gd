@@ -51,6 +51,24 @@ const STONES := {
 		{"id": &"altars", "name": "Алтари пепла", "pos": Vector2(62, -19)},
 		{"id": &"flame_throne", "name": "Пламенный трон", "pos": Vector2(6, -66)},
 	],
+	&"sky_kingdom": [
+		{"id": &"sky_harbour", "name": "Небесная гавань", "pos": Vector2(6, 87), "arrive": Vector2(-3, 0)},
+		{"id": &"storm_cliffs", "name": "Грозовые утёсы", "pos": Vector2(-52, 44)},
+		{"id": &"cloud_lake", "name": "Облачное озеро", "pos": Vector2(51, 60)},
+		{"id": &"golden_ruins", "name": "Золотые руины", "pos": Vector2(9, 16)},
+		{"id": &"guardian_bastion", "name": "Бастион стражей", "pos": Vector2(-47, -22)},
+		{"id": &"observatory", "name": "Звёздная обсерватория", "pos": Vector2(62, -19)},
+		{"id": &"star_temple", "name": "Звёздный храм", "pos": Vector2(6, -66)},
+	],
+	&"chaos_abyss": [
+		{"id": &"rift_camp", "name": "Лагерь у разлома", "pos": Vector2(6, 87), "arrive": Vector2(-3, 0)},
+		{"id": &"void_wastes", "name": "Пустоши пустоты", "pos": Vector2(-52, 44)},
+		{"id": &"poison_pools", "name": "Ядовитые озёра", "pos": Vector2(51, 60)},
+		{"id": &"broken_spire", "name": "Расколотый шпиль", "pos": Vector2(9, 16)},
+		{"id": &"void_fortress", "name": "Крепость пустоты", "pos": Vector2(-47, -22)},
+		{"id": &"chaos_altars", "name": "Алтари хаоса", "pos": Vector2(62, -19)},
+		{"id": &"abyss_heart", "name": "Сердце Бездны", "pos": Vector2(6, -66)},
+	],
 }
 
 const COMBAT_BLOCK := "Нельзя телепортироваться во время боя"

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q26_fallen_god"
+title = "Падший бог"
+description = "В Звёздном храме ждёт Падший бог Этерии. Победи его — и небо станет свободным."
+objective = "Победить Падшего бога Этерии"
+kind = &"boss"
+target = &"fallen_god"
+giver = &"sky_keeper"
+requires = PackedStringArray("q25_seraphs")
+min_level = 57
+xp_reward = 220000
+gold_reward = 25000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 5
+completion_text = "Падший бог повержен! Но с его смертью открылся разлом в Бездну Хаоса…"

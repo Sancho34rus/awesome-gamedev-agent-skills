@@ -392,7 +392,8 @@ func _fill_talents() -> void:
 	var heads := _talent_page.get_node("BranchHeads") as HBoxContainer
 	for c in heads.get_children():
 		c.queue_free()
-	for b in 3:
+	var nb := maxi(3, cd.branch_names.size())
+	for b in nb:
 		var bname := cd.branch_names[b] if b < cd.branch_names.size() else "Ветка %d" % (b + 1)
 		var l := UiTheme.label("%s  ·  %d" % [bname, GameState.points_in_branch(b)], 19, UiTheme.GOLD, &"title")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -401,7 +402,7 @@ func _fill_talents() -> void:
 		heads.add_child(l)
 	var px := 64.0 if is_compact() else 72.0
 	_talent_tree.row_height = px + 62.0
-	for b in 3:
+	for b in nb:
 		var talents: Array[TalentData] = []
 		for t in cd.talents:
 			if t.branch == b:
@@ -425,7 +426,7 @@ func _fill_talents() -> void:
 				n.name = "Talent_" + String(t.id)
 				n.icon_id = t.icon
 				n.tint = UiTheme.GOLD if rank > 0 else Color(0.86, 0.84, 0.95)
-				n.locked = rank == 0 and not GameState.can_rank_talent(t) and t.points_required() > GameState.points_in_branch(t.branch)
+				n.locked = rank == 0 and not GameState.can_rank_talent(t) and (t.points_required() > GameState.points_in_branch(t.branch) or GameState.level < t.min_level)
 				n.maxed = rank >= t.max_rank
 				n.badge = "%d/%d" % [rank, t.max_rank]
 				n.selected = t == _sel_talent
@@ -434,10 +435,11 @@ func _fill_talents() -> void:
 					_sel_talent = t
 					Audio.play(&"click", 0.05, -10.0)
 					refresh())
-				var x := (float(b) + (float(i) + 0.5) / row_list.size()) / 3.0
+				var x := (float(b) + (float(i) + 0.5) / row_list.size()) / float(nb)
 				_talent_tree.add_node(n, x, tier, t.display_name)
-				for p in prev:
-					_talent_tree.link(p, n)
+				if t.min_level == 0:   # mastery talents are independent
+					for p in prev:
+						_talent_tree.link(p, n)
 				cur.append(n)
 			prev = cur
 
@@ -475,6 +477,8 @@ func _show_talent(t: TalentData) -> void:
 	var need := t.points_required()
 	if need > GameState.points_in_branch(t.branch):
 		_detail_row(&"lock", "Требуется", "%d очк. в ветке (сейчас %d)" % [need, GameState.points_in_branch(t.branch)], UiTheme.BAD)
+	if GameState.level < t.min_level:
+		_detail_row(&"lock", "Требуется", "%d уровень героя" % t.min_level, UiTheme.BAD)
 	var label := "Максимальный уровень"
 	if rank < t.max_rank:
 		label = "Изучить (1 очко)" if can else ("Нет очков талантов" if GameState.talent_points <= 0 else "Недоступно")
@@ -509,6 +513,8 @@ func _try_rank(t: TalentData) -> void:
 		notify("Нет свободных очков талантов")
 	elif rank >= t.max_rank:
 		notify("Талант изучен полностью", UiTheme.TEXT_DIM)
+	elif GameState.level < t.min_level:
+		notify("Откроется на %d уровне" % t.min_level)
 	else:
 		notify("Вложите больше очков в эту ветку")
 

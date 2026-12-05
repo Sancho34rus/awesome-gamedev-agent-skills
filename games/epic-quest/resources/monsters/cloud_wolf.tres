@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_rl21i"]
+
+[resource]
+script = ExtResource("1_rl21i")
+id = &"cloud_wolf"
+display_name = "Облачный волк"
+family = &"wolf"
+model_path = "res://assets/models/monsters/Wolf.glb"
+model_scale = 0.58
+model_rotation_y = -90.0
+tint = Color(0.92, 0.95, 1.0, 1)
+tint_strength = 0.7
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "",
+&"hit": "",
+&"idle": "Idle",
+&"run": "Walking",
+&"spawn": "Idle",
+&"taunt": "Idle",
+&"walk": "Walking"
+}
+attacks = Array[Dictionary]([{
+"anim": "",
+"cooldown": 1.2,
+"kind": "melee",
+"mult": 1.0,
+"name": "Укус",
+"radius": 1.4,
+"range": 1.8,
+"windup": 0.3
+}, {
+"anim": "",
+"cooldown": 6.0,
+"kind": "leap",
+"mult": 1.5,
+"name": "Прыжок на жертву",
+"radius": 2.0,
+"range": 7.0,
+"telegraph": true,
+"windup": 0.55
+}])
+base_damage = 34.0
+damage_per_level = 4.6
+xp = 130
+damage_type = &"lightning"
+base_hp = 480.0
+hp_per_level = 46.0
+armor = 40.0
+resistances = {
+&"lightning": 0.6,
+&"poison": -0.2
+}
+move_speed = 2.6
+run_speed = 6.2
+aggro_range = 13.0
+collision_radius = 0.55
+collision_height = 1.1
+gold = Vector2i(16, 32)
+loot_table = &"sky"
+health_bar_height = 1.6

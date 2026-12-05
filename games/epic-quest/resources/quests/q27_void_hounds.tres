@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q27_void_hounds"
+title = "Гончие пустоты"
+description = "Охотник Мор держит последний лагерь у разлома. Гончие пустоты рыщут вокруг — проредите стаи."
+objective = "Убить гончих пустоты"
+target = &"void_hound"
+count = 20
+giver = &"abyss_hunter"
+requires = PackedStringArray()
+min_level = 60
+xp_reward = 160000
+gold_reward = 18000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Стаи поредели. Можно идти глубже."

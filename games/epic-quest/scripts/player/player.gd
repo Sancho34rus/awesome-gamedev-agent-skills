@@ -65,6 +65,7 @@ func _ready() -> void:
 	add_child(model)
 	model.scale = Vector3.ONE * 0.82
 	model.build(GameState.appearance, GameState.class_id, GameState.equipment)
+	Vfx.contact_shadow(self, 0.75)
 
 	status = StatusEffects.new()
 	status.name = "Status"

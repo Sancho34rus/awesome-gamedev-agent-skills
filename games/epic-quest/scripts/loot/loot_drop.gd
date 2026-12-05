@@ -31,6 +31,19 @@ var _landed_at := 0.0
 var _flying_home := false
 
 static var _beam_shader: Shader
+const HOVER := 0.6
+
+
+## Thin glowing edge in the rarity colour around the item's own silhouette.
+func _outline(root: Node3D, col: Color, rarity: int) -> void:
+	var ov := ShaderMaterial.new()
+	ov.shader = load("res://assets/shaders/overlay_fx.gdshader")
+	ov.set_shader_parameter(&"flash", 0.0)
+	ov.set_shader_parameter(&"rim_color", col.lerp(Color.WHITE, 0.15))
+	ov.set_shader_parameter(&"rim", 0.35 + 0.12 * rarity)
+	for mi in ModelLibrary.meshes(root):
+		mi.material_overlay = ov
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 static func spawn_item(origin: Vector3, it: ItemInstance) -> LootDrop:
@@ -65,11 +78,19 @@ func _ready() -> void:
 		add_to_group(&"interactable")
 		add_to_group(&"loot")
 		var dat := item.data()
-		_visual = ItemVisuals.build(dat, item.rarity, 0.75 if dat.is_equipment() else 0.45)
+		# the real item model, big enough to recognise from the game camera,
+		# slightly tilted so a blade never shows only its edge
+		_visual = ItemVisuals.build(dat, item.rarity, 1.05 if dat.is_equipment() else 0.62)
 		add_child(_visual)
-		_visual.position.y = 0.45
+		_visual.position.y = HOVER
+		(_visual.get_child(0) as Node3D).rotation.z = 0.32
+		_outline(_visual, Rarity.color(item.rarity), item.rarity)
 		if item.rarity >= Rarity.UNCOMMON:
 			_make_beam(Rarity.color(item.rarity), item.rarity)
+		if item.rarity >= Rarity.RARE:
+			var sp := Vfx.emitter(self, Rarity.color(item.rarity), 6 + item.rarity * 2, 0.05, 1.4, Vector3(0, 0.6, 0), Vector3(0.35, 0.1, 0.35))
+			if sp:
+				sp.position.y = 0.1
 		_label = Label3D.new()
 		_label.text = item.display_name() + (" ×%d" % item.quantity if item.quantity > 1 else "")
 		_label.modulate = Rarity.color(item.rarity)
@@ -101,23 +122,19 @@ func _ready() -> void:
 			c.position = Vector3(randf_range(-0.15, 0.15), 0.1 + i * 0.05, randf_range(-0.15, 0.15))
 			c.rotation = Vector3(randf_range(-0.4, 0.4), randf() * TAU, randf_range(-0.4, 0.4))
 			c.scale = Vector3.ONE * 0.9
-		var glow := Vfx.glow_ball(Color(1.0, 0.8, 0.3), 0.12, false)
-		_visual.add_child(glow)
-		glow.position.y = 0.2
+		var sp2 := Vfx.emitter(_visual, Color(1.0, 0.85, 0.35), 4, 0.04, 0.9, Vector3(0, 0.5, 0), Vector3(0.2, 0.05, 0.2))
+		if sp2:
+			sp2.position.y = 0.15
 
 
 func _make_beam(col: Color, rarity: int) -> void:
 	if _beam_shader == null:
 		_beam_shader = load("res://assets/shaders/loot_beam.gdshader")
 	_beam = MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	var h := 2.5 + rarity * 1.2
-	cyl.height = h
-	cyl.top_radius = 0.18 + rarity * 0.02
-	cyl.bottom_radius = 0.32 + rarity * 0.03
-	cyl.cap_top = false
-	cyl.cap_bottom = false
-	_beam.mesh = cyl
+	var quad := QuadMesh.new()
+	var h := 2.2 + rarity * 1.0
+	quad.size = Vector2(0.55 + rarity * 0.06, h)
+	_beam.mesh = quad
 	var mat := ShaderMaterial.new()
 	mat.shader = _beam_shader
 	mat.set_shader_parameter(&"beam_color", col)
@@ -150,7 +167,7 @@ func _process(delta: float) -> void:
 		return
 	if _visual:
 		_visual.rotation.y += delta * 1.4
-		_visual.position.y = (0.45 if item else 0.0) + sin(_age * 2.5) * 0.08
+		_visual.position.y = (HOVER if item else 0.0) + sin(_age * 2.5) * 0.08
 	var p2 := get_tree().get_first_node_in_group(&"player") as Player
 	if p2 == null or p2.is_dead() or _picked:
 		return

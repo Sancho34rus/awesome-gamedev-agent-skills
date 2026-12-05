@@ -1,14 +1,26 @@
-// Vertical rarity beam over dropped items.
+// Rarity light pillar over dropped items: a thin quad that always turns to
+// the camera around the vertical axis, so from the top-down view it reads as
+// a narrow ray of light instead of a coloured ring.
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 beam_color : source_color = vec4(1.0, 0.6, 0.1, 1.0);
 uniform float intensity = 1.0;
 
+void vertex() {
+	vec3 up = normalize(MODEL_MATRIX[1].xyz) * length(MODEL_MATRIX[1].xyz);
+	vec3 side = normalize(cross(up, INV_VIEW_MATRIX[2].xyz)) * length(MODEL_MATRIX[0].xyz);
+	vec3 fwd = normalize(cross(side, up));
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(side, 0.0), vec4(up, 0.0), vec4(fwd, 0.0), MODEL_MATRIX[3]);
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+}
+
 void fragment() {
-	float h = UV.y;
-	float edge = pow(sin(UV.x * 3.14159), 2.0);
-	float fade = pow(h, 1.6) * (0.75 + 0.25 * sin(TIME * 4.0 + (1.0 - h) * 8.0));
-	ALBEDO = beam_color.rgb * intensity * 1.5;
-	ALPHA = clamp(fade * edge * beam_color.a * intensity, 0.0, 1.0);
+	float h = 1.0 - UV.y;   // 0 at the ground, 1 at the top
+	float core = exp(-pow((UV.x - 0.5) * 7.0, 2.0));
+	float glow = exp(-pow((UV.x - 0.5) * 3.2, 2.0)) * 0.35;
+	float fade = pow(1.0 - h, 1.4) * (0.8 + 0.2 * sin(TIME * 4.0 - h * 9.0));
+	float base = smoothstep(0.0, 0.06, h);
+	ALBEDO = mix(beam_color.rgb, vec3(1.0), core * 0.45) * intensity * 1.6;
+	ALPHA = clamp((core + glow) * fade * base * beam_color.a * intensity, 0.0, 1.0);
 }

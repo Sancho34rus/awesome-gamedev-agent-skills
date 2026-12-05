@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_xc43x"]
+
+[resource]
+script = ExtResource("1_xc43x")
+id = &"fallen_seraph"
+display_name = "Падший серафим"
+family = &"orc"
+model_path = "res://assets/models/monsters/Orc.glb"
+model_scale = 1.0
+tint = Color(0.95, 0.95, 0.88, 1)
+tint_strength = 0.6
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "Death",
+&"hit": "HitReact",
+&"idle": "Idle",
+&"run": "Run",
+&"spawn": "Yes",
+&"taunt": "Wave",
+&"walk": "Walk"
+}
+attacks = Array[Dictionary]([{
+"anim": "Punch",
+"cooldown": 1.4,
+"kind": "melee",
+"mult": 0.9,
+"name": "Удар кулаком",
+"radius": 1.6,
+"range": 2.0,
+"windup": 0.35
+}, {
+"anim": "Weapon",
+"cooldown": 4.5,
+"kind": "melee",
+"mult": 1.8,
+"name": "Удар дубиной",
+"radius": 2.4,
+"range": 2.6,
+"status": "stun",
+"telegraph": true,
+"windup": 0.8
+}, {
+"anim": "Wave",
+"cooldown": 15.0,
+"kind": "buff",
+"mult": 0.0,
+"name": "Боевой клич",
+"radius": 10.0,
+"range": 12.0,
+"windup": 0.6
+}])
+base_hp = 600.0
+hp_per_level = 54.0
+base_damage = 38.0
+damage_per_level = 5.0
+armor = 46.0
+run_speed = 5.0
+aggro_range = 12.0
+collision_radius = 0.7
+collision_height = 2.3
+xp = 152
+gold = Vector2i(20, 40)
+loot_table = &"sky"
+health_bar_height = 3.0
+resistances = {
+&"fire": 0.4,
+&"lightning": 0.4
+}

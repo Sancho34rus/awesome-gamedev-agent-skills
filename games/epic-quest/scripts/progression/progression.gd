@@ -2,7 +2,7 @@ class_name Progression
 extends RefCounted
 ## Experience curve and attribute conversion rules.
 
-const MAX_LEVEL := 60
+const MAX_LEVEL := 100
 const TALENT_POINTS_PER_LEVEL := 1
 
 ## Secondary stats granted by one point of each attribute.

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"spiked_shield_r2"
+display_name = "Закалённый щит"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+category = 1
+slot = &"off_hand"
+weapon_type = &"shield"
+item_level = 18
+base_stats = {
+&"armor": Vector2(46, 56),
+&"attack": Vector2(10, 18)
+}
+visual_parts = PackedStringArray("Knight:Spike_Shield")
+icon = &"shield"
+class_restriction = PackedStringArray()
+base_price = 228
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+rank = 2

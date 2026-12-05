@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_cloak_r2"
+display_name = "Закалённый плащ"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(13, 19),
+&"vitality": Vector2(3, 9)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.78, 0.84, 0.95, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 41
+source_text = "Пустыня Солнца, подземелья VI–VII"
+item_level = 18
+required_level = 16
+tint_strength = 0.62
+rank = 2

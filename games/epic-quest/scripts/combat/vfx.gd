@@ -13,6 +13,8 @@ static var _particle_mat: StandardMaterial3D
 static var _soft_tex: GradientTexture2D
 static var _slash_meshes: Dictionary = {}
 static var _sphere: SphereMesh
+static var _shadow_mat: ShaderMaterial
+static var _shadow_quad: QuadMesh
 static var _quad: QuadMesh
 
 
@@ -64,6 +66,25 @@ static func particle_material() -> StandardMaterial3D:
 		_particle_mat.no_depth_test = false
 		_particle_mat.disable_receive_shadows = true
 	return _particle_mat
+
+
+## Soft contact shadow lying flat under a character (child of `parent`).
+static func contact_shadow(parent: Node3D, radius: float) -> MeshInstance3D:
+	if _shadow_mat == null:
+		_shadow_mat = ShaderMaterial.new()
+		_shadow_mat.shader = load("res://assets/shaders/contact_shadow.gdshader")
+		_shadow_quad = QuadMesh.new()
+		_shadow_quad.size = Vector2(2, 2)
+		_shadow_quad.orientation = PlaneMesh.FACE_Y
+	var mi := MeshInstance3D.new()
+	mi.name = "ContactShadow"
+	mi.mesh = _shadow_quad
+	mi.material_override = _shadow_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.scale = Vector3(radius, 1.0, radius)
+	mi.position.y = 0.04
+	parent.add_child(mi)
+	return mi
 
 
 static func glow_material(color: Color, power := 1.5) -> ShaderMaterial:

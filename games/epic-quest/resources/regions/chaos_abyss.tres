@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_data.gd" id="1_rd"]
+
+[resource]
+script = ExtResource("1_rd")
+id = &"chaos_abyss"
+display_name = "Бездна Хаоса"
+description = "Разорванный мир под чёрным небом: пустоши пустоты, ядовитые озёра, крепость рыцарей и Сердце Бездны, где пробуждается Пожиратель Миров."
+min_level = 60
+max_level = 70
+scene_path = "res://scenes/worlds/chaos_abyss.tscn"
+color = Color(0.7, 0.35, 1, 1)
+boss_name = "Пожиратель Миров"
+order = 6

@@ -60,6 +60,23 @@ static func problems() -> Array[String]:
 	for m: MonsterData in GameDB.monsters.values():
 		if m.attacks.is_empty():
 			out.append("%s: no attacks" % m.id)
+	# hero and monster models are smoothed at import (tools/import/smooth_models.gd):
+	# the 622-triangle wolf must come out subdivided
+	var wolf := ModelLibrary.template("res://assets/models/monsters/Wolf.glb")
+	var wolf_tris := 0
+	if wolf:
+		for mi in ModelLibrary.meshes(wolf):
+			for si in mi.mesh.get_surface_count():
+				wolf_tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	if wolf_tris < 2000:
+		out.append("models are not smoothed (wolf has %d triangles)" % wolf_tris)
+	# rank gear: every rank II-VI exists for the base items
+	var ranks := {}
+	for d: ItemData in GameDB.items.values():
+		ranks[d.rank] = int(ranks.get(d.rank, 0)) + 1
+	for r in range(2, 7):
+		if int(ranks.get(r, 0)) < 20:
+			out.append("only %d items of rank %d" % [int(ranks.get(r, 0)), r])
 	return out
 
 

@@ -273,7 +273,7 @@ func is_skill_unlocked(sk: SkillData) -> bool:
 
 
 func can_rank_talent(t: TalentData) -> bool:
-	if talent_points <= 0 or int(talents.get(t.id, 0)) >= t.max_rank:
+	if talent_points <= 0 or int(talents.get(t.id, 0)) >= t.max_rank or level < t.min_level:
 		return false
 	return points_in_branch(t.branch) >= t.points_required()
 
@@ -344,7 +344,7 @@ func equip_preview(item: ItemInstance) -> Dictionary:
 	if eq.get(slot) != null and eq[slot] != item:
 		removed.append(eq[slot])
 	var d := item.data()
-	if d.slot == &"main_hand" and d.two_handed and eq.get(&"off_hand") != null:
+	if d.slot == &"main_hand" and takes_both_hands(d) and eq.get(&"off_hand") != null:
 		removed.append(eq[&"off_hand"])
 		eq.erase(&"off_hand")
 	eq[slot] = item
@@ -369,6 +369,16 @@ static func stat_diff(before: Dictionary, after: Dictionary) -> Array[Dictionary
 	return out
 
 
+## Does this main-hand weapon take both hands for the current class? Mages and
+## druids hold a staff in one hand: a tome, a totem or a shield fits the other.
+func takes_both_hands(d: ItemData) -> bool:
+	if d == null or not d.two_handed:
+		return false
+	if d.weapon_type == &"staff" and class_id in [&"druid", &"mage"]:
+		return false
+	return true
+
+
 func can_equip(item: ItemInstance) -> Dictionary:
 	var d := item.data()
 	if d == null or not d.is_equipment():
@@ -384,7 +394,7 @@ func can_equip(item: ItemInstance) -> Dictionary:
 		if not cd.allowed_offhands.has(String(d.weapon_type)):
 			return {"ok": false, "msg": "%s не может держать это в левой руке" % cd.display_name}
 		var main: ItemInstance = equipment.get(&"main_hand")
-		if main and main.data().two_handed:
+		if main and takes_both_hands(main.data()):
 			return {"ok": false, "msg": "Двуручное оружие занимает обе руки"}
 	return {"ok": true, "msg": ""}
 
@@ -399,14 +409,14 @@ func equip(item: ItemInstance, from_bag := true, forced_slot: StringName = &"") 
 	var to_bag: Array[ItemInstance] = []
 	if equipment.get(slot) != null:
 		to_bag.append(equipment[slot])
-	if d.slot == &"main_hand" and d.two_handed and equipment.get(&"off_hand") != null:
+	if d.slot == &"main_hand" and takes_both_hands(d) and equipment.get(&"off_hand") != null:
 		to_bag.append(equipment[&"off_hand"])
 	var needed := to_bag.size() - (1 if from_bag else 0)
 	if needed > inventory.free_slots():
 		return {"ok": false, "msg": "Инвентарь переполнен"}
 	if from_bag:
 		inventory.items.erase(item)
-	if d.slot == &"main_hand" and d.two_handed:
+	if d.slot == &"main_hand" and takes_both_hands(d):
 		equipment.erase(&"off_hand")
 	equipment[slot] = item
 	item.is_new = false

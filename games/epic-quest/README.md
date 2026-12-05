@@ -1,14 +1,16 @@
 # Epic Quest — Путь героя
 
 A 3D fantasy action-RPG made with **Godot 4.7** with the skills in this repository.
-The UI is in Russian. It has five regions from level 1 to 50 joined by a
+The UI is in Russian. It has seven regions from level 1 to 70 joined by a
 waystone teleport network: **Emerald Meadows** (levels 1–6) with the town of
 **Dubrava** (Дубрава), the **Enchanted Forest** (Зачарованный лес, 5–12), the
 **Desert of the Sun** (Пустыня Солнца, 12–25), the **Ice Mountains** (Ледяные
-горы, 25–38) and the **Burning Hell** (Пылающий Ад, 38–50).
-It contains 6 classes, 23 quests, 34 monsters, five three-phase bosses, loot
-with rarities and sets, crafting, a stash, a talent tree, eleven farm
-dungeons, hour-long blessings, and saving.
+горы, 25–38), the **Burning Hell** (Пылающий Ад, 38–50), the **Sky Kingdom**
+(Небесное королевство, 50–60) and the **Chaos Abyss** (Бездна Хаоса, 60–70).
+The hero levels up to **100**. It contains 6 classes, 29 quests, 46 monsters,
+seven bosses, 230 items in six gear ranks, loot with rarities and sets,
+crafting, a stash, a four-branch talent tree, fifteen farm dungeons (up to
+level 100), hour-long blessings, and saving.
 
 ## World
 
@@ -29,6 +31,14 @@ dungeons, hour-long blessings, and saving.
 - **Burning Hell** (38–50): the Последний оплот camp, the ash wastes, lava
   lakes, titan bones, the executioners' citadel, the ash altars and the flame
   throne of the **Владыка Пепла**.
+- **Sky Kingdom** (50–60): the Небесная гавань camp above the clouds, storm
+  cliffs, the cloud lake, golden ruins, the guardians' bastion, the star
+  observatory and the Star Temple of the **Падший бог Этерии**. Cloud wolves,
+  storm wisps, sky guardians, star mages and fallen seraphs.
+- **Chaos Abyss** (60–70): the rift camp, the void wastes, poison pools, the
+  broken spire, the void fortress, the chaos altars and the Heart of the Abyss
+  where the **Пожиратель Миров** wakes. Void hounds, chaos slimes, void
+  knights, chaos warlocks and abyss brutes.
 - Each new region has a camp with five NPCs (quest giver, gear trader,
   smith, alchemist, priest with blessings), a stash, the dungeon gate, seven
   waystones, 18 monster packs and a chain of three quests ending with its boss.
@@ -40,18 +50,35 @@ dungeons, hour-long blessings, and saving.
   available. Travel is blocked in combat. A region opens at its minimum level
   or after the previous region's boss is defeated.
 - **Farm dungeons** (Подземелья): the gates by the south road of Dubrava, or
-  the "Подземелья для прокачки…" button in the teleport window, list eleven
+  the "Подземелья для прокачки…" button in the teleport window, list fifteen
   tiers: I Затопленные катакомбы (from level 1), II Склеп костей (3),
   III Волчьи норы (5), IV Казармы налётчиков (7), V Чертог теней (10),
   VI Бездна (14), VII Песчаные гробницы (20), VIII Ледяные копи (25),
-  IX Чертоги троллей (31), X Огненные недра (37) and XI Бездна Пепла (44, up
-  to level 50). Gates stand in Dubrava and in the three new camps. Each tier is a closed round hall. Monsters of the tier's
+  IX Чертоги троллей (31), X Огненные недра (37), XI Бездна Пепла (44),
+  XII Небесная цитадель (50), XIII Разлом Хаоса (60), XIV Чертог вечности (70)
+  and XV Престол богов (85, monsters up to level 100). Gates stand in Dubrava
+  and in every region camp. Each tier is a closed round hall. Monsters of the tier's
   levels walk out of four gates straight to the hero and come back 2.5–3 s
   after they die, so you can stand in the middle with auto-battle on and level
   up. In the hall, auto-battle holds its spot: it fights what comes within 7 m
   (or what shoots at you) instead of running to the gates. The exit portal
   shows kills and XP for the visit. The save always keeps the spot outside, so
   loading starts by the gates. Falling in a dungeon brings you back outside.
+- **Talents** (Пассивные tab): each class has three branches of five rows.
+  Rows 1–3 come from the class data; row 4, the branch master (5 ranks),
+  needs 9 points in the branch, and row 5, the branch peak (3 ranks, usually
+  boosting the class ultimate), needs 12. The fourth branch, **Мастерство**,
+  is shared by all classes and opens at level 40: power, toughness, life and
+  fortune, 15 ranks each. 117 ranks in total for the 99 points a level-100
+  hero earns, so a point always has a place to go.
+- **Gear ranks**: thirty base items (weapons for every class, shields, tomes,
+  armour, rings, amulets) also come in ranks II Закалённый (item level 18),
+  III Рунный (32), IV Драконий (46), V Небесный (62) and VI Божественный (80),
+  with stronger stats, their own colour and the rank in the tooltip. Drops
+  favour gear near the monster's level; the workshop shows ranks up to ten
+  levels ahead and crafts them from their required level.
+- **Two hands**: bows, crossbows and greatweapons take both hands. Mages and
+  druids hold a staff in one hand, so a tome, totem or shield fits the other.
 - **Blessings**: the priestess Агния in Dubrava and the druid Ольха in the
   forest sell five buffs that last one hour (power, protection, speed, wisdom,
   fortune). All five together cost 20% less. The time left is saved.
@@ -193,7 +220,9 @@ gamepad covers combat, pause and closing windows.
 |---|---|
 | `scripts/autoload/` | EventBus, Settings, GameDB, GameState, Quests, SaveManager, Audio, SceneRouter |
 | `scripts/data/` | Resource classes: items, classes, skills, talents, monsters, quests, regions, recipes |
-| `resources/` | 146 generated `.tres` data files (`tools/generate_data.gd`, `tools/generate_classes.gd`) |
+| `resources/` | 384 generated `.tres` data files (`tools/generate_data.gd`, `tools/generate_classes.gd`, the Python generators in `tools/gen/`: rank gear, monsters, loot tables, quests) |
+| `scripts/data/talent_extra.gd` | Talent rows 4–5 of every class branch and the shared Мастерство branch, added when GameDB loads |
+| `tools/import/` | Import script that smooths hero and monster models (Loop subdivision) |
 | `scripts/player/`, `scripts/combat/` | Hero controller, modular hero model, camera, skills, VFX, projectiles |
 | `scripts/enemies/` | Enemy AI and the multi-phase boss |
 | `scripts/world/` | Procedural terrain, vegetation, the Emerald Meadows layout, NPCs, chests, spawners |
@@ -235,7 +264,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 597 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 725 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
@@ -250,9 +279,10 @@ and **any engine or script error logged during the run is a failure**:
   hall, monsters that walk to a standing hero, auto-battle that holds its spot
   while kills, XP and fast respawns pile up, the save made inside, the map, the
   exit, the teleport button, tier VI levels and falling in a dungeon.
-- **Regions 12–50.** Region data and level ranges, every monster's model, loot
+- **Regions 12–70.** Region data and level ranges, every monster's model, loot
   and summons, boss multipliers against ordinary monsters, dungeon tiers up to
-  50, then travel to the desert, the ice mountains and hell: arrival, waystones,
+  level 100, then travel to the desert, the ice mountains, hell, the sky
+  kingdom and the chaos abyss: arrival, waystones,
   camp NPCs and services, the dungeon gate, monster packs and levels, the boss
   arena, the map, and each region's three quests through the dialogues.
 - **This round's UI.** Hidden PC buttons (keys still work), potions in a row
@@ -261,7 +291,14 @@ and **any engine or script error logged during the run is a failure**:
 - **Travel.** Waystone placement, attuning, the teleport window, travel to the
   forest and back, the forest's NPCs, monsters, blessings and quests q12–q14,
   and the region in the save.
-- **Talents.** Every talent is ranked, then reset for gold.
+- **Talents.** Every talent is ranked, then reset for gold. Every class has
+  four branches and at least 99 ranks; the branch peak waits for 12 points,
+  mastery for level 40, and a level-100 hero spends all 99 points.
+- **Graphics round.** A druid wears a staff and a shield together, a
+  greatsword still blocks the off-hand, rank gear and its tooltip, the
+  smoothed wolf and hero meshes (skin weights kept), contact shadows and the
+  rim-lit monster material, a dropped sword showing as a sword with a rarity
+  outline and a camera-facing ray, and MSAA with fine LOD on the phone preset.
 - **Trade and crafting.** Sell, buy back, "sell all junk", buy, salvage, every
   forge and alchemy recipe, and the stash.
 - **World.** All three chests, including the locked one, and every area.
@@ -287,8 +324,9 @@ and **any engine or script error logged during the run is a failure**:
 Both tests end by leaving the world and checking that **no orphan nodes** are
 left behind.
 
-`--only=` takes one of: fonts, items, classes, quests, talents, trade, chests,
-soak, presets, keys, saves, auto, detour, travel, farm, craft, mouse.
+`--only=` takes one or more (comma-separated) of: fonts, items, classes,
+quests, talents, trade, chests, soak, presets, keys, saves, auto, detour,
+travel, regions, round, farm, craft, mouse, gfx.
 
 ## Export
 
@@ -329,9 +367,26 @@ Graphics: procedural terrain with bump-mapped grass, roads with pebbles, rock
 strata, sand ripples and wet shores; water with depth colour, shore foam and
 refraction; layered wind and per-plant colour on foliage; a sky with lit
 clouds and sun glow; character materials (skin, hair, cloth, metal) with fine
-detail and rim light. High adds SSAO, volumetric fog, 4-split shadows and MSAA;
-Ultra adds SSIL, screen-space reflections, soft shadows and MSAA 4×.
+detail and rim light.
+
+Hero and monster models are **smoothed at import**: `tools/import/smooth_models.gd`
+(set as the import script of every character and monster `.glb`) runs one
+level of Loop subdivision on each mesh, welded by position so UV seams do not
+tear, with blended skin weights and smooth normals. The low-poly facets
+disappear (see `docs/smooth_models_before_after.png`). The original triangles
+stay as the far LOD. Monsters get a rim-lit material with soft specular and
+back-light, and every character stands on a soft contact shadow.
+
+Ground loot is the item's own 3D model, about a metre tall and slightly
+tilted, with a thin outline in the rarity colour. Uncommon and better items
+add a narrow light ray that turns to the camera, so it never reads as a
+coloured ring from above. Rare and better items also give off sparks.
+
+Medium (the phone default) uses MSAA 2× and FSR upscaling. High adds SSAO,
+SSIL, volumetric fog, 4-split shadows and MSAA 4×. Ultra adds screen-space
+reflections and soft shadows. Shadow maps are 4096 px on PC and 2048 px on
+phones.
 
 On weak presets, the decorative border forest is thinned. Tree shadows are
-turned off, and meshes switch to their simplified LODs earlier. The playable
+turned off, and meshes switch to their simplified LODs a little earlier. The playable
 area stays identical on every preset.

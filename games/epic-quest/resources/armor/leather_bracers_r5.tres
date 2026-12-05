@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"leather_bracers_r5"
+display_name = "Небесные наручи"
+description = "Ранг V. Металл с парящих островов, лёгкий как облако."
+category = 1
+slot = &"gloves"
+base_stats = {
+&"agility": Vector2(11, 22),
+&"armor": Vector2(32, 54),
+&"attack_speed": Vector2(0.016, 0.048)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_ArmLeft", "Rogue:Rogue_ArmRight")
+icon = &"gloves"
+class_restriction = PackedStringArray()
+base_price = 82
+source_text = "Небесное королевство, подземелье XII"
+item_level = 62
+required_level = 60
+tint = Color(0.5, 0.88, 1.0, 1)
+tint_strength = 0.62
+rank = 5
+min_rarity = 1

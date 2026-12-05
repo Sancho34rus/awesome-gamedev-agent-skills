@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"sage_ring_r6"
+display_name = "Божественное кольцо"
+description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+category = 2
+slot = &"ring"
+item_level = 80
+base_stats = {
+&"cooldown_reduction": Vector2(0.035, 0.07),
+&"intellect": Vector2(43, 71),
+&"mp_regen": Vector2(7, 14)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 330
+source_text = "Бездна Хаоса, подземелье XIII, боссы"
+required_level = 78
+tint = Color(1.0, 0.84, 0.36, 1)
+tint_strength = 0.62
+rank = 6
+min_rarity = 1

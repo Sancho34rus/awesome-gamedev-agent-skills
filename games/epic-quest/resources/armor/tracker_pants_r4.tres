@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"tracker_pants_r4"
+display_name = "Драконьи штаны"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 1
+slot = &"legs"
+base_stats = {
+&"armor": Vector2(39, 54),
+&"move_speed": Vector2(0.029, 0.058)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_LegLeft", "Rogue:Rogue_LegRight")
+icon = &"legs"
+class_restriction = PackedStringArray()
+base_price = 74
+source_text = "Пылающий Ад, подземелья X–XI"
+item_level = 46
+required_level = 44
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+rank = 4

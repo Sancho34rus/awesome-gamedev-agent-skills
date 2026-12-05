@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"grove_totem_r2"
+display_name = "Закалённый тотем"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+category = 1
+slot = &"off_hand"
+weapon_type = &"tome"
+item_level = 18
+base_stats = {
+&"hp_regen": Vector2(1, 3),
+&"max_hp": Vector2(44, 73),
+&"spell_power": Vector2(17, 26)
+}
+visual_parts = PackedStringArray("Mage:Spellbook")
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+icon = &"tome"
+class_restriction = PackedStringArray()
+base_price = 104
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+rank = 2

@@ -19,11 +19,15 @@ static func describe(it: ItemInstance, compare := true) -> String:
 		kind = WEAPON_NAMES.get(d.weapon_type, kind)
 		if d.two_handed and d.weapon_type != &"bow" and d.weapon_type != &"crossbow" and d.weapon_type != &"staff":
 			kind += " (двуручное)"
+		elif d.weapon_type == &"staff":
+			kind += " (маг и друид держат одной рукой)"
 	elif d.slot != &"":
 		kind = String(GameState.SLOT_NAMES.get(d.slot, kind)) if d.slot != &"ring" else "Кольцо"
 	s += "[color=#%s]%s[/color]  [color=#b0a890]%s[/color]\n" % [col, Rarity.display_name(it.rarity), kind]
 	if d.is_equipment():
 		s += "[color=#b0a890]Уровень предмета %d[/color]" % it.item_level
+		if d.rank > 1:
+			s += "   [color=#ffd36a]Ранг %s[/color]" % ["I", "II", "III", "IV", "V", "VI", "VII"][clampi(d.rank - 1, 0, 6)]
 		if d.required_level > 1:
 			var req_col := "e8e0d0" if GameState.level >= d.required_level else "ff6a60"
 			s += "   [color=#%s]Треб. уровень %d[/color]" % [req_col, d.required_level]

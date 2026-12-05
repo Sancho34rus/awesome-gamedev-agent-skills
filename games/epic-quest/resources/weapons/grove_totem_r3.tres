@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"grove_totem_r3"
+display_name = "Рунный тотем"
+description = "Ранг III. Руны северных кузнецов светятся в темноте."
+category = 1
+slot = &"off_hand"
+weapon_type = &"tome"
+item_level = 32
+base_stats = {
+&"hp_regen": Vector2(3, 5),
+&"max_hp": Vector2(75, 126),
+&"spell_power": Vector2(30, 45)
+}
+visual_parts = PackedStringArray("Mage:Spellbook")
+tint = Color(0.58, 0.52, 1.0, 1)
+tint_strength = 0.62
+icon = &"tome"
+class_restriction = PackedStringArray()
+base_price = 154
+source_text = "Ледяные горы, подземелья VIII–IX"
+required_level = 30
+rank = 3

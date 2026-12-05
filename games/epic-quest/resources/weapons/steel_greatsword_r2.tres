@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"steel_greatsword_r2"
+display_name = "Закалённый двуручник"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+slot = &"main_hand"
+weapon_type = &"greatsword"
+two_handed = true
+item_level = 18
+base_stats = {
+&"attack": Vector2(44, 58)
+}
+visual_parts = PackedStringArray("Knight:2H_Sword")
+icon = &"greatsword"
+class_restriction = PackedStringArray()
+base_price = 104
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+rank = 2

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ancient_oak_staff_r2"
+display_name = "Закалённый посох рощи"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 18
+base_stats = {
+&"spell_power": Vector2(59, 75),
+&"max_hp": Vector2(53, 94)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+icon = &"staff"
+class_restriction = PackedStringArray("druid")
+base_price = 228
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+rank = 2

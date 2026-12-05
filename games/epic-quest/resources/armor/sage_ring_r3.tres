@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"sage_ring_r3"
+display_name = "Рунное кольцо"
+description = "Ранг III. Руны северных кузнецов светятся в темноте."
+category = 2
+slot = &"ring"
+item_level = 32
+base_stats = {
+&"cooldown_reduction": Vector2(0.026, 0.052),
+&"intellect": Vector2(15, 25),
+&"mp_regen": Vector2(3, 5)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 168
+source_text = "Ледяные горы, подземелья VIII–IX"
+required_level = 30
+tint = Color(0.58, 0.52, 1.0, 1)
+tint_strength = 0.62
+rank = 3

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"wizard_hat_r2"
+display_name = "Закалённая шляпа"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(9, 16),
+&"intellect": Vector2(6, 9),
+&"max_mp": Vector2(32, 47)
+}
+visual_parts = PackedStringArray("Mage:Mage_Hat")
+icon = &"hat"
+class_restriction = PackedStringArray()
+base_price = 47
+source_text = "Пустыня Солнца, подземелья VI–VII"
+item_level = 18
+required_level = 16
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+rank = 2

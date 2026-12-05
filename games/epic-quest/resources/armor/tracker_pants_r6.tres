@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"tracker_pants_r6"
+display_name = "Божественные штаны"
+description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+category = 1
+slot = &"legs"
+base_stats = {
+&"armor": Vector2(73, 102),
+&"move_speed": Vector2(0.035, 0.07)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_LegLeft", "Rogue:Rogue_LegRight")
+icon = &"legs"
+class_restriction = PackedStringArray()
+base_price = 110
+source_text = "Бездна Хаоса, подземелье XIII, боссы"
+item_level = 80
+required_level = 78
+tint = Color(1.0, 0.84, 0.36, 1)
+tint_strength = 0.62
+rank = 6
+min_rarity = 1

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"grove_totem_r4"
+display_name = "Драконий тотем"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 1
+slot = &"off_hand"
+weapon_type = &"tome"
+item_level = 46
+base_stats = {
+&"hp_regen": Vector2(4, 7),
+&"max_hp": Vector2(112, 186),
+&"spell_power": Vector2(45, 67)
+}
+visual_parts = PackedStringArray("Mage:Spellbook")
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+icon = &"tome"
+class_restriction = PackedStringArray()
+base_price = 203
+source_text = "Пылающий Ад, подземелья X–XI"
+required_level = 44
+rank = 4

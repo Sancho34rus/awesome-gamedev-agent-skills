@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"plate_gauntlets_r2"
+display_name = "Закалённые рукавицы"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+category = 1
+slot = &"gloves"
+item_level = 18
+base_stats = {
+&"armor": Vector2(18, 24),
+&"attack": Vector2(3, 9)
+}
+visual_parts = PackedStringArray("Knight:Knight_ArmLeft", "Knight:Knight_ArmRight")
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+icon = &"gloves"
+class_restriction = PackedStringArray()
+base_price = 41
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+rank = 2

@@ -50,6 +50,16 @@ func _ready() -> void:
 
 
 # ------------------------------------------------------------------ helpers
+## `--only=a,b,c` runs several sections; an empty filter runs everything.
+func _want(only: String, names: Array) -> bool:
+	if only == "":
+		return true
+	for part in only.split(","):
+		if part.strip_edges() in names:
+			return true
+	return false
+
+
 func _check(cond: bool, what: String) -> void:
 	_checks += 1
 	if cond:
@@ -174,50 +184,52 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
-	if only in ["", "fonts"]:
+	if _want(only, ["", "fonts"]):
 		var turned := CombatMath.turn_towards(Vector3(0, 0, 1), Vector3(0, 0, -1), 0.5)
 		var turned2 := CombatMath.turn_towards(Vector3(0.0001, 0, 1), Vector3(-0.0001, 0, -1), 1.0)
 		_check(is_equal_approx(turned.length(), 1.0) and absf(turned.z) < 0.01 and turned2.distance_to(Vector3(0, 0, -1)) < 0.01, "turning to the opposite direction is stable")
 		_fonts_and_icons()
 		_no_errors("font/icon checks")
-	if only in ["", "items"]:
+	if _want(only, ["", "items"]):
 		await _items()
 		_no_errors("item checks")
-	if only in ["", "classes"]:
+	if _want(only, ["", "classes"]):
 		for cid: StringName in GameDB.class_order:
 			await _class_combat(cid)
-	if only in ["", "quests", "talents", "trade", "chests"]:
+	if _want(only, ["", "quests", "talents", "trade", "chests"]):
 		await _quest_chain()
-	if only in ["", "talents"]:
+	if _want(only, ["", "talents"]):
 		await _talents()
-	if only in ["", "trade"]:
+	if _want(only, ["", "trade"]):
 		await _trade_and_craft()
-	if only in ["", "chests"]:
+	if _want(only, ["", "chests"]):
 		await _chests()
-	if only in ["", "soak"]:
+	if _want(only, ["", "soak"]):
 		await _soak()
-	if only in ["", "presets"]:
+	if _want(only, ["", "presets"]):
 		await _preset_parity()
-	if only in ["", "keys"]:
+	if _want(only, ["", "keys"]):
 		await _key_rebinding()
-	if only in ["", "saves"]:
+	if _want(only, ["", "saves"]):
 		await _save_robustness()
-	if only in ["", "auto"]:
+	if _want(only, ["", "auto"]):
 		await _auto_hunt_and_loot()
-	if only in ["", "auto", "detour"]:
+	if _want(only, ["", "auto", "detour"]):
 		await _auto_detour()
-	if only in ["", "travel"]:
+	if _want(only, ["", "travel"]):
 		await _travel_and_forest()
-	if only in ["", "regions"]:
+	if _want(only, ["", "regions"]):
 		await _high_regions()
-	if only in ["", "round"]:
+	if _want(only, ["", "round"]):
 		await _feedback_round()
-	if only in ["", "farm"]:
+	if _want(only, ["", "farm"]):
 		await _farm_dungeons()
-	if only in ["", "craft"]:
+	if _want(only, ["", "craft"]):
 		await _workshop_and_professions()
-	if only in ["", "mouse"]:
+	if _want(only, ["", "mouse"]):
 		await _mouse_controls()
+	if _want(only, ["", "gfx"]):
+		await _gfx_round()
 	_finish()
 
 
@@ -467,26 +479,188 @@ func _travel_and_forest() -> void:
 	_no_errors("travel")
 
 
+# ------------------------------------------------------------------ smooth models, loot looks, druid shield
+func _gfx_round() -> void:
+	_section("Smooth models, item-shaped loot, staff + shield, graphics presets")
+	# a druid (and a mage) holds a staff in one hand, so a shield or tome fits
+	_new_hero(&"druid", 12)
+	var staff := ItemInstance.make(&"ancient_oak_staff", 1)
+	var shield := ItemInstance.make(&"bark_shield", 1)
+	GameState.inventory.add(staff)
+	GameState.inventory.add(shield)
+	var r1: Dictionary = GameState.equip(staff)
+	var r2: Dictionary = GameState.equip(shield)
+	_check(bool(r1.get("ok", false)) and bool(r2.get("ok", false)) and GameState.equipped_in(&"off_hand") == shield and GameState.equipped_in(&"main_hand") == staff,
+		"druid wears a staff and a bark shield together (%s / %s)" % [r1.get("msg", ""), r2.get("msg", "")])
+	_new_hero(&"knight", 12)
+	var gs := ItemInstance.make(&"steel_greatsword", 1)
+	GameState.inventory.add(gs)
+	GameState.equip(gs)
+	var sh2 := ItemInstance.make(&"spiked_shield", 1)
+	_check(not bool(GameState.can_equip(sh2).get("ok", true)), "a greatsword still takes both hands")
+	# rank gear: the tooltip names the rank, high ranks need the level
+	var r5 := ItemInstance.make(&"iron_sword_r5", 1)
+	_check(r5 != null and r5.data().rank == 5 and not bool(GameState.can_equip(r5).get("ok", true)), "rank V sword exists and needs its level")
+	if r5:
+		_check(ItemTooltip.describe(r5, false).contains("Ранг V"), "tooltip shows the rank")
+	# models: the wolf is subdivided and smooth-shaded
+	var wolf := ModelLibrary.template("res://assets/models/monsters/Wolf.glb")
+	var tris := 0
+	for mi in ModelLibrary.meshes(wolf):
+		for si in mi.mesh.get_surface_count():
+			tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+	_check(tris >= 2000, "monster models are smoothed at import (wolf %d triangles)" % tris)
+	var knight := ModelLibrary.template("res://assets/models/characters/Knight.glb")
+	var body := knight.find_child("Knight_Body", true, false) as MeshInstance3D
+	_check(body != null and body.skin != null and (body.mesh.surface_get_arrays(0)[Mesh.ARRAY_BONES] as PackedInt32Array).size() > 0, "smoothed hero parts keep their skin weights")
+	# in the world: monsters get the creature material and a contact shadow
+	_new_hero(&"archer", 4)
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	await _secs(1.0)
+	var en := _nearest_enemy(player)
+	_check(en != null and en.find_child("ContactShadow", false, false) != null and player.find_child("ContactShadow", false, false) != null, "hero and monsters stand on a soft contact shadow")
+	if en:
+		var rim := false
+		for mi2 in ModelLibrary.meshes(en):
+			var m := mi2.get_active_material(0) as StandardMaterial3D
+			if m and m.rim_enabled:
+				rim = true
+		_check(rim, "monsters use the rim-lit creature material")
+	# loot lies on the ground as the item itself, not a coloured ring
+	var it := LootGenerator.create(&"iron_sword", 4, Rarity.EPIC)
+	var drop := LootDrop.spawn_item(player.global_position + Vector3(2, 1, 0), it)
+	await _secs(1.0)
+	var meshes := ModelLibrary.meshes(drop)
+	var beam_ok := false
+	var model_ok := false
+	for mi3 in meshes:
+		if mi3.mesh is QuadMesh and mi3.material_override is ShaderMaterial:
+			beam_ok = true
+		if mi3.material_overlay != null and not (mi3.mesh is PrimitiveMesh):
+			model_ok = true
+	_check(model_ok, "a dropped sword shows the sword model with a rarity outline")
+	_check(beam_ok and not meshes.any(func(x: MeshInstance3D) -> bool: return x.mesh is CylinderMesh), "the rarity ray is a camera-facing pillar, no cylinder ring")
+	var b := ModelLibrary.bounds(drop)
+	_check(b.size.length() > 0.9, "the dropped item is big enough to recognise (%.2f m)" % b.size.length())
+	drop.queue_free()
+	# graphics presets: smoothing and LOD keep characters round on phones
+	var q0 := Settings.quality
+	Settings.apply_preset(1)
+	await _frames(2)
+	var vp := get_viewport()
+	_check(vp.msaa_3d == Viewport.MSAA_2X and vp.mesh_lod_threshold <= 1.5, "medium preset: MSAA x2 and fine mesh LOD")
+	Settings.apply_preset(q0)
+	_no_errors("gfx round")
+
+
+# ------------------------------------------------------------------ talents up to level 100
+## Every class has 4 branches: 3 class branches of 5 rows plus the shared
+## "Мастерство" branch from level 40, and enough ranks for all points earned
+## by level 100. The deep rows unlock by points in the branch.
+func _talent_depth() -> void:
+	_section("Talents up to level 100: deep rows and the mastery branch")
+	# the next sections keep playing with the current hero: restore it after
+	var saved := GameState.to_dict()
+	var saved_q := Quests.to_dict()
+	await _talent_depth_body()
+	GameState.from_dict(saved)
+	Quests.from_dict(saved_q)
+	GameState.mark_dirty()
+	_no_errors("talent depth")
+
+
+func _talent_depth_body() -> void:
+	_check(Progression.MAX_LEVEL == 100, "the level cap is 100 (%d)" % Progression.MAX_LEVEL)
+	for cd: CharacterClassData in GameDB.classes.values():
+		var total := 0
+		var per_branch := {}
+		var ids := {}
+		var bad: Array[String] = []
+		for t: TalentData in cd.talents:
+			total += t.max_rank
+			per_branch[t.branch] = int(per_branch.get(t.branch, 0)) + 1
+			if ids.has(t.id):
+				bad.append("duplicate " + String(t.id))
+			ids[t.id] = true
+			if t.display_name == "" or t.description == "":
+				bad.append("empty " + String(t.id))
+		var earned := (Progression.MAX_LEVEL - 1) * Progression.TALENT_POINTS_PER_LEVEL
+		_check(cd.branch_names.size() == 4 and per_branch.size() == 4, "%s: 4 talent branches (%s)" % [cd.id, ", ".join(cd.branch_names)])
+		_check(total >= earned, "%s: %d talent ranks for %d points earned by level 100" % [cd.id, total, earned])
+		_check(bad.is_empty(), "%s: talents have unique ids and texts %s" % [cd.id, ", ".join(bad)])
+	# rules: a peak talent needs 12 points in its branch, mastery needs level 40
+	_new_hero(&"mage", 30)
+	var cd2 := GameState.class_data()
+	var peak: TalentData = null
+	var mastery: TalentData = null
+	for t: TalentData in cd2.talents:
+		if t.branch == 0 and t.tier == 4:
+			peak = t
+		if t.branch == TalentExtra.MASTERY_BRANCH and mastery == null:
+			mastery = t
+	_check(peak != null and mastery != null, "mage has a branch peak and mastery talents")
+	if peak == null or mastery == null:
+		return
+	GameState.talent_points = 200
+	_check(not GameState.can_rank_talent(peak), "the peak is locked with an empty branch")
+	_check(not GameState.can_rank_talent(mastery), "mastery is locked below level %d" % TalentExtra.MASTERY_LEVEL)
+	var guard := 0
+	while GameState.points_in_branch(0) < peak.points_required() and guard < 60:
+		guard += 1
+		for t: TalentData in cd2.talents:
+			if t.branch == 0 and t != peak and GameState.can_rank_talent(t):
+				GameState.rank_talent(t)
+				break
+	_check(GameState.points_in_branch(0) >= 12 and GameState.rank_talent(peak), "the peak opens after 12 points in the branch (%d)" % GameState.points_in_branch(0))
+	while GameState.level < TalentExtra.MASTERY_LEVEL:
+		GameState.add_xp(60000)
+	var st0 := GameState.compute_stats(false)
+	_check(GameState.rank_talent(mastery), "mastery opens at level %d" % TalentExtra.MASTERY_LEVEL)
+	var st1 := GameState.compute_stats(false)
+	var grew := false
+	for k in mastery.stats_per_rank:
+		if float(st1.get(k, 0.0)) > float(st0.get(k, 0.0)):
+			grew = true
+	_check(grew, "a mastery rank raises the hero's stats")
+	# a level-100 hero can spend every point
+	_new_hero(&"mage", 1)
+	while GameState.level < Progression.MAX_LEVEL:
+		GameState.add_xp(5000000)
+	var pts := GameState.talent_points
+	var spent := 0
+	var progress := true
+	while progress:
+		progress = false
+		for t: TalentData in cd2.talents:
+			if GameState.can_rank_talent(t) and GameState.rank_talent(t):
+				spent += 1
+				progress = true
+	_check(GameState.level == 100 and pts == 99 and GameState.talent_points == 0 and spent == pts, "a level-100 hero spends all %d points (%d spent)" % [pts, spent])
+
+
 # ------------------------------------------------------------------ regions 12–50
 const HIGH_REGIONS := [
 	[&"desert_sun", &"oasis", &"desert_elder", &"sand_colossus", [&"q15_jackals", &"q16_tomb", &"q17_colossus"]],
 	[&"ice_mountains", &"fang_post", &"ice_captain", &"ice_giant", [&"q18_frost_wolves", &"q19_barrow", &"q20_giant"]],
 	[&"burning_hell", &"last_bastion", &"hell_paladin", &"ash_lord", [&"q21_hellhounds", &"q22_citadel", &"q23_ash_lord"]],
+	[&"sky_kingdom", &"sky_harbour", &"sky_keeper", &"fallen_god", [&"q24_storm", &"q25_seraphs", &"q26_fallen_god"]],
+	[&"chaos_abyss", &"rift_camp", &"abyss_hunter", &"world_eater", [&"q27_void_hounds", &"q28_void_knights", &"q29_world_eater"]],
 ]
 
 
 func _high_regions() -> void:
-	_section("Regions up to level 50: desert, ice mountains, hell")
+	_section("Regions up to level 70: desert, ice mountains, hell, sky kingdom, chaos abyss")
 	# data: every region up to 50 is playable, levels follow each other
 	var prev_max := 0
 	var playable := 0
 	for r: RegionData in GameDB.regions_sorted():
-		if r.max_level <= 50:
+		if r.max_level <= 70:
 			_check(r.scene_path != "" and ResourceLoader.exists(r.scene_path), "%s has a scene" % r.id)
 			_check(r.min_level <= prev_max + 1 or prev_max == 0, "%s starts where the previous region ends (%d → %d)" % [r.id, prev_max, r.min_level])
 			prev_max = r.max_level
 			playable += 1
-	_check(playable >= 5 and prev_max == 50, "five playable regions up to level 50 (%d, max %d)" % [playable, prev_max])
+	_check(playable >= 7 and prev_max == 70, "seven playable regions up to level 70 (%d, max %d)" % [playable, prev_max])
 	for row: Array in HIGH_REGIONS:
 		var md := GameDB.get_monster(row[3])
 		_check(md != null and md.is_boss and md.display_name == GameDB.get_region(row[0]).boss_name, "%s boss %s is a real boss" % [row[0], row[3]])
@@ -500,7 +674,7 @@ func _high_regions() -> void:
 			if a.has("summon") and GameDB.get_monster(StringName(a["summon"])) == null:
 				missing.append("%s summon %s" % [m.id, a["summon"]])
 	_check(missing.is_empty(), "every monster has a model, a loot table and real summons%s" % ("" if missing.is_empty() else ": " + ", ".join(missing)))
-	_check(GameDB.monsters.size() >= 34, "the bestiary grew (%d monsters)" % GameDB.monsters.size())
+	_check(GameDB.monsters.size() >= 46, "the bestiary grew (%d monsters)" % GameDB.monsters.size())
 	# boss toughness: bosses get extra HP and damage, ordinary monsters do not
 	var bd := GameDB.get_monster(&"sand_colossus")
 	var b := Boss.new()
@@ -519,7 +693,7 @@ func _high_regions() -> void:
 	b.free()
 	plain.free()
 	guard.free()
-	# dungeons go up to level 50
+	# dungeons go up to level 100
 	var top := 0
 	var bad_mobs: Array[String] = []
 	for t: Dictionary in FarmDungeons.TIERS:
@@ -528,7 +702,7 @@ func _high_regions() -> void:
 			if GameDB.get_monster(StringName(mid)) == null:
 				bad_mobs.append("%s:%s" % [t["id"], mid])
 	_check(bad_mobs.is_empty(), "every dungeon monster exists %s" % ", ".join(bad_mobs))
-	_check(top >= 50 and FarmDungeons.TIERS.size() >= 11, "farm dungeons reach level 50 (%d tiers, top %d)" % [FarmDungeons.TIERS.size(), top])
+	_check(top >= Progression.MAX_LEVEL and FarmDungeons.TIERS.size() >= 15, "farm dungeons reach level %d (%d tiers, top %d)" % [Progression.MAX_LEVEL, FarmDungeons.TIERS.size(), top])
 	# travel into each region and look around
 	_new_hero(&"berserker", 12)
 	for row: Array in HIGH_REGIONS:
@@ -1466,6 +1640,7 @@ func _talents() -> void:
 	_check(GameState.talent_points == 40 and GameState.gold == gold0 - GameState.level * 25, "talents reset: points back, %d gold paid" % (gold0 - GameState.gold))
 	_check(GameState.compute_stats(false) != stats_before or ranked == 0, "talents affected stats")
 	ui.call("close_window")
+	await _talent_depth()
 	_no_errors("talents")
 
 

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ravager_axe_r2"
+display_name = "Закалённая секира"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+slot = &"main_hand"
+weapon_type = &"greataxe"
+two_handed = true
+item_level = 18
+base_stats = {
+&"attack": Vector2(59, 75),
+&"crit_chance": Vector2(0.011, 0.034)
+}
+visual_parts = PackedStringArray("Barbarian:2H_Axe")
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+icon = &"greataxe"
+class_restriction = PackedStringArray()
+base_price = 209
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+rank = 2

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"bark_shield_r4"
+display_name = "Драконий щит из коры"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 1
+slot = &"off_hand"
+weapon_type = &"shield"
+item_level = 46
+base_stats = {
+&"armor": Vector2(126, 168),
+&"max_hp": Vector2(211, 316),
+&"spell_power": Vector2(56, 84),
+&"hp_regen": Vector2(4, 7)
+}
+visual_parts = PackedStringArray("Knight:Round_Shield")
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+icon = &"shield"
+class_restriction = PackedStringArray("druid")
+base_price = 425
+source_text = "Пылающий Ад, подземелья X–XI"
+required_level = 44
+rank = 4

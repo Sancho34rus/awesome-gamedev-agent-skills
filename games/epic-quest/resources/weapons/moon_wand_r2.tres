@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"moon_wand_r2"
+display_name = "Закалённый жезл"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+slot = &"main_hand"
+weapon_type = &"wand"
+item_level = 18
+base_stats = {
+&"max_mp": Vector2(40, 67),
+&"spell_power": Vector2(45, 59)
+}
+damage_type = &"arcane"
+visual_parts = PackedStringArray("Mage:1H_Wand")
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+icon = &"wand"
+class_restriction = PackedStringArray()
+base_price = 180
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+rank = 2

@@ -34,6 +34,7 @@ enum Category { WEAPON, ARMOR, ACCESSORY, CONSUMABLE, MATERIAL, QUEST }
 @export var mana_amount := 0.0          ## consumables: fraction of max mp
 @export var source_text := ""
 @export var drop_weight := 1.0
+@export var rank := 1                   ## gear rank I–VI (I = the original items; II–VI from level 18, 32, 46, 62, 80)
 @export var can_drop := true
 
 

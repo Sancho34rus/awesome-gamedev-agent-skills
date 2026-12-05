@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"sage_ring_r2"
+display_name = "Закалённое кольцо"
+description = "Ранг II. Сталь, закалённая в жаре пустыни."
+category = 2
+slot = &"ring"
+item_level = 18
+base_stats = {
+&"cooldown_reduction": Vector2(0.023, 0.046),
+&"intellect": Vector2(9, 15),
+&"mp_regen": Vector2(1, 3)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 114
+source_text = "Пустыня Солнца, подземелья VI–VII"
+required_level = 16
+tint = Color(0.78, 0.84, 0.95, 1)
+tint_strength = 0.62
+rank = 2

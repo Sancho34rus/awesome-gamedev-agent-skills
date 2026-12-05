@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_cloak_r5"
+display_name = "Небесный плащ"
+description = "Ранг V. Металл с парящих островов, лёгкий как облако."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(43, 65),
+&"vitality": Vector2(11, 32)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.5, 0.88, 1.0, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 101
+source_text = "Небесное королевство, подземелье XII"
+item_level = 62
+required_level = 60
+tint_strength = 0.62
+rank = 5
+min_rarity = 1

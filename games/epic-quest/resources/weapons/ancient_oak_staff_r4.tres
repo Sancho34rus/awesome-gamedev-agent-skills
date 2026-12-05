@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ancient_oak_staff_r4"
+display_name = "Драконий посох рощи"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 46
+base_stats = {
+&"spell_power": Vector2(158, 201),
+&"max_hp": Vector2(143, 251)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+icon = &"staff"
+class_restriction = PackedStringArray("druid")
+base_price = 444
+source_text = "Пылающий Ад, подземелья X–XI"
+required_level = 44
+rank = 4

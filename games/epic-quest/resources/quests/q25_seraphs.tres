@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q25_seraphs"
+title = "Падшие серафимы"
+description = "Серафимы, служившие богу Этерии, обезумели вместе с ним. Останови их."
+objective = "Победить падших серафимов"
+target = &"fallen_seraph"
+count = 16
+giver = &"sky_keeper"
+requires = PackedStringArray("q24_storm")
+min_level = 54
+xp_reward = 120000
+gold_reward = 15000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Серафимы обрели покой. Остался лишь их господин."

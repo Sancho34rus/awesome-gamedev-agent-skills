@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"sage_ring_r4"
+display_name = "Драконье кольцо"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 2
+slot = &"ring"
+item_level = 46
+base_stats = {
+&"cooldown_reduction": Vector2(0.029, 0.058),
+&"intellect": Vector2(22, 37),
+&"mp_regen": Vector2(4, 7)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 222
+source_text = "Пылающий Ад, подземелья X–XI"
+required_level = 44
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+rank = 4

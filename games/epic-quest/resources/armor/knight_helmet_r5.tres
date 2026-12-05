@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_helmet_r5"
+display_name = "Небесный шлем"
+description = "Ранг V. Металл с парящих островов, лёгкий как облако."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(86, 119),
+&"max_hp": Vector2(108, 216)
+}
+visual_parts = PackedStringArray("Knight:Knight_Helmet")
+icon = &"helmet"
+class_restriction = PackedStringArray()
+base_price = 114
+source_text = "Небесное королевство, подземелье XII"
+item_level = 62
+required_level = 60
+tint = Color(0.5, 0.88, 1.0, 1)
+tint_strength = 0.62
+rank = 5
+min_rarity = 1

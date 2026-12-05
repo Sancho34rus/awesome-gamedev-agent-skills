@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"arcane_mantle_r4"
+display_name = "Драконье наплечье"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 1
+slot = &"shoulders"
+item_level = 46
+base_stats = {
+&"armor": Vector2(15, 23),
+&"intellect": Vector2(15, 23),
+&"max_mp": Vector2(76, 114)
+}
+visual_parts = PackedStringArray("Mage:Mage_Cape")
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 74
+source_text = "Пылающий Ад, подземелья X–XI"
+required_level = 44
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+rank = 4

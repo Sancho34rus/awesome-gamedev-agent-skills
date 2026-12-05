@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ranger_hood_r6"
+display_name = "Божественный капюшон"
+description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+category = 1
+slot = &"helmet"
+item_level = 80
+base_stats = {
+&"agility": Vector2(29, 43),
+&"armor": Vector2(57, 86),
+&"dodge": Vector2(0.018, 0.035)
+}
+visual_parts = PackedStringArray("Rogue_Hooded:Rogue_Head_Hooded")
+icon = &"hood"
+class_restriction = PackedStringArray()
+base_price = 165
+source_text = "Бездна Хаоса, подземелье XIII, боссы"
+required_level = 78
+tint = Color(1.0, 0.84, 0.36, 1)
+tint_strength = 0.62
+rank = 6
+min_rarity = 1

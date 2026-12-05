@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"wizard_hat_r6"
+display_name = "Божественная шляпа"
+description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(44, 73),
+&"intellect": Vector2(29, 44),
+&"max_mp": Vector2(145, 218)
+}
+visual_parts = PackedStringArray("Mage:Mage_Hat")
+icon = &"hat"
+class_restriction = PackedStringArray()
+base_price = 137
+source_text = "Бездна Хаоса, подземелье XIII, боссы"
+item_level = 80
+required_level = 78
+tint = Color(1.0, 0.84, 0.36, 1)
+tint_strength = 0.62
+rank = 6
+min_rarity = 1

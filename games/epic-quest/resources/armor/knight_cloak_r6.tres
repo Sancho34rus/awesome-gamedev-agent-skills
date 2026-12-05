@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_cloak_r6"
+display_name = "Божественный плащ"
+description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(58, 87),
+&"vitality": Vector2(15, 44)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(1.0, 0.84, 0.36, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 121
+source_text = "Бездна Хаоса, подземелье XIII, боссы"
+item_level = 80
+required_level = 78
+tint_strength = 0.62
+rank = 6
+min_rarity = 1

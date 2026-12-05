@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ancient_oak_staff_r5"
+display_name = "Небесный посох рощи"
+description = "Ранг V. Металл с парящих островов, лёгкий как облако."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 62
+base_stats = {
+&"spell_power": Vector2(224, 285),
+&"max_hp": Vector2(204, 356)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(0.5, 0.88, 1.0, 1)
+tint_strength = 0.62
+icon = &"staff"
+class_restriction = PackedStringArray("druid")
+base_price = 552
+source_text = "Небесное королевство, подземелье XII"
+required_level = 60
+rank = 5
+min_rarity = 1

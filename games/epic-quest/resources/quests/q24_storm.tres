@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q24_storm"
+title = "Грозовые духи"
+description = "Хранительница Селеста просит усмирить грозовых духов, что рвут мосты между островами."
+objective = "Усмирить грозовых духов"
+target = &"storm_wisp"
+count = 18
+giver = &"sky_keeper"
+requires = PackedStringArray()
+min_level = 50
+xp_reward = 90000
+gold_reward = 12000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 3
+completion_text = "Мосты держатся. Небеса снова спокойны — пока."

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"plate_chest_r5"
+display_name = "Небесный нагрудник"
+description = "Ранг V. Металл с парящих островов, лёгкий как облако."
+category = 1
+slot = &"chest"
+base_stats = {
+&"armor": Vector2(173, 216),
+&"max_hp": Vector2(216, 324)
+}
+visual_parts = PackedStringArray("Knight:Knight_Body")
+tint = Color(0.5, 0.88, 1.0, 1)
+tint_strength = 0.62
+icon = &"chest"
+class_restriction = PackedStringArray()
+base_price = 161
+source_text = "Небесное королевство, подземелье XII"
+item_level = 62
+required_level = 60
+rank = 5
+min_rarity = 1

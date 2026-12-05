@@ -114,7 +114,7 @@ static func from_dict(d: Dictionary) -> ItemInstance:
 	it.rarity = SaveUtil.integer(d.get("r"))
 	if data:
 		it.rarity = clampi(it.rarity, data.min_rarity, data.max_rarity)
-	it.item_level = clampi(SaveUtil.integer(d.get("lvl"), 1), 1, 99)
+	it.item_level = clampi(SaveUtil.integer(d.get("lvl"), 1), 1, 120)
 	var st := SaveUtil.dict(d.get("stats"))
 	for k in st:
 		it.stats[StringName(str(k))] = SaveUtil.num(st[k])

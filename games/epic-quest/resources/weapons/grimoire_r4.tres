@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"grimoire_r4"
+display_name = "Драконий гримуар"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 1
+slot = &"off_hand"
+weapon_type = &"tome"
+item_level = 46
+base_stats = {
+&"max_mp": Vector2(114, 190),
+&"spell_power": Vector2(38, 61)
+}
+visual_parts = PackedStringArray("Mage:Spellbook")
+icon = &"tome"
+class_restriction = PackedStringArray()
+base_price = 166
+source_text = "Пылающий Ад, подземелья X–XI"
+required_level = 44
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+rank = 4

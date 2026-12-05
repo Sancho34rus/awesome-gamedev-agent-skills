@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ancient_oak_staff_r3"
+display_name = "Рунный посох рощи"
+description = "Ранг III. Руны северных кузнецов светятся в темноте."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 32
+base_stats = {
+&"spell_power": Vector2(105, 133),
+&"max_hp": Vector2(95, 167)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(0.58, 0.52, 1.0, 1)
+tint_strength = 0.62
+icon = &"staff"
+class_restriction = PackedStringArray("druid")
+base_price = 336
+source_text = "Ледяные горы, подземелья VIII–IX"
+required_level = 30
+rank = 3

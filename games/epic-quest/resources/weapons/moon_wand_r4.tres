@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"moon_wand_r4"
+display_name = "Драконий жезл"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+slot = &"main_hand"
+weapon_type = &"wand"
+item_level = 46
+base_stats = {
+&"max_mp": Vector2(107, 179),
+&"spell_power": Vector2(122, 158)
+}
+damage_type = &"arcane"
+visual_parts = PackedStringArray("Mage:1H_Wand")
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+icon = &"wand"
+class_restriction = PackedStringArray()
+base_price = 351
+source_text = "Пылающий Ад, подземелья X–XI"
+required_level = 44
+rank = 4

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"hunting_bow_r4"
+display_name = "Драконий лук"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+slot = &"main_hand"
+weapon_type = &"bow"
+two_handed = true
+base_stats = {
+&"attack": Vector2(70, 93)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"bow"
+icon = &"bow"
+class_restriction = PackedStringArray()
+base_price = 81
+source_text = "Пылающий Ад, подземелья X–XI"
+item_level = 46
+required_level = 44
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+rank = 4

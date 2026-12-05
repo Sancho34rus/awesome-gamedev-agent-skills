@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_cloak_r3"
+display_name = "Рунный плащ"
+description = "Ранг III. Руны северных кузнецов светятся в темноте."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(21, 32),
+&"vitality": Vector2(5, 16)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.58, 0.52, 1.0, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 61
+source_text = "Ледяные горы, подземелья VIII–IX"
+item_level = 32
+required_level = 30
+tint_strength = 0.62
+rank = 3

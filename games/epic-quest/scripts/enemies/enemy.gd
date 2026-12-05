@@ -114,6 +114,7 @@ func _ready() -> void:
 	status.immune = data.is_boss
 	add_child(status)
 	_build_model(sc)
+	Vfx.contact_shadow(self, data.collision_radius * sc * 1.5)
 	_build_ui()
 	_wander_target = home
 	_wander_wait = randf_range(0.5, 3.0)
@@ -163,13 +164,11 @@ func _build_model(sc: float) -> void:
 		_overlay.set_shader_parameter(&"rim_color", TIER_COLORS[tier])
 	for mi in _meshes:
 		mi.material_overlay = _overlay
-		if data.tint_strength > 0.0 and mi.mesh:
+		if mi.mesh:
 			for s in mi.mesh.get_surface_count():
-				var m := mi.mesh.surface_get_material(s) as StandardMaterial3D
+				var m := mi.get_active_material(s) as StandardMaterial3D
 				if m:
-					var dup := m.duplicate() as StandardMaterial3D
-					dup.albedo_color = m.albedo_color.lerp(data.tint, data.tint_strength)
-					mi.set_surface_override_material(s, dup)
+					mi.set_surface_override_material(s, ModelLibrary.creature_material(m, data.tint, data.tint_strength))
 	if tier >= 2:
 		_aura = Vfx.emitter(self, TIER_COLORS[tier], 12, 0.25, 1.2, Vector3(0, 1.2, 0), Vector3(data.collision_radius, 0.2, data.collision_radius) * sc)
 		if _aura:

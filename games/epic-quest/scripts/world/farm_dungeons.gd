@@ -41,6 +41,18 @@ const TIERS: Array[Dictionary] = [
 	{"id": &"d11", "roman": "XI", "name": "Бездна Пепла", "min_level": 44, "levels": Vector2i(45, 50),
 		"monsters": ["demon_brute", "infernal_knight", "ash_warlock", "hellhound", "magma_slime", "demon_brute"], "count": 12, "respawn": 3.0,
 		"color": Color(1.0, 0.25, 0.2), "desc": "Самые опасные демоны Этерии."},
+	{"id": &"d12", "roman": "XII", "name": "Небесная цитадель", "min_level": 50, "levels": Vector2i(51, 60),
+		"monsters": ["cloud_wolf", "storm_wisp", "sky_guardian", "star_mage", "fallen_seraph"], "count": 12, "respawn": 3.0,
+		"color": Color(1.0, 0.92, 0.55), "desc": "Стражи и серафимы небесных островов."},
+	{"id": &"d13", "roman": "XIII", "name": "Разлом Хаоса", "min_level": 60, "levels": Vector2i(61, 70),
+		"monsters": ["void_hound", "chaos_slime", "void_knight", "chaos_warlock", "abyss_brute"], "count": 12, "respawn": 3.0,
+		"color": Color(0.75, 0.4, 1.0), "desc": "Порождения Бездны Хаоса."},
+	{"id": &"d14", "roman": "XIV", "name": "Чертог вечности", "min_level": 70, "levels": Vector2i(71, 85),
+		"monsters": ["void_knight", "fallen_seraph", "abyss_brute", "star_mage", "chaos_warlock", "demon_brute"], "count": 13, "respawn": 3.0,
+		"color": Color(0.45, 0.95, 0.9), "desc": "Испытание для героев после Бездны."},
+	{"id": &"d15", "roman": "XV", "name": "Престол богов", "min_level": 85, "levels": Vector2i(86, 100),
+		"monsters": ["abyss_brute", "void_knight", "fallen_seraph", "chaos_warlock", "sky_guardian", "void_hound"], "count": 14, "respawn": 3.0,
+		"color": Color(1.0, 0.75, 0.25), "desc": "Сильнейшие враги всех миров. До 100 уровня."},
 ]
 
 

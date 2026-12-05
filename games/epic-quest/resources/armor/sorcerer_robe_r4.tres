@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"sorcerer_robe_r4"
+display_name = "Драконья мантия"
+description = "Ранг IV. Выкован в драконьем пламени, хранит его жар."
+category = 1
+slot = &"chest"
+base_stats = {
+&"armor": Vector2(39, 54),
+&"intellect": Vector2(15, 23),
+&"max_mp": Vector2(116, 193)
+}
+visual_parts = PackedStringArray("Mage:Mage_Body")
+icon = &"robe"
+class_restriction = PackedStringArray()
+base_price = 103
+source_text = "Пылающий Ад, подземелья X–XI"
+item_level = 46
+required_level = 44
+tint = Color(1.0, 0.36, 0.26, 1)
+tint_strength = 0.62
+rank = 4

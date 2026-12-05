@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"bark_shield_r6"
+display_name = "Божественный щит из коры"
+description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+category = 1
+slot = &"off_hand"
+weapon_type = &"shield"
+item_level = 80
+base_stats = {
+&"armor": Vector2(247, 329),
+&"max_hp": Vector2(411, 617),
+&"spell_power": Vector2(110, 165),
+&"hp_regen": Vector2(7, 14)
+}
+visual_parts = PackedStringArray("Knight:Round_Shield")
+tint = Color(1.0, 0.84, 0.36, 1)
+tint_strength = 0.62
+icon = &"shield"
+class_restriction = PackedStringArray("druid")
+base_price = 632
+source_text = "Бездна Хаоса, подземелье XIII, боссы"
+required_level = 78
+rank = 6
+min_rarity = 1
