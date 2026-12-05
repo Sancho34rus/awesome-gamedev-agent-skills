@@ -82,3 +82,13 @@ static func ground_height(world: World3D, pos: Vector3, fallback := 0.0) -> floa
 	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 30.0, pos + Vector3.DOWN * 60.0, 1)
 	var hit := world.direct_space_state.intersect_ray(q)
 	return (hit["position"] as Vector3).y if hit else fallback
+
+
+## Turns a horizontal facing vector towards `dir` by fraction `t` of the yaw
+## difference. Unlike Vector3.slerp it is stable for opposite directions.
+static func turn_towards(facing: Vector3, dir: Vector3, t: float) -> Vector3:
+	if Vector2(dir.x, dir.z).length_squared() < 0.000001:
+		return facing
+	var cur := atan2(facing.x, facing.z) if Vector2(facing.x, facing.z).length_squared() > 0.000001 else atan2(dir.x, dir.z)
+	var yaw := lerp_angle(cur, atan2(dir.x, dir.z), clampf(t, 0.0, 1.0))
+	return Vector3(sin(yaw), 0.0, cos(yaw))

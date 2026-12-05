@@ -419,7 +419,7 @@ func _face_towards(pos: Vector3, delta := 1.0) -> void:
 
 
 func _face_dir(dir: Vector3, delta: float) -> void:
-	_facing = _facing.slerp(dir.normalized(), clampf(10.0 * delta, 0.0, 1.0)).normalized()
+	_facing = CombatMath.turn_towards(_facing, dir, 10.0 * delta)
 	_apply_facing()
 
 

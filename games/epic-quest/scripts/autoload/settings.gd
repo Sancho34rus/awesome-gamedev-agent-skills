@@ -24,10 +24,33 @@ var show_fps := false
 var auto_pickup := true
 var camera_shake := true
 var fullscreen := false
+var vsync := true
 var ui_scale := 1.0
+
+## Keyboard actions the player can rebind, in the order shown in Settings.
+const REBINDABLE: Array = [
+	[&"move_forward", "Вперёд"], [&"move_back", "Назад"], [&"move_left", "Влево"], [&"move_right", "Вправо"],
+	[&"jump", "Прыжок"], [&"dodge", "Перекат"], [&"attack", "Атака (кроме ЛКМ)"], [&"heavy_attack", "Сильная атака (кроме ПКМ)"],
+	[&"skill_1", "Навык 1"], [&"skill_2", "Навык 2"], [&"skill_3", "Навык 3"], [&"skill_4", "Навык 4"],
+	[&"ultimate", "Ультимейт"], [&"interact", "Взаимодействие"], [&"target_next", "Следующая цель"],
+	[&"potion_hp", "Зелье здоровья"], [&"potion_mp", "Зелье маны"],
+	[&"menu_inventory", "Сумка"], [&"menu_skills", "Навыки"], [&"menu_quests", "Задания"],
+	[&"menu_map", "Карта"], [&"menu_character", "Герой"],
+]
+## Keys that can never be bound: Esc opens the pause menu / cancels, Alt frees
+## the mouse cursor, Meta belongs to the OS.
+const RESERVED_KEYS: Array[Key] = [KEY_ESCAPE, KEY_ALT, KEY_META]
+const KEY_NAMES := {"Space": "Пробел", "Escape": "Esc", "Enter": "Enter", "Kp Enter": "Num Enter", "Backspace": "Backspace",
+	"Left": "←", "Right": "→", "Up": "↑", "Down": "↓", "Ctrl": "Ctrl", "Shift": "Shift", "Tab": "Tab", "Capslock": "Caps Lock"}
+var key_binds := {}        ## action -> physical keycode the player chose (only changed ones)
+var _default_keys := {}    ## action -> physical keycode from project.godot
 
 
 func _ready() -> void:
+	for entry: Array in REBINDABLE:
+		var ev := _key_event(entry[0])
+		if ev:
+			_default_keys[entry[0]] = ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
 	if is_mobile():
 		apply_preset(1, false)
 		ui_scale = 1.15
@@ -69,6 +92,9 @@ func apply() -> void:
 		# switch to simplified LOD meshes earlier on weak devices
 		vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 1.0][clampi(quality, 0, 3)]
 	Engine.max_fps = fps_limit
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
+	_apply_key_binds()
 	var root := get_tree().root if is_inside_tree() else null
 	if root:
 		root.content_scale_factor = clampf(ui_scale, 0.8, 1.25)
@@ -111,8 +137,10 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	for key in ["quality", "render_scale", "shadows", "vegetation_density", "particle_density", "view_distance",
 			"post_effects", "fps_limit", "master_volume", "sfx_volume", "music_volume", "camera_sensitivity",
-			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "ui_scale"]:
+			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale"]:
 		cfg.set_value("settings", key, get(key))
+	for action: StringName in key_binds:
+		cfg.set_value("keys", String(action), int(key_binds[action]))
 	cfg.save(path)
 
 
@@ -128,6 +156,8 @@ func reset_defaults() -> void:
 	auto_pickup = true
 	camera_shake = true
 	fullscreen = false
+	vsync = true
+	key_binds.clear()
 	ui_scale = 1.15 if is_mobile() else 1.0
 	fps_limit = 60
 	apply_preset(1 if is_mobile() else 2, false)
@@ -139,6 +169,99 @@ func load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(path) != OK:
 		return
-	for key in cfg.get_section_keys("settings"):
-		if key in self:
-			set(key, cfg.get_value("settings", key))
+	if cfg.has_section("settings"):
+		for key in cfg.get_section_keys("settings"):
+			if key in self and key != "path":
+				set(key, cfg.get_value("settings", key))
+	key_binds.clear()
+	if cfg.has_section("keys"):
+		for action: String in cfg.get_section_keys("keys"):
+			var k := int(cfg.get_value("keys", action, 0))
+			if _default_keys.has(StringName(action)) and k > 0 and not RESERVED_KEYS.has(k as Key):
+				key_binds[StringName(action)] = k
+
+
+# ------------------------------------------------------------------ key bindings
+func _key_event(action: StringName) -> InputEventKey:
+	if not InputMap.has_action(action):
+		return null
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey:
+			return ev
+	return null
+
+
+## Physical keycode currently bound to `action` (its first keyboard key).
+func key_of(action: StringName) -> Key:
+	return int(key_binds.get(action, _default_keys.get(action, KEY_NONE))) as Key
+
+
+func default_key_of(action: StringName) -> Key:
+	return int(_default_keys.get(action, KEY_NONE)) as Key
+
+
+## Readable name of a key for the current keyboard layout ("Пробел", "Q", "Tab").
+static func key_name(k: Key) -> String:
+	if k == KEY_NONE:
+		return "—"
+	var shown := k
+	if DisplayServer.get_name() != "headless":
+		var mapped := DisplayServer.keyboard_get_keycode_from_physical(k)
+		if mapped != KEY_NONE:
+			shown = mapped
+	var n := OS.get_keycode_string(shown)
+	return String(KEY_NAMES.get(n, n))
+
+
+## Short key hint for HUD buttons/tooltips.
+func key_label(action: StringName) -> String:
+	return key_name(key_of(action))
+
+
+## Binds `k` to `action`. If another action used that key, the two swap keys
+## (so nothing is left unbound). Returns the action that was swapped, or &"".
+func bind_key(action: StringName, k: Key) -> StringName:
+	if not _default_keys.has(action) or RESERVED_KEYS.has(k) or k == KEY_NONE:
+		return &""
+	var old := key_of(action)
+	var swapped: StringName = &""
+	for entry: Array in REBINDABLE:
+		var other: StringName = entry[0]
+		if other != action and key_of(other) == k:
+			_set_bind(other, old)
+			swapped = other
+			break
+	_set_bind(action, k)
+	_apply_key_binds()
+	changed.emit()
+	return swapped
+
+
+func _set_bind(action: StringName, k: Key) -> void:
+	if k == default_key_of(action):
+		key_binds.erase(action)
+	else:
+		key_binds[action] = int(k)
+
+
+func reset_key_binds() -> void:
+	key_binds.clear()
+	_apply_key_binds()
+	changed.emit()
+
+
+func action_title(action: StringName) -> String:
+	for entry: Array in REBINDABLE:
+		if entry[0] == action:
+			return entry[1]
+	return String(action)
+
+
+## Rewrites the first keyboard event of every rebindable action in the InputMap.
+func _apply_key_binds() -> void:
+	for action: StringName in _default_keys:
+		var ev := _key_event(action)
+		if ev == null:
+			continue
+		ev.physical_keycode = key_of(action)
+		ev.keycode = KEY_NONE

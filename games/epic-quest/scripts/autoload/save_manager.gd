@@ -45,27 +45,43 @@ func save_game() -> bool:
 		"state": GameState.to_dict(),
 		"quests": Quests.to_dict(),
 	}
-	if FileAccess.file_exists(save_path):
-		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(backup_path))
-	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	# write to a temporary file first, so a crash or a full disk mid-write never
+	# destroys the existing save
+	var tmp := save_path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		push_error("SaveManager: cannot write %s (%d)" % [save_path, FileAccess.get_open_error()])
+		push_error("SaveManager: cannot write %s (%d)" % [tmp, FileAccess.get_open_error()])
 		return false
 	f.store_string(JSON.stringify(data, "\t"))
 	f.close()
+	if _read(tmp).is_empty():
+		push_error("SaveManager: save verification failed")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+		return false
+	if FileAccess.file_exists(save_path) and not _read(save_path).is_empty():
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(backup_path))
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(save_path))
 	return true
 
 
 func load_game() -> bool:
-	var data := _read(save_path)
-	if data.is_empty():
-		data = _read(backup_path)
-	if data.is_empty():
-		return false
-	data = _migrate(data)
-	GameState.from_dict(data.get("state", {}))
-	Quests.from_dict(data.get("quests", {}))
-	return GameState.has_character
+	for path in [save_path, backup_path]:
+		var data := _read(path)
+		if data.is_empty():
+			continue
+		data = _migrate(data)
+		var state := SaveUtil.dict(data.get("state"))
+		if not SaveUtil.flag(state.get("has_character")):
+			push_warning("SaveManager: %s has no playable character" % path)
+			continue
+		GameState.from_dict(state)
+		if not GameState.has_character:   # e.g. unknown class
+			push_warning("SaveManager: %s cannot be loaded" % path)
+			GameState.reset_new_game()
+			continue
+		Quests.from_dict(SaveUtil.dict(data.get("quests")))
+		return true
+	return false
 
 
 func delete_save() -> void:
@@ -78,9 +94,9 @@ func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	var txt := FileAccess.get_file_as_string(path)
-	var parsed: Variant = JSON.parse_string(txt)
-	if parsed is Dictionary:
-		return parsed
+	var json := JSON.new()
+	if json.parse(txt) == OK and json.data is Dictionary:
+		return json.data
 	push_warning("SaveManager: corrupt save " + path)
 	return {}
 

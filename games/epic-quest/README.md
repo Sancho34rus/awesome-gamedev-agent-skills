@@ -19,16 +19,21 @@ All models, sounds and fonts are committed, so no download is needed.
 
 ## Controls
 
-| Action | Keyboard / mouse | Gamepad | Touch |
+| Action | Keyboard / mouse | Gamepad (Xbox layout) | Touch |
 |---|---|---|---|
 | Move / camera | WASD / mouse | left / right stick | left joystick / drag |
-| Attack / heavy attack | LMB or J / RMB or K | A·B / B·X | buttons |
-| Skills 1–4, ultimate | 1–4, R | | skill buttons |
+| Attack / heavy attack | LMB or J / RMB or K | X / Y | buttons |
+| Skills 1–4, ultimate | 1–4, R | LB, RB, LT, RT, right stick click | skill buttons |
 | Dodge, jump | Shift, Space | B, A | buttons |
-| Interact, next target | E, Tab | | button / tap |
-| Potions HP / MP | Q / F | | buttons |
-| Inventory, skills, quests, map, hero | I, N, L, M, C | | top bar |
-| Pause | Esc | Start | ☰ |
+| Interact, next target | E, Tab | D-pad up, D-pad right | button / tap |
+| Potions HP / MP | Q / F | D-pad down / D-pad left | buttons |
+| Inventory, skills, quests, map, hero | I, N, L, M, C | Back (inventory) | top bar |
+| Pause / close window | Esc | Start / B | ☰ / Back |
+
+Every keyboard key above can be rebound in Settings → "Клавиши". If the new key
+is already taken, the two actions swap keys. Esc, Alt (frees the cursor) and the
+mouse buttons are fixed. Windows are operated with the mouse or touch; the
+gamepad covers combat, pause and closing windows.
 
 ## Layout
 
@@ -56,7 +61,7 @@ godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cos
 ```
 
 `smoke_test.gd` plays the whole slice through the real scenes and buttons, like
-a player would. It runs 159 checks on desktop and 164 on mobile:
+a player would. It runs 160 checks on desktop and 165 on mobile:
 
 - **Main menu.** The menu without a save. Every setting, which must apply live
   and persist. The "About" screen with its licenses.
@@ -78,7 +83,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 132 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 180 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
@@ -96,17 +101,29 @@ and **any engine or script error logged during the run is a failure**:
 - **Soak.** A 25-second fight against live monster AI at the orc camp.
 - **Presets.** The collision layout of the playable world must be identical on
   the Low and Ultra presets.
+- **Keys.** Rebinding with real key presses, Esc to cancel, reserved keys, key
+  swaps, HUD hints, saving, the new key working in game, reset; gamepad skills,
+  Start and B.
+- **Saves.** Truncated, empty, non-JSON, wrongly typed, unknown-class and
+  future-version saves must load safely or be rejected, and the main menu must
+  still open.
 
 `--only=` takes one of: fonts, items, classes, quests, talents, trade, chests,
-soak, presets.
+soak, presets, keys, saves.
 
 ## Settings
 
 The settings screen offers quality presets (Low/Medium for phones, High, and
 Ultra for PC), render scale, shadows, vegetation density, particles, view
-distance, post-effects, FPS limit, a FPS counter, fullscreen (PC), UI scale,
-three volume sliders, camera sensitivity, invert Y, camera shake, damage
-numbers, and auto-pickup. Settings are saved to `user://settings.cfg`.
+distance, post-effects, FPS limit, a FPS counter, fullscreen and VSync (PC),
+UI scale, three volume sliders, camera sensitivity, invert Y, camera shake,
+damage numbers, auto-pickup, and key rebinding (PC). Settings are saved to
+`user://settings.cfg`.
+
+Saves are written to a temporary file, verified, and only then replace the old
+save; the previous save is kept as a backup. A truncated or hand-edited save
+falls back to the backup, and invalid values (unknown items, classes, wrong
+types) are dropped instead of crashing the game.
 
 On weak presets, the decorative border forest is thinned. Tree shadows are
 turned off, and meshes switch to their simplified LODs earlier. The playable

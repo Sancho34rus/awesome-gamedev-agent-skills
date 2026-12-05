@@ -152,6 +152,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			open_window(&"pause", null)
 		get_viewport().set_input_as_handled()
 		return
+	# gamepad B closes the open window (Esc is handled above as pause_menu)
+	if current and event is InputEventJoypadButton and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B and event.pressed:
+		if current_id == &"settings":
+			replace_window(&"pause", null)
+		else:
+			close_window()
+		get_viewport().set_input_as_handled()
+		return
 	for action: StringName in HOTKEYS:
 		if event.is_action_pressed(action):
 			var id: StringName = HOTKEYS[action]
@@ -270,4 +278,6 @@ func _intro() -> void:
 	EventBus.notify.emit("Поговорите со старостой Мироном у церкви (знак «!»)", Color(0.9, 0.9, 0.8))
 	if cd and not InputState.touch_mode:
 		await get_tree().create_timer(3.0).timeout
-		EventBus.notify.emit("WASD — движение, ЛКМ — атака, 1–4 и R — навыки, E — говорить", Color(0.8, 0.85, 0.9))
+		var k := func(a: StringName) -> String: return Settings.key_label(a)
+		EventBus.notify.emit("%s%s%s%s — движение, ЛКМ — атака, %s %s %s %s и %s — навыки, %s — говорить" % [k.call(&"move_forward"), k.call(&"move_left"), k.call(&"move_back"), k.call(&"move_right"),
+			k.call(&"skill_1"), k.call(&"skill_2"), k.call(&"skill_3"), k.call(&"skill_4"), k.call(&"ultimate"), k.call(&"interact")], Color(0.8, 0.85, 0.9))

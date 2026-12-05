@@ -3,6 +3,10 @@ extends UiWindow
 
 var _rows: VBoxContainer
 var _preset: OptionButton
+var _capturing: StringName = &""      ## action waiting for a key press
+var _capture_btn: Button
+var _key_status: Label
+var _status_text := ""
 
 
 func _init() -> void:
@@ -48,6 +52,7 @@ func _build(_ctx: Variant) -> void:
 	_check("Показывать FPS", "show_fps")
 	if not Settings.is_mobile():
 		_check("Полноэкранный режим", "fullscreen")
+		_check("Вертикальная синхронизация (VSync)", "vsync")
 	_slider("Масштаб интерфейса", "ui_scale", 0.8, 1.25, 0.05, true, false)
 	var note := UiTheme.label("* применяется при следующей загрузке локации", 15, UiTheme.TEXT_DIM)
 	_rows.add_child(note)
@@ -61,9 +66,12 @@ func _build(_ctx: Variant) -> void:
 	_check("Тряска камеры", "camera_shake")
 	_check("Числа урона", "damage_numbers")
 	_check("Автоподбор предметов", "auto_pickup")
-	var keys := UiTheme.rich()
-	keys.text = "[color=#b0a890]ПК: WASD — движение · Пробел — прыжок · Shift — перекат · ЛКМ/J — атака · ПКМ/K — сильная атака · 1–4 — навыки · R — ультимейт · E — взаимодействие · Tab — цель · Q/F — зелья · I/N/L/M/C — меню · Esc — пауза · Alt — курсор\nТелефон: левый джойстик — движение, свайп справа — камера, кнопки справа — бой.[/color]"
-	_rows.add_child(keys)
+	if Settings.is_mobile():
+		var keys := UiTheme.rich()
+		keys.text = "[color=#b0a890]Левый джойстик — движение, свайп по правой половине экрана — камера, кнопки справа — бой. Кнопка «Назад» — пауза.[/color]"
+		_rows.add_child(keys)
+	else:
+		_build_keys()
 	var bottom := UiTheme.hbox(12)
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom.add_child(UiTheme.button("Сбросить по умолчанию", func() -> void:
@@ -71,6 +79,91 @@ func _build(_ctx: Variant) -> void:
 		_rebuild(), Vector2(320, 56)))
 	bottom.add_child(UiTheme.button("Готово", close, Vector2(200, 56)))
 	_rows.add_child(bottom)
+
+
+func _build_keys() -> void:
+	_header("Клавиши")
+	var hint := UiTheme.label("Нажмите на клавишу, затем новую клавишу на клавиатуре (Esc — отмена). Если клавиша уже занята, действия поменяются клавишами.", 16, UiTheme.TEXT_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rows.add_child(hint)
+	_key_status = UiTheme.label(_status_text, 17, UiTheme.GOLD, &"bold")
+	_key_status.visible = _status_text != ""
+	_rows.add_child(_key_status)
+	_status_text = ""
+	var grid := GridContainer.new()
+	grid.columns = 2 if available_width() >= 900 else 1
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 6)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rows.add_child(grid)
+	for entry: Array in Settings.REBINDABLE:
+		var action: StringName = entry[0]
+		var h := UiTheme.hbox(8)
+		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var l := UiTheme.label(entry[1], 17)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		h.add_child(l)
+		var changed: bool = Settings.key_of(action) != Settings.default_key_of(action)
+		var b := UiTheme.button(Settings.key_label(action), Callable(), Vector2(150, 42), 17)
+		b.name = "Key_" + String(action)
+		if changed:
+			b.add_theme_color_override("font_color", UiTheme.GOLD)
+		b.pressed.connect(_start_capture.bind(action, b))
+		h.add_child(b)
+		grid.add_child(h)
+	var fixed := UiTheme.label("Неизменяемые: ЛКМ / ПКМ — атаки, мышь — камера, Esc — пауза, Alt — свободный курсор.", 15, UiTheme.TEXT_DIM)
+	fixed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rows.add_child(fixed)
+	var reset := UiTheme.button("Вернуть клавиши по умолчанию", func() -> void:
+		_stop_capture()
+		Settings.reset_key_binds()
+		_save_and_rebuild(), Vector2(0, 46), 17)
+	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_rows.add_child(reset)
+
+
+func _start_capture(action: StringName, b: Button) -> void:
+	_stop_capture()
+	_capturing = action
+	_capture_btn = b
+	b.text = "Нажмите…"
+	b.add_theme_color_override("font_color", UiTheme.GOLD)
+
+
+func _stop_capture() -> void:
+	if _capturing != &"" and is_instance_valid(_capture_btn):
+		_capture_btn.text = Settings.key_label(_capturing)
+	_capturing = &""
+	_capture_btn = null
+
+
+func _input(event: InputEvent) -> void:
+	if _capturing == &"":
+		return
+	if event is InputEventMouseButton and event.pressed:
+		# clicking anywhere else cancels; the click itself still works
+		_stop_capture()
+		return
+	var k := event as InputEventKey
+	if k == null or not k.pressed or k.echo:
+		return
+	get_viewport().set_input_as_handled()
+	var code := k.physical_keycode if k.physical_keycode != KEY_NONE else k.keycode
+	if code == KEY_ESCAPE:
+		_stop_capture()
+		return
+	if Settings.RESERVED_KEYS.has(code):
+		_key_status.text = "Клавишу %s назначить нельзя — выберите другую" % Settings.key_name(code)
+		_key_status.visible = true
+		return
+	var action := _capturing
+	_capturing = &""
+	var swapped := Settings.bind_key(action, code)
+	_status_text = "«%s» — %s" % [Settings.action_title(action), Settings.key_label(action)]
+	if swapped != &"":
+		_status_text += ";  «%s» теперь на %s" % [Settings.action_title(swapped), Settings.key_label(swapped)]
+	_save_and_rebuild()
 
 
 func _header(t: String) -> void:

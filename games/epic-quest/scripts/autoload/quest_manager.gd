@@ -170,9 +170,10 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	reset()
-	var a: Dictionary = d.get("active", {})
+	var a := SaveUtil.dict(d.get("active"))
 	for k in a:
-		if GameDB.get_quest(StringName(k)):
-			active[StringName(k)] = int(a[k])
-	for k in d.get("completed", []):
-		completed.append(StringName(k))
+		if GameDB.get_quest(StringName(str(k))):
+			active[StringName(str(k))] = maxi(0, SaveUtil.integer(a[k]))
+	for k in SaveUtil.names(d.get("completed")):
+		if GameDB.get_quest(k) and not completed.has(k):
+			completed.append(k)

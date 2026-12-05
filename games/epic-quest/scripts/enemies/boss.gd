@@ -236,7 +236,7 @@ func _breath_tick() -> void:
 	if target:
 		var to := target.global_position - global_position
 		to.y = 0.0
-		aim = _facing.slerp(to.normalized(), 0.25).normalized()
+		aim = CombatMath.turn_towards(_facing, to, 0.25)
 		_facing = aim
 		_apply_facing()
 	var rng := float(_attack.get("range", 12.0))

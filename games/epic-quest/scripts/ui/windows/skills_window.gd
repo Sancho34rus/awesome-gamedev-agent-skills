@@ -74,7 +74,9 @@ func _fill_skills() -> void:
 	var p: Player = game_ui.get("world").get("player")
 	if p:
 		slots = p.combat.skill_slots()
-	var hk := ["1", "2", "3", "4", "R"]
+	var hk: Array[String] = []
+	for a: StringName in PlayerCombat.SKILL_INPUTS:
+		hk.append(Settings.key_label(a))
 	for i in slots.size():
 		if slots[i]:
 			keys[slots[i].id] = hk[i]

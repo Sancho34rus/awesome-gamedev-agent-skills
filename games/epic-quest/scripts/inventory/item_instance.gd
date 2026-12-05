@@ -106,16 +106,25 @@ func to_dict() -> Dictionary:
 
 static func from_dict(d: Dictionary) -> ItemInstance:
 	var it := ItemInstance.new()
-	it.uid = int(d.get("uid", _new_uid()))
-	it.base_id = StringName(d.get("id", ""))
-	it.rarity = int(d.get("r", 0))
-	it.item_level = int(d.get("lvl", 1))
-	var st: Dictionary = d.get("stats", {})
+	it.uid = SaveUtil.integer(d.get("uid"), 0)
+	if it.uid <= 0:
+		it.uid = _new_uid()
+	it.base_id = StringName(SaveUtil.text(d.get("id")))
+	var data := it.data()
+	it.rarity = SaveUtil.integer(d.get("r"))
+	if data:
+		it.rarity = clampi(it.rarity, data.min_rarity, data.max_rarity)
+	it.item_level = clampi(SaveUtil.integer(d.get("lvl"), 1), 1, 99)
+	var st := SaveUtil.dict(d.get("stats"))
 	for k in st:
-		it.stats[StringName(k)] = float(st[k])
-	for a in d.get("aff", []):
-		it.affixes.append({"stat": StringName(a["stat"]), "value": float(a["value"])})
-	it.upgrade = int(d.get("up", 0))
-	it.quantity = int(d.get("qty", 1))
-	it.is_new = bool(d.get("new", false))
+		it.stats[StringName(str(k))] = SaveUtil.num(st[k])
+	for a in SaveUtil.arr(d.get("aff")):
+		var ad := SaveUtil.dict(a)
+		if ad.has("stat") and ad.has("value"):
+			it.affixes.append({"stat": StringName(SaveUtil.text(ad["stat"])), "value": SaveUtil.num(ad["value"])})
+	it.upgrade = clampi(SaveUtil.integer(d.get("up")), 0, 10)
+	it.quantity = maxi(1, SaveUtil.integer(d.get("qty"), 1))
+	if data:
+		it.quantity = mini(it.quantity, maxi(1, data.stack_max))
+	it.is_new = SaveUtil.flag(d.get("new"))
 	return it

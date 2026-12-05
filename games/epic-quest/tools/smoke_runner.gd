@@ -232,6 +232,11 @@ func _settings_window(w: Node) -> void:
 	_check(checks.size() >= 7, "settings has %d toggles" % checks.size())
 	_check(sliders.size() >= 8, "settings has %d sliders" % sliders.size())
 	_check(options.size() == 2, "quality + FPS dropdowns")
+	var key_btns := w.find_children("Key_*", "Button", true, false).size()
+	if Settings.is_mobile():
+		_check(key_btns == 0, "no keyboard rebinding on phones")
+	else:
+		_check(key_btns == Settings.REBINDABLE.size(), "key rebinding rows (%d)" % key_btns)
 	settings.master_volume = 0.8
 	for s in sliders:
 		var hs := s as HSlider

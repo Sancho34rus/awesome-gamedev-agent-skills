@@ -157,7 +157,7 @@ func _face(dir: Vector3, delta: float, mult := 1.0) -> void:
 	dir.y = 0.0
 	if dir.length() < 0.01:
 		return
-	_facing = _facing.slerp(dir.normalized(), clampf(TURN_SPEED * mult * delta, 0.0, 1.0)).normalized()
+	_facing = CombatMath.turn_towards(_facing, dir, TURN_SPEED * mult * delta)
 	model.rotation.y = atan2(_facing.x, _facing.z)
 
 

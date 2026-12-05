@@ -383,37 +383,52 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	reset_new_game()
-	has_character = bool(d.get("has_character", false))
-	hero_name = String(d.get("name", "Герой"))
-	class_id = StringName(d.get("class", "knight"))
+	has_character = SaveUtil.flag(d.get("has_character"))
+	hero_name = SaveUtil.text(d.get("name"), "Герой").strip_edges().left(24)
+	if hero_name == "":
+		hero_name = "Герой"
+	class_id = StringName(SaveUtil.text(d.get("class"), "knight"))
+	if GameDB.get_class_data(class_id) == null:
+		has_character = false   # unknown class: the save cannot be played
+		class_id = &"knight"
 	appearance = default_appearance()
-	appearance.merge(d.get("appearance", {}), true)
-	level = clampi(int(d.get("level", 1)), 1, Progression.MAX_LEVEL)
-	xp = int(d.get("xp", 0))
-	gold = int(d.get("gold", 0))
-	talent_points = int(d.get("talent_points", 0))
-	var t: Dictionary = d.get("talents", {})
+	var look := SaveUtil.dict(d.get("appearance"))
+	for k in look:
+		if appearance.has(k) and typeof(look[k]) in [TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_BOOL]:
+			appearance[k] = look[k]
+	level = clampi(SaveUtil.integer(d.get("level"), 1), 1, Progression.MAX_LEVEL)
+	xp = maxi(0, SaveUtil.integer(d.get("xp")))
+	gold = maxi(0, SaveUtil.integer(d.get("gold")))
+	talent_points = maxi(0, SaveUtil.integer(d.get("talent_points")))
+	var t := SaveUtil.dict(d.get("talents"))
 	for k in t:
-		talents[StringName(k)] = int(t[k])
-	inventory.load_array(d.get("inventory", []))
-	stash.load_array(d.get("stash", []))
-	var eq: Dictionary = d.get("equipment", {})
+		talents[StringName(str(k))] = maxi(0, SaveUtil.integer(t[k]))
+	inventory.load_array(SaveUtil.arr(d.get("inventory")))
+	stash.load_array(SaveUtil.arr(d.get("stash")))
+	var eq := SaveUtil.dict(d.get("equipment"))
 	for slot in eq:
-		var it := ItemInstance.from_dict(eq[slot])
-		if it.data() != null:
-			equipment[StringName(slot)] = it
-	unlocked_regions = _str_arr(d.get("regions", ["emerald_meadows"]))
-	defeated_bosses = _str_arr(d.get("bosses", []))
-	discovered_areas = _str_arr(d.get("areas", []))
-	opened_chests = _str_arr(d.get("chests", []))
-	current_region = StringName(d.get("region", "emerald_meadows"))
-	var p: Array = d.get("pos", [])
-	position = Vector3(p[0], p[1], p[2]) if p.size() == 3 else Vector3.INF
-	play_time = float(d.get("play_time", 0.0))
-	kills = int(d.get("kills", 0))
+		var it := ItemInstance.from_dict(SaveUtil.dict(eq[slot]))
+		var data := it.data()
+		if data != null and data.is_equipment():
+			equipment[StringName(str(slot))] = it
+	unlocked_regions = SaveUtil.names(d.get("regions", ["emerald_meadows"]))
+	if unlocked_regions.is_empty():
+		unlocked_regions = [&"emerald_meadows"]
+	defeated_bosses = SaveUtil.names(d.get("bosses"))
+	discovered_areas = SaveUtil.names(d.get("areas"))
+	opened_chests = SaveUtil.names(d.get("chests"))
+	current_region = StringName(SaveUtil.text(d.get("region"), "emerald_meadows"))
+	var p := SaveUtil.arr(d.get("pos"))
+	position = Vector3.INF
+	if p.size() == 3:
+		var v := Vector3(SaveUtil.num(p[0], INF), SaveUtil.num(p[1], INF), SaveUtil.num(p[2], INF))
+		if v.is_finite():
+			position = v
+	play_time = maxf(0.0, SaveUtil.num(d.get("play_time")))
+	kills = maxi(0, SaveUtil.integer(d.get("kills")))
 	mark_dirty()
-	hp = float(d.get("hp", -1.0))
-	mp = float(d.get("mp", -1.0))
+	hp = SaveUtil.num(d.get("hp"), -1.0)
+	mp = SaveUtil.num(d.get("mp"), -1.0)
 	if hp <= 0.0:
 		hp = get_stat(Stats.MAX_HP)
 	if mp < 0.0:

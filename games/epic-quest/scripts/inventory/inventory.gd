@@ -131,6 +131,8 @@ func to_array() -> Array:
 func load_array(arr: Array) -> void:
 	items.clear()
 	for d in arr:
+		if not d is Dictionary:
+			continue
 		var it := ItemInstance.from_dict(d)
 		if it.data() != null:
 			items.append(it)

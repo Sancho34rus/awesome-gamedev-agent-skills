@@ -29,6 +29,8 @@ var _target_bar: ProgressBar
 var _boss_panel: PanelContainer
 var _boss_name: Label
 var _boss_bar: ProgressBar
+var _hinted: Array[ActionButton] = []     ## buttons whose key hint follows the key bindings
+var _menu_buttons: Array[Button] = []
 var _boss_phase: Label
 var _boss: Node
 var _prompt: PanelContainer
@@ -218,11 +220,14 @@ func _build_top_right() -> void:
 	menu.add_theme_constant_override("h_separation", 6)
 	menu.add_theme_constant_override("v_separation", 6)
 	col.add_child(menu)
-	for entry: Array in [["Сумка", &"inventory", "I"], ["Навыки", &"skills", "N"], ["Задания", &"quests", "L"],
-			["Герой", &"character", "C"], ["Карта", &"map", "M"], ["Меню", &"pause", "Esc"]]:
+	for entry: Array in [["Сумка", &"inventory", &"menu_inventory"], ["Навыки", &"skills", &"menu_skills"], ["Задания", &"quests", &"menu_quests"],
+			["Герой", &"character", &"menu_character"], ["Карта", &"map", &"menu_map"], ["Меню", &"pause", &""]]:
 		var b := UiTheme.button(String(entry[0]), Callable(), Vector2(70, 44), 16)
 		var id: StringName = entry[1]
-		b.tooltip_text = "%s (%s)" % [entry[0], entry[2]]
+		b.set_meta(&"label", entry[0])
+		b.set_meta(&"action", entry[2])
+		_menu_buttons.append(b)
+		b.tooltip_text = "%s (%s)" % [entry[0], Settings.key_label(entry[2]) if entry[2] != &"" else "Esc"]
 		b.pressed.connect(func() -> void: game_ui.call("open_window", id, null))
 		menu.add_child(b)
 	_fps = UiTheme.label("", 16, UiTheme.TEXT_DIM)
@@ -359,6 +364,9 @@ func _build_actions() -> void:
 func _action(parent: Control, action: StringName, icon: StringName, r: float, center: Vector2, key: String) -> ActionButton:
 	var b := ActionButton.new(action, icon, r)
 	b.key_hint = key
+	if action != &"attack" and action != &"heavy_attack":   # those show the mouse button
+		_hinted.append(b)
+		b.key_hint = Settings.key_label(action)
 	b.position = center - Vector2.ONE * r
 	parent.add_child(b)
 	return b
@@ -620,7 +628,19 @@ func _on_item_looted(it: ItemInstance) -> void:
 
 func _on_prompt(text: String, available: bool) -> void:
 	_prompt.visible = available and text != ""
-	_prompt_label.text = ("[E]  " if not InputState.touch_mode else "") + text
+	_prompt_label.text = ("[%s]  " % Settings.key_label(&"interact") if not InputState.touch_mode else "") + text
+
+
+## Key hints follow rebinding in Settings.
+func _refresh_key_hints() -> void:
+	for b in _hinted:
+		if is_instance_valid(b):
+			b.key_hint = Settings.key_label(b.action)
+			b.queue_redraw()
+	for b in _menu_buttons:
+		if is_instance_valid(b):
+			var a: StringName = b.get_meta(&"action")
+			b.tooltip_text = "%s (%s)" % [b.get_meta(&"label"), Settings.key_label(a) if a != &"" else "Esc"]
 
 
 func _on_target(t: Node) -> void:
@@ -660,6 +680,7 @@ func _hide_boss() -> void:
 
 
 func _apply_settings() -> void:
+	_refresh_key_hints()
 	_fps.visible = Settings.show_fps
 	_update_touch_visibility()
 

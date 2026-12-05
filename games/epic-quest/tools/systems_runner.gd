@@ -175,6 +175,9 @@ func _run() -> void:
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=")
 	if only in ["", "fonts"]:
+		var turned := CombatMath.turn_towards(Vector3(0, 0, 1), Vector3(0, 0, -1), 0.5)
+		var turned2 := CombatMath.turn_towards(Vector3(0.0001, 0, 1), Vector3(-0.0001, 0, -1), 1.0)
+		_check(is_equal_approx(turned.length(), 1.0) and absf(turned.z) < 0.01 and turned2.distance_to(Vector3(0, 0, -1)) < 0.01, "turning to the opposite direction is stable")
 		_fonts_and_icons()
 		_no_errors("font/icon checks")
 	if only in ["", "items"]:
@@ -195,6 +198,10 @@ func _run() -> void:
 		await _soak()
 	if only in ["", "presets"]:
 		await _preset_parity()
+	if only in ["", "keys"]:
+		await _key_rebinding()
+	if only in ["", "saves"]:
+		await _save_robustness()
 	_finish()
 
 
@@ -709,6 +716,235 @@ func _soak() -> void:
 	_check(GameState.kills > kills0, "hero kills monsters in a real fight (%d)" % (GameState.kills - kills0))
 	_check(Engine.get_frames_per_second() > 0, "game loop alive")
 	_no_errors("combat soak")
+
+
+# ------------------------------------------------------------------ key rebinding
+func _tap_key(k: Key, frames := 3) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = k
+	ev.keycode = k
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(frames)
+	var up := ev.duplicate() as InputEventKey
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(2)
+
+
+func _key_btn(w: Node, action: StringName) -> Button:
+	for b in w.find_children("Key_" + String(action), "Button", true, false):
+		if not b.is_queued_for_deletion():
+			return b
+	return null
+
+
+func _key_rebinding() -> void:
+	_section("Key rebinding and VSync")
+	Settings.reset_defaults()
+	_new_hero(&"knight", 20)
+	var world := await _load_world()
+	var ui: Node = world.get("ui")
+	var player: Player = world.get("player")
+	ui.call("open_window", &"settings", null)
+	await _frames(3)
+	var w: Node = ui.get("current")
+	_check(_button("Вертикальная синхронизация", w) == null and w.find_children("*", "CheckButton", true, false).size() >= 7, "settings has toggles")
+	var vs_found := false
+	for l in w.find_children("*", "Label", true, false):
+		if (l as Label).text.begins_with("Вертикальная синхронизация"):
+			vs_found = true
+	_check(vs_found, "VSync option shown on desktop")
+	var all_keys := true
+	for entry: Array in Settings.REBINDABLE:
+		if _key_btn(w, entry[0]) == null:
+			all_keys = false
+	_check(all_keys, "a key button for each of %d actions" % Settings.REBINDABLE.size())
+	_check(_key_btn(w, &"skill_1").text == "1" and _key_btn(w, &"move_forward").text == "W" and _key_btn(w, &"jump").text == "Пробел", "buttons show current keys (1, W, Пробел)")
+	# rebind skill 1 -> G with a real key press
+	_key_btn(w, &"skill_1").pressed.emit()
+	await _frames(2)
+	_check(_key_btn(w, &"skill_1").text == "Нажмите…", "waiting for a key")
+	await _tap_key(KEY_G)
+	w = ui.get("current")
+	_check(ui.get("current_id") == &"settings", "settings window stays open")
+	_check(Settings.key_of(&"skill_1") == KEY_G and _key_btn(w, &"skill_1").text == "G", "skill 1 rebound to G")
+	# Esc cancels a capture without closing the window
+	_key_btn(w, &"skill_2").pressed.emit()
+	await _frames(2)
+	await _tap_key(KEY_ESCAPE)
+	w = ui.get("current")
+	_check(ui.get("current_id") == &"settings" and Settings.key_of(&"skill_2") == KEY_2 and _key_btn(w, &"skill_2").text == "2", "Esc cancels capture, window stays")
+	# reserved key
+	_key_btn(w, &"skill_2").pressed.emit()
+	await _frames(2)
+	await _tap_key(KEY_ALT)
+	_check(Settings.key_of(&"skill_2") == KEY_2, "Alt cannot be bound")
+	await _tap_key(KEY_ESCAPE)
+	# conflict: bind interact to Q (potion) -> they swap
+	w = ui.get("current")
+	_key_btn(w, &"interact").pressed.emit()
+	await _frames(2)
+	await _tap_key(KEY_Q)
+	_check(Settings.key_of(&"interact") == KEY_Q and Settings.key_of(&"potion_hp") == KEY_E, "conflicting keys swap (interact Q, potion E)")
+	var dup := {}
+	var unique := true
+	for entry: Array in Settings.REBINDABLE:
+		var k := Settings.key_of(entry[0])
+		if dup.has(k):
+			unique = false
+		dup[k] = true
+	_check(unique, "no two actions share a key")
+	# HUD follows
+	var hud: Node = ui.get("hud")
+	var hint_ok := false
+	for b in hud.find_children("*", "Control", true, false):
+		if b is ActionButton and (b as ActionButton).action == &"skill_1":
+			hint_ok = (b as ActionButton).key_hint == "G"
+	_check(hint_ok, "HUD skill button shows the new key")
+	# persisted
+	Settings.load_settings()
+	_check(Settings.key_of(&"skill_1") == KEY_G and Settings.key_of(&"interact") == KEY_Q, "bindings saved and loaded")
+	# the new key works in game, the old one does not
+	ui.call("close_window")
+	await _frames(3)
+	var combat := player.combat
+	var slots := combat.skill_slots()
+	combat.cooldowns.clear()
+	player.restore_mana(99999.0)
+	await _tap_key(KEY_1)
+	_check(not combat.cooldowns.has(slots[0].id), "old key 1 no longer casts skill 1")
+	for i in 120:
+		if not combat.is_attacking():
+			break
+		await get_tree().process_frame
+	await _tap_key(KEY_G)
+	_check(combat.cooldowns.has(slots[0].id), "new key G casts skill 1")
+	# reset
+	ui.call("open_window", &"settings", null)
+	await _frames(3)
+	w = ui.get("current")
+	_check(_press("Вернуть клавиши по умолчанию", w), "reset keys button")
+	await _frames(2)
+	w = ui.get("current")
+	_check(Settings.key_of(&"skill_1") == KEY_1 and Settings.key_of(&"interact") == KEY_E and Settings.key_binds.is_empty() and _key_btn(w, &"skill_1").text == "1", "keys back to defaults")
+	ui.call("close_window")
+	await _frames(3)
+	# gamepad: LB = skill 1, RT = skill 4, Start = pause, B = close
+	combat.cooldowns.clear()
+	player.restore_mana(99999.0)
+	for i in 200:
+		if not combat.is_attacking():
+			break
+		await get_tree().process_frame
+	var jb := InputEventJoypadButton.new()
+	jb.button_index = JOY_BUTTON_LEFT_SHOULDER
+	jb.pressed = true
+	Input.parse_input_event(jb)
+	await _frames(3)
+	jb = jb.duplicate()
+	jb.pressed = false
+	Input.parse_input_event(jb)
+	await _frames(2)
+	_check(combat.cooldowns.has(slots[0].id), "gamepad LB casts skill 1")
+	for i in 200:
+		if not combat.is_attacking():
+			break
+		await get_tree().process_frame
+	var jm := InputEventJoypadMotion.new()
+	jm.axis = JOY_AXIS_TRIGGER_RIGHT
+	jm.axis_value = 1.0
+	Input.parse_input_event(jm)
+	await _frames(3)
+	jm = jm.duplicate()
+	jm.axis_value = 0.0
+	Input.parse_input_event(jm)
+	await _frames(2)
+	_check(slots[3] == null or combat.cooldowns.has(slots[3].id) or not GameState.is_skill_unlocked(slots[3]), "gamepad RT casts skill 4")
+	for b: JoyButton in [JOY_BUTTON_START]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = true
+		Input.parse_input_event(e)
+		await _frames(3)
+		e = e.duplicate()
+		e.pressed = false
+		Input.parse_input_event(e)
+		await _frames(2)
+	_check(ui.get("current_id") == &"pause", "gamepad Start opens pause")
+	var eb := InputEventJoypadButton.new()
+	eb.button_index = JOY_BUTTON_B
+	eb.pressed = true
+	Input.parse_input_event(eb)
+	await _frames(3)
+	eb = eb.duplicate()
+	eb.pressed = false
+	Input.parse_input_event(eb)
+	await _frames(2)
+	_check(ui.get("current") == null and not get_tree().paused, "gamepad B closes the window")
+	_no_errors("key rebinding")
+
+
+# ------------------------------------------------------------------ saves
+func _write(path: String, txt: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(txt)
+	f.close()
+
+
+## Broken, truncated, hand-edited and foreign saves must never crash or error:
+## the game falls back to the backup or treats the slot as empty.
+func _save_robustness() -> void:
+	_section("Damaged and edited save files")
+	SaveManager.delete_save()
+	_new_hero(&"mage", 7)
+	GameState.gold = 1234
+	GameState.position = Vector3.INF
+	_check(SaveManager.save_game(), "good save written")
+	var good := FileAccess.get_file_as_string(SaveManager.save_path)
+	_check(SaveManager.save_game(), "second save (makes a backup)")
+	_check(FileAccess.file_exists(SaveManager.backup_path), "backup file exists")
+	# truncated main file -> backup is used
+	_write(SaveManager.save_path, good.substr(0, good.length() / 2))
+	GameState.reset_new_game()
+	_check(SaveManager.load_game() and GameState.class_id == &"mage" and GameState.gold == 1234, "truncated save: restored from backup")
+	_no_errors("truncated save")
+	var cases := {
+		"empty file": "",
+		"not json": "привет мир",
+		"json array": "[1, 2, 3]",
+		"state is a string": "{\"version\": 1, \"state\": \"abc\", \"quests\": 5}",
+		"wrong types everywhere": "{\"version\": 1, \"state\": {\"has_character\": true, \"name\": 5, \"class\": \"mage\", \"level\": \"x\", \"talents\": [1], \"inventory\": {\"a\": 1}, \"stash\": \"no\", \"equipment\": [1, 2], \"pos\": \"here\", \"appearance\": 7, \"areas\": 3, \"hp\": \"full\"}, \"quests\": {\"active\": [1], \"completed\": {\"a\": 1}}}",
+		"bad items": "{\"version\": 1, \"state\": {\"has_character\": true, \"class\": \"mage\", \"inventory\": [5, \"x\", {\"id\": \"no_such_item\"}, {\"id\": \"iron_sword\", \"aff\": [5, {\"x\": 1}], \"stats\": [1]}], \"equipment\": {\"weapon\": 5, \"helmet\": {\"id\": \"potion_health\"}}}}",
+		"unknown class": "{\"version\": 1, \"state\": {\"has_character\": true, \"class\": \"paladin\", \"level\": 99}}",
+		"future version": "{\"version\": 99, \"state\": {\"has_character\": true, \"class\": \"archer\", \"level\": 3}}",
+	}
+	for name: String in cases:
+		_write(SaveManager.save_path, cases[name])
+		if FileAccess.file_exists(SaveManager.backup_path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveManager.backup_path))
+		GameState.reset_new_game()
+		var ok := SaveManager.load_game()
+		var sane := not ok or (GameState.class_data() != null and GameState.level >= 1 and GameState.level <= Progression.MAX_LEVEL)
+		_check(sane, "%s: loads safely (%s)" % [name, "loaded" if ok else "rejected"])
+		if ok:
+			GameState.compute_stats(false)
+			for it in GameState.inventory.items:
+				_check(it.data() != null, "%s: only valid items kept" % name)
+				break
+			for slot in GameState.equipment:
+				var d: ItemData = (GameState.equipment[slot] as ItemInstance).data()
+				if d == null or not d.is_equipment():
+					_check(false, "%s: non-equipment in slot %s" % [name, slot])
+		_no_errors("save case '%s'" % name)
+	# the main menu must still open with a broken save
+	_write(SaveManager.save_path, "{broken")
+	get_tree().change_scene_to_file("res://scenes/main/main_menu.tscn")
+	await _frames(30)
+	_check(get_tree().current_scene != null and get_tree().current_scene.scene_file_path.ends_with("main_menu.tscn"), "main menu opens with a broken save")
+	_check(_button("Продолжить", get_tree().current_scene) == null, "no 'Continue' for an unreadable save")
+	_no_errors("main menu with broken save")
+	SaveManager.delete_save()
 
 
 # ------------------------------------------------------------------ presets

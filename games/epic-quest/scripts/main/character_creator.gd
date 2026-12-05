@@ -334,7 +334,8 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and (event.is_action_pressed(&"pause_menu") or event.is_action_pressed(&"ui_cancel")):
+	var pad_b: bool = event is InputEventJoypadButton and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B and event.pressed
+	if pad_b or (event is InputEventKey and (event.is_action_pressed(&"pause_menu") or event.is_action_pressed(&"ui_cancel"))):
 		_back()
 		get_viewport().set_input_as_handled()
 		return
