@@ -22,6 +22,9 @@ var level := 1
 var tier := 0
 var max_hp := 100.0
 var hp := 100.0
+## Global toughness on top of the monster data (players asked for stronger mobs).
+const BASE_HP_MULT := 1.3
+const BASE_DMG_MULT := 1.2
 var damage := 10.0
 var armor := 0.0
 var display_name := ""
@@ -83,9 +86,9 @@ func _ready() -> void:
 		push_warning("Enemy without data")
 		queue_free()
 		return
-	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier] * Settings.enemy_hp_mult()
+	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier] * Settings.enemy_hp_mult() * BASE_HP_MULT
 	hp = max_hp
-	damage = (data.base_damage + data.damage_per_level * (level - 1)) * TIER_DMG[tier]
+	damage = (data.base_damage + data.damage_per_level * (level - 1)) * TIER_DMG[tier] * BASE_DMG_MULT
 	armor = data.armor * (1.0 + level * 0.12)
 	display_name = data.display_name
 	if tier == 3:
@@ -777,7 +780,7 @@ func die(killer: Node3D) -> void:
 	_label.visible = false
 	if _aura:
 		_aura.queue_free()
-	var xp := int(data.xp * TIER_XP[tier] * (1.0 + (level - 1) * 0.08))
+	var xp := int(data.xp * TIER_XP[tier] * (1.0 + (level - 1) * 0.08) * 1.15)
 	GameState.add_xp(xp)
 	GameState.kills += 1
 	Vfx.damage_number(global_position + Vector3.UP * (data.health_bar_height + 0.4), "+%d опыта" % xp, Color(0.75, 0.55, 1.0))

@@ -210,6 +210,10 @@ func _run() -> void:
 		await _travel_and_forest()
 	if only in ["", "farm"]:
 		await _farm_dungeons()
+	if only in ["", "craft"]:
+		await _workshop_and_professions()
+	if only in ["", "mouse"]:
+		await _mouse_controls()
 	_finish()
 
 
@@ -1708,6 +1712,347 @@ func _preset_parity() -> void:
 	_check(diff == 0 and layouts[0].size() > 50, "same colliders on Low and Ultra (%d differ)" % diff)
 	Settings.apply_preset(q0)
 	_no_errors("preset parity")
+
+
+func _workshop_and_professions() -> void:
+	_section("Bag, workshop (salvage + craft to order), professions, pickup filter, druid drops")
+	_new_hero(&"druid", 6)
+	var world := await _load_world()
+	var ui: Node = world.get("ui")
+	var player: Player = world.get("player")
+	_check(GameState.inventory.capacity >= 120 and GameState.stash.capacity >= 160, "bigger bag and stash (%d / %d)" % [GameState.inventory.capacity, GameState.stash.capacity])
+	_check(Enemy.BASE_HP_MULT >= 1.2 and Enemy.BASE_DMG_MULT >= 1.15, "monsters are tougher (HP x%.2f, damage x%.2f)" % [Enemy.BASE_HP_MULT, Enemy.BASE_DMG_MULT])
+	# every item says who it is for
+	var staff := LootGenerator.create(&"oak_staff", 6, 1)
+	var sword := LootGenerator.create(&"iron_sword", 6, 1)
+	var helm := LootGenerator.create(&"knight_helmet", 6, 1)
+	var tst := ItemTooltip.describe(staff, false)
+	_check(tst.contains("Для классов") and tst.contains("Маг") and tst.contains("Друид") and not tst.contains("Рыцарь"), "staff tooltip: for mage and druid")
+	var tsw := ItemTooltip.describe(sword, false)
+	_check(tsw.contains("Рыцарь") and tsw.contains("Ассасин") and tsw.contains("не может это надеть"), "sword tooltip: for knight and assassin, druid can't wear it")
+	_check(ItemTooltip.describe(helm, false).contains("все классы"), "armour tooltip: all classes")
+	var only_druid := GameDB.get_item(&"ancient_oak_staff")
+	_check(only_druid != null and Crafting.classes_for(only_druid) == ([&"druid"] as Array[StringName]), "druid-only staves exist")
+	# druid weapon drops: a fair share and a guaranteed one at most every few drops
+	LootGenerator.drops_since_weapon = 0
+	var weapons := 0
+	var streak := 0
+	var worst := 0
+	for i in 400:
+		var d := LootGenerator.pick_equipment(6)
+		if d == null:
+			continue
+		if LootGenerator.is_hero_weapon(d):
+			weapons += 1
+			streak = 0
+		else:
+			streak += 1
+			worst = maxi(worst, streak)
+	_check(weapons >= 100, "druid gets a staff or wand in %d of 400 equipment drops" % weapons)
+	_check(worst <= LootGenerator.WEAPON_PITY, "never more than %d drops in a row without a druid weapon (worst %d)" % [LootGenerator.WEAPON_PITY, worst])
+	var from_mobs := 0
+	for i in 300:
+		for it: ItemInstance in LootGenerator.roll_table(&"wolf", 6, 0)["items"]:
+			if LootGenerator.is_hero_weapon(it.data()):
+				from_mobs += 1
+	_check(from_mobs >= 15, "wolves drop druid weapons (%d in 300 kills)" % from_mobs)
+	# salvage straight from the bag
+	GameState.inventory.items.clear()
+	GameState.inventory.add(sword)
+	GameState.inventory.add(helm)
+	GameState.inventory.add(staff)
+	ui.call("open_window", &"inventory", null)
+	await _frames(3)
+	var inv: Node = ui.get("current")
+	for sl in _slots_with_items(inv):
+		if (sl as ItemSlot).item == sword:
+			(sl as ItemSlot).slot_pressed.emit(sl)
+	await _frames(2)
+	var sv := inv.find_child("SalvageSelected", true, false) as Button
+	_check(sv != null and sv.is_visible_in_tree(), "bag details offer 'Разобрать'")
+	var ore0 := GameState.inventory.count(&"iron_ore")
+	if sv:
+		sv.pressed.emit()
+	await _frames(2)
+	_check(not GameState.inventory.items.has(sword) and GameState.inventory.count(&"iron_ore") > ore0, "sword dismantled from the bag (+%d iron ore)" % (GameState.inventory.count(&"iron_ore") - ore0))
+	var wb := inv.find_child("WorkshopButton", true, false) as Button
+	_check(wb != null and wb.is_visible_in_tree(), "bag has a 'Мастерская' button")
+	if wb:
+		wb.pressed.emit()
+	await _frames(4)
+	var ws: Node = ui.get("current")
+	_check(ws != null and ui.get("current_id") == &"workshop", "workshop opens from the bag")
+	if ws == null:
+		return
+	var pr: Control = ws.get("panel")
+	_check(pr.get_viewport_rect().grow(1.0).encloses(pr.get_global_rect()), "workshop fits on screen")
+	# multi-salvage
+	for k in 2:
+		GameState.inventory.add(LootGenerator.create(&"leather_bracers", 4, 0))
+	ws.call("refresh")
+	await _frames(2)
+	for sl in _slots_with_items(ws):
+		(sl as ItemSlot).slot_pressed.emit(sl)
+		await _frames(1)
+	var n_picked := (ws.get("picked") as Array).size()
+	_check(n_picked == 4, "four bag items ticked in the workshop (%d)" % n_picked)
+	var pelt0 := GameState.inventory.count(&"wolf_pelt")
+	_check(_press("Разобрать (%d шт.)" % n_picked, ws), "workshop salvage button")
+	await _frames(2)
+	_check((ws.call("salvage_items") as Array).is_empty() and GameState.inventory.count(&"wolf_pelt") > pelt0, "ticked items turned into materials")
+	_no_errors("workshop salvage")
+	# professions
+	ws.call("set_mode", 2)
+	await _frames(3)
+	GameState.gold = 120
+	var lw := ws.find_child("Learn_weaponsmith", true, false) as Button
+	_check(lw != null and lw.is_visible_in_tree(), "three professions to learn (weaponsmith button)")
+	_check(ws.find_child("Learn_armorsmith", true, false) != null and ws.find_child("Learn_jeweler", true, false) != null, "armorsmith and jeweler buttons")
+	if lw:
+		lw.pressed.emit()
+	await _frames(3)
+	_check(Crafting.is_learned(&"weaponsmith") and GameState.gold == 120 - Crafting.LEARN_COST, "weaponsmith learned for %d gold" % Crafting.LEARN_COST)
+	(ws.find_child("Learn_armorsmith", true, false) as Button).pressed.emit()
+	await _frames(3)
+	_check(Crafting.is_learned(&"armorsmith"), "armorsmith learned too")
+	(ws.find_child("Learn_jeweler", true, false) as Button).pressed.emit()
+	await _frames(3)
+	_check(not Crafting.is_learned(&"jeweler") and GameState.gold == 120 - 2 * Crafting.LEARN_COST, "jeweler refused without enough gold")
+	GameState.gold = 5000
+	(ws.find_child("Learn_jeweler", true, false) as Button).pressed.emit()
+	await _frames(3)
+	_check(Crafting.is_learned(&"jeweler") and GameState.professions.size() == 3, "all three professions learned")
+	# craft to order: a druid staff
+	ws.call("set_mode", 1)
+	ws.set("prof", &"weaponsmith")
+	ws.call("refresh")
+	await _frames(3)
+	var rows := ws.find_children("Craft_*", "Button", true, false)
+	var all_mine := rows.size() > 0
+	for r in rows:
+		var d := GameDB.get_item(StringName(String(r.name).trim_prefix("Craft_")))
+		if d == null or not Crafting.classes_for(d).has(&"druid") or d.slot != &"main_hand":
+			all_mine = false
+	_check(all_mine and rows.size() >= 7, "weaponsmith list shows druid weapons only (%d)" % rows.size())
+	var oak := ws.find_child("Craft_oak_staff", true, false) as Button
+	_check(oak != null, "oak staff can be crafted")
+	if oak:
+		oak.pressed.emit()
+	await _frames(3)
+	_check(int(ws.get("craft_rarity")) == Rarity.UNCOMMON, "level 1 weaponsmith makes green gear")
+	_check(Crafting.check(GameDB.get_item(&"oak_staff"), Rarity.RARE).contains("уровень"), "blue quality needs a higher profession level")
+	var cb := ws.find_child("CraftItem", true, false) as Button
+	_check(cb != null and cb.disabled, "craft button disabled without materials")
+	GameState.inventory.add(ItemInstance.make(&"iron_ore", 60))
+	GameState.inventory.add(ItemInstance.make(&"arcane_essence", 30))
+	GameState.inventory.add(ItemInstance.make(&"wolf_pelt", 30))
+	GameState.inventory.add(ItemInstance.make(&"orc_tusk", 30))
+	ws.call("refresh")
+	await _frames(3)
+	cb = ws.find_child("CraftItem", true, false) as Button
+	var xp0 := Crafting.xp_of(&"weaponsmith")
+	var before := GameState.inventory.items.size()
+	_check(cb != null and not cb.disabled, "craft button enabled with materials")
+	if cb == null or cb.disabled:
+		print("       (debug: %s, cost %s, ore %d)" % [Crafting.check(GameDB.get_item(&"oak_staff"), int(ws.get("craft_rarity"))), Crafting.cost(GameDB.get_item(&"oak_staff"), int(ws.get("craft_rarity"))), GameState.inventory.count(&"iron_ore")])
+	if cb:
+		cb.pressed.emit()
+	await _frames(3)
+	var made: ItemInstance = null
+	for it in GameState.inventory.items:
+		if it.base_id == &"oak_staff":
+			made = it
+	_check(made != null and made.rarity == Rarity.UNCOMMON and made.item_level == GameState.level, "crafted a green oak staff of the hero's level")
+	_check(Crafting.xp_of(&"weaponsmith") > xp0 and GameState.inventory.items.size() >= before, "crafting gives profession experience")
+	_check(made != null and GameState.can_equip(made)["ok"], "the druid can wear the crafted staff")
+	# armour from the armorsmith
+	ws.set("prof", &"armorsmith")
+	ws.call("refresh")
+	await _frames(3)
+	var chest := ws.find_child("Craft_leather_jerkin", true, false) as Button
+	_check(chest != null, "armorsmith list has chest armour")
+	if chest:
+		chest.pressed.emit()
+		await _frames(3)
+		_check(_press("Создать", ws), "armour crafted")
+		await _frames(2)
+	_check(GameState.inventory.items.any(func(it: ItemInstance) -> bool: return it.base_id == &"leather_jerkin"), "leather jerkin in the bag")
+	# profession levels raise the quality cap
+	GameState.professions[&"weaponsmith"] = 5000
+	_check(Crafting.level_of(&"weaponsmith") == Crafting.MAX_LEVEL and Crafting.max_rarity(&"weaponsmith") == Rarity.LEGENDARY, "master weaponsmith makes orange gear")
+	GameState.professions[&"weaponsmith"] = 75
+	_check(Crafting.level_of(&"weaponsmith") == 2 and Crafting.max_rarity(&"weaponsmith") == Rarity.UNCOMMON, "profession level from experience")
+	ui.call("close_window")
+	await _frames(2)
+	# save round trip
+	var saved := GameState.to_dict()
+	var js := JSON.new()
+	js.parse(JSON.stringify(saved))
+	GameState.from_dict(js.data)
+	_check(GameState.professions.size() == 3 and Crafting.xp_of(&"weaponsmith") == 75, "professions survive save / load")
+	_no_errors("crafting")
+	# auto-pickup rarity filter
+	var old_pick := Settings.pickup_min_rarity
+	var old_auto := Settings.auto_pickup
+	Settings.auto_pickup = true
+	Settings.pickup_min_rarity = 2
+	var green := LootGenerator.create(&"iron_boots", 6, Rarity.UNCOMMON)
+	var blue := LootGenerator.create(&"iron_boots", 6, Rarity.RARE)
+	_check(not LootDrop.passes_pickup_filter(green) and LootDrop.passes_pickup_filter(blue) and LootDrop.passes_pickup_filter(ItemInstance.make(&"iron_ore", 1)), "pickup filter: from blue, materials always")
+	GameState.inventory.items.clear()
+	var at := player.global_position + player.facing() * 2.5
+	LootDrop.spawn_item(at, green)
+	LootDrop.spawn_item(at, blue)
+	await _secs(3.0)
+	_check(GameState.inventory.items.has(blue) and not GameState.inventory.items.has(green), "auto-pickup took the blue boots and left the green ones")
+	Settings.pickup_min_rarity = old_pick
+	Settings.auto_pickup = old_auto
+	# settings: the two new choices
+	ui.call("open_window", &"settings", null)
+	await _frames(3)
+	var sw: Node = ui.get("current")
+	var po := sw.find_child("PickupRarity", true, false) as OptionButton
+	_check(po != null and po.item_count == 4, "settings: pickup quality choice (grey / green / blue / purple)")
+	if po:
+		po.select(1)
+		po.item_selected.emit(1)
+		_check(Settings.pickup_min_rarity == 1, "choosing 'от зелёных' updates the setting")
+		po.select(old_pick)
+		po.item_selected.emit(old_pick)
+	_check(sw.find_child("ControlMode", true, false) is OptionButton, "settings: control mode choice")
+	ui.call("close_window")
+	await _frames(2)
+	_no_errors("pickup filter")
+
+
+func _mouse_click(at: Vector2, button := MOUSE_BUTTON_LEFT, hold := 2) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = button
+	ev.position = at
+	ev.global_position = at
+	ev.pressed = true
+	ev.button_mask = MOUSE_BUTTON_MASK_LEFT if button == MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT
+	Input.parse_input_event(ev)
+	await _frames(hold)
+	var up := ev.duplicate() as InputEventMouseButton
+	up.pressed = false
+	up.button_mask = 0
+	Input.parse_input_event(up)
+	await _frames(2)
+
+
+func _mouse_controls() -> void:
+	_section("Mouse controls like Lineage 2 (click to move / attack / talk, RMB camera)")
+	var old_mode := Settings.control_mode
+	Settings.control_mode = 0
+	_new_hero(&"knight", 10)
+	var world := await _load_world()
+	var ui: Node = world.get("ui")
+	var player: Player = world.get("player")
+	var cam: Camera3D = player.camera_rig.camera
+	_check(InputState.clicking(), "mouse controls are on by default on PC")
+	var mouse_attack := InputMap.action_get_events(&"attack").filter(func(e: InputEvent) -> bool: return e is InputEventMouseButton)
+	_check(mouse_attack.is_empty(), "left mouse button is not an attack button in this mode")
+	# walk: click on the ground ahead of the hero
+	var pick := _hunt_target(world, 22.0)
+	var e: Enemy = pick[0]
+	var spot: Vector3 = pick[1]
+	if e == null:
+		_check(false, "a quiet spot to test the mouse")
+		return
+	spot.y = float(world.call("ground", spot.x, spot.z)) + 0.2
+	var to_e := e.global_position - spot
+	to_e.y = 0.0
+	var yaw := rad_to_deg(atan2(-to_e.x, -to_e.z))
+	player.place_at(spot, yaw)
+	await _frames(20)
+	var dest := spot + to_e.normalized() * 6.0
+	dest.y = float(world.call("ground", dest.x, dest.z))
+	var sp := cam.unproject_position(dest)
+	await _mouse_click(sp)
+	_check(player.click_mover.order == ClickMover.Order.MOVE, "left click on the ground orders a walk")
+	var clicked: Variant = player.click_mover.dest
+	for i in 240:
+		await get_tree().process_frame
+		if player.click_mover.order == ClickMover.Order.NONE:
+			break
+	var flat := Vector2(player.global_position.x - (clicked as Vector3).x, player.global_position.z - (clicked as Vector3).z).length()
+	_check(flat < 1.0 and (clicked as Vector3).distance_to(dest) < 1.5, "the hero walked to the clicked spot (%.2f m off)" % flat)
+	# a keyboard press cancels the walk
+	player.click_mover.order_move(player.global_position + to_e.normalized() * 10.0)
+	Input.action_press(&"move_back")
+	await _frames(3)
+	Input.action_release(&"move_back")
+	_check(player.click_mover.order == ClickMover.Order.NONE, "keyboard movement cancels the mouse order")
+	# attack: click on the monster
+	await _frames(10)
+	if not is_instance_valid(e) or e.is_dead():
+		e = _nearest_enemy(player)
+	var hp0 := e.hp
+	var aim := cam.unproject_position(e.global_position + Vector3.UP * 0.8)
+	_check(player.click_mover.pick(aim) == e, "the monster under the cursor is picked")
+	await _mouse_click(aim)
+	_check(player.click_mover.order == ClickMover.Order.ATTACK and player.combat.target == e, "left click on a monster targets it")
+	for i in 900:
+		await get_tree().process_frame
+		player.heal(99999.0, false)
+		if not is_instance_valid(e) or e.is_dead() or e.hp < hp0:
+			break
+	_check(not is_instance_valid(e) or e.is_dead() or e.hp < hp0, "the hero runs up and hits the clicked monster")
+	player.click_mover.cancel()
+	# talk: click on the merchant
+	var npc := _npc(&"merchant")
+	var npos := npc.global_position
+	var away := Vector3(npos.x + 7.0, 0.0, npos.z + 0.5)
+	away.y = float(world.call("ground", away.x, away.z)) + 0.2
+	var tn := npos - away
+	tn.y = 0.0
+	player.place_at(away, rad_to_deg(atan2(-tn.x, -tn.z)))
+	await _frames(20)
+	var np := cam.unproject_position(npos + Vector3.UP * 1.0)
+	_check(player.click_mover.pick(np) == npc, "the NPC under the cursor is picked")
+	await _mouse_click(np)
+	_check(player.click_mover.order == ClickMover.Order.INTERACT, "left click on an NPC orders to go and talk")
+	for i in 300:
+		await get_tree().process_frame
+		if ui.get("current") != null:
+			break
+	_check(ui.get("current") != null, "the hero walked up and the merchant's window opened (%s)" % ui.get("current_id"))
+	if ui.get("current") != null:
+		ui.call("close_window")
+	await _frames(3)
+	# camera: hold the right button and drag
+	var yaw0 := player.camera_rig.yaw
+	var mid := Vector2(800, 450)
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_RIGHT
+	down.position = mid
+	down.global_position = mid
+	down.pressed = true
+	down.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	Input.parse_input_event(down)
+	await _frames(2)
+	_check(player.camera_rig.rotating, "right button held: the camera turns")
+	for k in 5:
+		var mm := InputEventMouseMotion.new()
+		mm.relative = Vector2(40, 0)
+		mm.position = mid
+		mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		Input.parse_input_event(mm)
+		await _frames(1)
+	var up := down.duplicate() as InputEventMouseButton
+	up.pressed = false
+	up.button_mask = 0
+	Input.parse_input_event(up)
+	await _frames(3)
+	_check(absf(player.camera_rig.yaw - yaw0) > 10.0 and not player.camera_rig.rotating, "dragging with the right button turned the camera (%.0f deg)" % (player.camera_rig.yaw - yaw0))
+	_check(player.click_mover.order == ClickMover.Order.NONE, "the right button does not move the hero")
+	# the action controls bring the mouse attack back
+	Settings.control_mode = 1
+	var back := InputMap.action_get_events(&"attack").filter(func(ev: InputEvent) -> bool: return ev is InputEventMouseButton)
+	_check(not back.is_empty() and not InputState.clicking(), "action controls: left mouse button attacks again")
+	Settings.control_mode = old_mode
+	_no_errors("mouse controls")
 
 
 func _finish() -> void:

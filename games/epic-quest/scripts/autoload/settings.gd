@@ -34,6 +34,17 @@ var hud_frame_pos := 0      ## hero HP/MP panel: 0 top-left, 1 top-centre, 2 top
 var difficulty := 1
 var autosave := true
 var vibration := true        ## short vibration on heavy hits (phones)
+## Auto-loot picks up equipment only from this rarity on (0 all, 1 green, 2 blue, 3 purple).
+## Gold, materials and potions are always picked up.
+var pickup_min_rarity := 0
+const PICKUP_NAMES := ["Всё (от серых)", "От зелёных", "От синих", "От фиолетовых"]
+## PC controls: 0 = mouse like Lineage 2 (left click: walk / attack / talk,
+## hold right button: turn the camera), 1 = action (captured mouse, LMB attack).
+var control_mode := 0:
+	set(v):
+		control_mode = clampi(int(v), 0, 1)
+		InputState.click_mode = control_mode == 0 and not is_mobile()
+const CONTROL_NAMES := ["Мышь (как Lineage 2)", "Экшен (захват мыши)"]
 ## Bumped when a default layout changes so old settings files pick it up.
 const LAYOUT_VERSION := 2
 const DIFFICULTY_NAMES := ["Лёгкая", "Обычная", "Сложная"]
@@ -70,6 +81,7 @@ func _ready() -> void:
 		text_scale = 1.2
 	else:
 		apply_preset(2, false)
+	control_mode = control_mode   # mouse binds for the default control scheme
 	load_settings()
 	apply()
 
@@ -157,7 +169,7 @@ func save_settings() -> void:
 	for key in ["quality", "render_scale", "shadows", "vegetation_density", "particle_density", "view_distance",
 			"post_effects", "fps_limit", "master_volume", "sfx_volume", "music_volume", "camera_sensitivity",
 			"invert_y", "damage_numbers", "show_fps", "auto_pickup", "camera_shake", "fullscreen", "vsync", "ui_scale", "text_scale", "hud_frame_pos",
-			"difficulty", "autosave", "vibration"]:
+			"difficulty", "autosave", "vibration", "pickup_min_rarity", "control_mode"]:
 		cfg.set_value("settings", key, get(key))
 	cfg.set_value("settings", "layout_version", LAYOUT_VERSION)
 	for action: StringName in key_binds:
@@ -186,6 +198,8 @@ func reset_defaults() -> void:
 	difficulty = 1
 	autosave = true
 	vibration = true
+	pickup_min_rarity = 0
+	control_mode = 0
 	apply_preset(1 if is_mobile() else 2, false)
 	apply()
 	save_settings()
@@ -210,9 +224,16 @@ func load_settings() -> void:
 	difficulty = clampi(int(difficulty), 0, 2)
 	autosave = autosave == true
 	vibration = vibration == true
+	pickup_min_rarity = clampi(int(pickup_min_rarity), 0, 3)
+	control_mode = control_mode   # re-applies the mouse binds
 	# the HUD layout of version 2 follows the reference art: hero panel top-left
 	if int(cfg.get_value("settings", "layout_version", 1)) < LAYOUT_VERSION:
 		hud_frame_pos = 0
+
+
+## Mouse-driven controls (click to move / attack, RMB camera) are active.
+func click_controls() -> bool:
+	return InputState.clicking()
 
 
 func enemy_damage_mult() -> float:

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_drd"]
+
+[resource]
+script = ExtResource("1_drd")
+id = &"moon_grove_staff"
+display_name = "Посох лунной рощи"
+description = "Серебристая кора светится под луной; звери склоняются перед его владельцем."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 8
+base_stats = {
+&"spell_power": Vector2(34, 42),
+&"crit_chance": Vector2(0.02, 0.04),
+&"hp_regen": Vector2(1, 2)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(0.6, 0.9, 0.8, 1)
+tint_strength = 0.6
+icon = &"staff"
+class_restriction = PackedStringArray("druid")
+base_price = 210
+source_text = "Монстры, подземелья (только для друида)"

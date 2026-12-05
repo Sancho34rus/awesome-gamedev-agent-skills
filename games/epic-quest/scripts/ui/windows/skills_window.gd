@@ -301,9 +301,9 @@ func _role(sk: SkillData) -> String:
 func _key_of(sk: SkillData) -> String:
 	var cd := GameState.class_data()
 	if cd and sk == cd.basic_attack:
-		return "ЛКМ"
+		return Settings.key_label(&"attack") if InputState.click_mode else "ЛКМ"
 	if cd and sk == cd.heavy_attack:
-		return "ПКМ"
+		return Settings.key_label(&"heavy_attack") if InputState.click_mode else "ПКМ"
 	var p: Player = _player()
 	if p:
 		var slots := p.combat.skill_slots()

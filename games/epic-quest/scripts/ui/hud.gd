@@ -557,9 +557,8 @@ func tappable_rects() -> Array[Dictionary]:
 func _action(parent: Control, action: StringName, icon: StringName, r: float, center: Vector2, key: String) -> ActionButton:
 	var b := ActionButton.new(action, icon, r)
 	b.key_hint = key
-	if action != &"attack" and action != &"heavy_attack":   # those show the mouse button
-		_hinted.append(b)
-		b.key_hint = Settings.key_label(action)
+	_hinted.append(b)
+	b.key_hint = _hint_for(action)
 	b.position = center - Vector2.ONE * r
 	parent.add_child(b)
 	return b
@@ -830,11 +829,22 @@ func _on_prompt(text: String, available: bool) -> void:
 	_prompt_label.text = ("[%s]  " % Settings.key_label(&"interact") if not InputState.touch_mode else "") + text
 
 
+## Attack buttons show the mouse button in the action controls; with the
+## Lineage-2 mouse controls the mouse walks, so they show the key.
+func _hint_for(action: StringName) -> String:
+	if not InputState.click_mode:
+		if action == &"attack":
+			return "ЛКМ"
+		if action == &"heavy_attack":
+			return "ПКМ"
+	return Settings.key_label(action)
+
+
 ## Key hints follow rebinding in Settings.
 func _refresh_key_hints() -> void:
 	for b in _hinted:
 		if is_instance_valid(b):
-			b.key_hint = Settings.key_label(b.action)
+			b.key_hint = _hint_for(b.action)
 			b.queue_redraw()
 	for b in _menu_buttons:
 		if is_instance_valid(b):

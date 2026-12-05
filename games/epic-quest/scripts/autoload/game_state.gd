@@ -34,6 +34,7 @@ var auto_hunt := false                ## runtime only: the hero fights on his ow
 var buffs: Dictionary = {}            ## runtime only: stat -> value (from skills)
 var blessings: Dictionary = {}        ## town blessing id -> seconds left (saved)
 var waystones: Array[StringName] = [] ## attuned teleport stones "region/stone" (saved)
+var professions: Dictionary = {}      ## learned profession id -> experience points (saved)
 var pending_waystone: StringName = &"" ## runtime: arrive at this stone after a region change
 var farm_tier: StringName = &""        ## runtime: farm dungeon tier being entered / played
 var dungeon_return: StringName = &""   ## runtime: region to go back to from a farm dungeon
@@ -43,7 +44,7 @@ var _dirty := true
 
 
 func _ready() -> void:
-	stash.capacity = 80
+	stash.capacity = 160
 	inventory.changed.connect(func() -> void: EventBus.inventory_changed.emit())
 	EventBus.boss_defeated.connect(func(_id: StringName, _r: Array) -> void: refresh_region_unlocks(true))
 	reset_new_game()
@@ -93,6 +94,7 @@ func reset_new_game() -> void:
 	buffs.clear()
 	blessings.clear()
 	waystones.clear()
+	professions.clear()
 	pending_waystone = &""
 	farm_tier = &""
 	dungeon_return = &""
@@ -457,6 +459,7 @@ func to_dict() -> Dictionary:
 		"auto_skills": _sn_dict_to_str(auto_skills),
 		"blessings": _blessings_out(),
 		"waystones": _sn_arr(waystones),
+		"professions": _sn_dict_to_str(professions),
 	}
 
 
@@ -517,6 +520,10 @@ func from_dict(d: Dictionary) -> void:
 	for k in au:
 		auto_skills[StringName(str(k))] = SaveUtil.flag(au[k])
 	waystones = SaveUtil.names(d.get("waystones"))
+	var pr := SaveUtil.dict(d.get("professions"))
+	for k in pr:
+		if Crafting.PROFESSIONS.has(StringName(str(k))):
+			professions[StringName(str(k))] = clampi(SaveUtil.integer(pr[k]), 0, Crafting.MAX_XP)
 	refresh_region_unlocks(false)
 	var bl := SaveUtil.dict(d.get("blessings"))
 	for k in bl:

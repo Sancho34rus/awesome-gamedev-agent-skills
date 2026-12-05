@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 	if not GameState.auto_hunt or player.is_dead():
 		move_dir = Vector3.ZERO
 		return
-	if InputState.move_vector().length() > 0.15:
+	if InputState.move_vector().length() > 0.15 or (player.click_mover and player.click_mover.order != ClickMover.Order.NONE):
 		# the player steers: follow him, hunt around wherever he stops
 		anchor = player.global_position
 		move_dir = Vector3.ZERO

@@ -231,7 +231,7 @@ func _settings_window(w: Node) -> void:
 	var options := w.find_children("*", "OptionButton", true, false)
 	_check(checks.size() >= 7, "settings has %d toggles" % checks.size())
 	_check(sliders.size() >= 8, "settings has %d sliders" % sliders.size())
-	_check(options.size() == 4 and w.find_child("Quality", true, false) is OptionButton and w.find_child("FpsLimit", true, false) is OptionButton \
+	_check(options.size() >= 4 and w.find_child("Quality", true, false) is OptionButton and w.find_child("FpsLimit", true, false) is OptionButton \
 		and w.find_child("HudFramePos", true, false) is OptionButton and w.find_child("Difficulty", true, false) is OptionButton, "difficulty, HP-frame, quality and FPS dropdowns (%d)" % options.size())
 	_check(w.find_child("Categories", true, false) != null and w.find_children("Nav_*", "Button", true, false).size() >= 5, "settings category list")
 	var key_btns := w.find_children("Key_*", "Button", true, false).size()
@@ -420,9 +420,10 @@ func _windows(world: Node) -> void:
 		await _fits(ui, "%s at 125%% UI scale, 140%% text" % id)
 		ui.call("close_window")
 		await _frames(1)
-	for ctx: Array in [[&"shop", {"npc": _npc(&"merchant"), "kind": &"shop_gear"}], [&"forge", {"npc": _npc(&"blacksmith"), "station": &"forge"}], [&"dialogue", _npc(&"elder")]]:
+	for ctx: Array in [[&"shop", {"npc": _npc(&"merchant"), "kind": &"shop_gear"}], [&"forge", {"npc": _npc(&"blacksmith"), "station": &"forge"}], [&"dialogue", _npc(&"elder")],
+			[&"workshop", {"tab": 0}], [&"workshop", {"tab": 1}], [&"workshop", {"tab": 2}]]:
 		ui.call("open_window", ctx[0], ctx[1])
-		await _fits(ui, "%s at 125%% UI scale, 140%% text" % ctx[0])
+		await _fits(ui, "%s at 125%% UI scale, 140%% text" % ("%s tab %d" % [ctx[0], ctx[1]["tab"]] if ctx[0] == &"workshop" else String(ctx[0])))
 		ui.call("close_window")
 		await _frames(1)
 	settings.ui_scale = old_scale

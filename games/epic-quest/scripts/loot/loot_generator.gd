@@ -100,13 +100,47 @@ static func usable_by_hero(d: ItemData) -> bool:
 	return true
 
 
+## Of the "smart" drops, this share is a weapon for the hero's class. Without
+## it a hero with few weapon types (druid: staff / wand only) got mostly armour,
+## because armour pieces outnumber his weapons by about five to one.
+const SMART_WEAPON := 0.4
+## A weapon for the hero's class is guaranteed after this many equipment drops
+## without one.
+const WEAPON_PITY := 5
+static var drops_since_weapon := 0
+
+
+## Is this a main-hand weapon the current hero can wield?
+static func is_hero_weapon(d: ItemData) -> bool:
+	return d != null and d.slot == &"main_hand" and usable_by_hero(d)
+
+
 static func pick_equipment(level: int, set_id := &"", smart := -1) -> ItemData:
 	var only_usable := randf() < SMART_LOOT if smart < 0 else smart == 1
+	var weapon_only := false
+	if set_id == &"" and smart < 0:
+		if drops_since_weapon >= WEAPON_PITY or (only_usable and randf() < SMART_WEAPON):
+			only_usable = true
+			weapon_only = true
+	var picked := _pick_from_pool(level, set_id, only_usable, weapon_only)
+	if picked == null and weapon_only:
+		picked = _pick_from_pool(level, set_id, true, false)
+	if picked == null and only_usable:
+		# nothing usable at this level (e.g. very early): fall back to the full pool
+		picked = _pick_from_pool(level, set_id, false, false)
+	if set_id == &"" and smart < 0 and picked:
+		drops_since_weapon = 0 if is_hero_weapon(picked) else drops_since_weapon + 1
+	return picked
+
+
+static func _pick_from_pool(level: int, set_id: StringName, only_usable: bool, weapon_only: bool) -> ItemData:
 	var candidates: Array[ItemData] = []
 	var weights: Array[float] = []
 	var total := 0.0
 	for d in GameDB.equipment_pool():
 		if only_usable and set_id == &"" and not usable_by_hero(d):
+			continue
+		if weapon_only and not is_hero_weapon(d):
 			continue
 		if set_id != &"" and d.set_id != set_id:
 			continue
@@ -119,8 +153,7 @@ static func pick_equipment(level: int, set_id := &"", smart := -1) -> ItemData:
 		weights.append(w)
 		total += w
 	if candidates.is_empty():
-		# nothing usable at this level (e.g. very early): fall back to the full pool
-		return pick_equipment(level, set_id, 0) if only_usable else null
+		return null
 	var pick := randf() * total
 	for i in candidates.size():
 		pick -= weights[i]
@@ -180,6 +213,8 @@ static func _add_entry(out: Array[ItemInstance], e: Dictionary, level: int, mf: 
 	if base.is_equipment():
 		var r2 := roll_rarity(mf, bonus, maxi(min_r, base.min_rarity), base.max_rarity)
 		var it2 := create(base.id, level, r2, mf)
+		if is_hero_weapon(base):
+			drops_since_weapon = 0
 		if it2:
 			out.append(it2)
 	else:

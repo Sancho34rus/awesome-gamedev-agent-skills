@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_drd"]
+
+[resource]
+script = ExtResource("1_drd")
+id = &"beast_spirit_totem"
+display_name = "Тотем духа зверя"
+description = "Клык, перо и коготь, связанные жилой. В бою за друидом встаёт тень зверя."
+category = 1
+slot = &"off_hand"
+weapon_type = &"tome"
+item_level = 6
+base_stats = {
+&"max_hp": Vector2(30, 45),
+&"spell_power": Vector2(10, 14),
+&"armor": Vector2(6, 10)
+}
+visual_parts = PackedStringArray("Mage:Spellbook")
+tint = Color(0.75, 0.55, 0.3, 1)
+tint_strength = 0.7
+icon = &"tome"
+class_restriction = PackedStringArray("druid")
+base_price = 110
+source_text = "Монстры (только для друида)"

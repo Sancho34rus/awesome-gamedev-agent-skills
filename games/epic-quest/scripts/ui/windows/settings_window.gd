@@ -146,6 +146,20 @@ func _build(_ctx: Variant) -> void:
 	_slider(ctl, &"crosshair", "Чувствительность камеры", "camera_sensitivity", 0.3, 2.5, 0.05, false)
 	_check(ctl, &"swap", "Инверсия оси Y", "invert_y")
 	_check(ctl, &"compass", "Тряска камеры", "camera_shake")
+	if not Settings.is_mobile():
+		var cm := OptionButton.new()
+		cm.name = "ControlMode"
+		cm.focus_mode = Control.FOCUS_NONE
+		cm.fit_to_longest_item = false
+		cm.clip_text = true
+		for n: String in Settings.CONTROL_NAMES:
+			cm.add_item(n)
+		cm.select(Settings.control_mode)
+		cm.tooltip_text = "Как в Lineage 2: левая кнопка мыши по земле — идти, по монстру — атаковать, по NPC или добыче — взаимодействовать; зажатая правая кнопка — поворот камеры.\nЭкшен: мышь захвачена, левая кнопка — атака, правая — сильный удар."
+		cm.item_selected.connect(func(i: int) -> void:
+			Settings.control_mode = i
+			_save())
+		_row(ctl, &"crosshair", "Режим управления", cm)
 	if Settings.is_mobile():
 		var keys := UiTheme.rich()
 		keys.text = "[color=#c4b8e6]Левый джойстик — движение, свайп по правой половине экрана — камера, кнопки справа — бой. Касание большой кнопки атаки — автобой. Кнопка «Назад» — пауза.[/color]"
@@ -154,6 +168,19 @@ func _build(_ctx: Variant) -> void:
 	var extra := _section(grid, &"extra", "Дополнительно")
 	_box(extra, "Показывать урон", "damage_numbers")
 	_box(extra, "Автоподбор предметов", "auto_pickup")
+	var pick := OptionButton.new()
+	pick.name = "PickupRarity"
+	pick.focus_mode = Control.FOCUS_NONE
+	pick.fit_to_longest_item = false
+	pick.clip_text = true
+	for n: String in Settings.PICKUP_NAMES:
+		pick.add_item(n)
+	pick.select(Settings.pickup_min_rarity)
+	pick.tooltip_text = "Автоподбор берёт снаряжение только начиная с этого качества.\nЗолото, материалы и зелья подбираются всегда; остальное можно поднять вручную."
+	pick.item_selected.connect(func(i: int) -> void:
+		Settings.pickup_min_rarity = i
+		_save())
+	_row(extra, &"bag", "Подбирать снаряжение", pick)
 	_box(extra, "Вибрация при сильных ударах (телефон)", "vibration")
 	# ---------------------------------------------------------------- keys
 	if not Settings.is_mobile():
@@ -346,7 +373,7 @@ func _build_keys(content: Control) -> void:
 		b.pressed.connect(_start_capture.bind(action, b))
 		h.add_child(b)
 		grid.add_child(h)
-	var fixed := UiTheme.label("Неизменяемые: ЛКМ / ПКМ — атаки, мышь — камера, Esc — пауза, Alt — свободный курсор.", 15, UiTheme.TEXT_DIM)
+	var fixed := UiTheme.label(("Неизменяемые: ЛКМ — идти / атаковать / говорить, зажатая ПКМ — поворот камеры, колесо — приближение, Esc — пауза." if InputState.click_mode else "Неизменяемые: ЛКМ / ПКМ — атаки, мышь — камера, Esc — пауза, Alt — свободный курсор."), 15, UiTheme.TEXT_DIM)
 	fixed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.add_child(fixed)
 	var reset := UiTheme.button("Вернуть клавиши по умолчанию", func() -> void:

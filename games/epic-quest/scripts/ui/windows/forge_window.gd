@@ -288,16 +288,7 @@ func _salvage() -> void:
 	var items := picked.duplicate()
 	if items.is_empty():
 		return
-	var res := {}
-	for it: ItemInstance in items:
-		var r1 := RecipeBook.salvage_result(it)
-		GameState.inventory.remove(it)
-		for m: StringName in r1:
-			res[m] = int(res.get(m, 0)) + int(r1[m])
-	for m: StringName in res:
-		var mi := ItemInstance.make(m, int(res[m]))
-		if mi and not GameState.inventory.add(mi):
-			GameState.stash.add(mi)
+	Crafting.salvage(items)
 	Audio.play(&"chop")
 	if items.size() == 1:
 		notify("Разобрано: %s" % (items[0] as ItemInstance).display_name(), UiTheme.TEXT)

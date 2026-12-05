@@ -18,6 +18,7 @@ const WINDOWS := {
 	&"victory": "res://scripts/ui/windows/victory_window.gd",
 	&"teleport": "res://scripts/ui/windows/teleport_window.gd",
 	&"dungeons": "res://scripts/ui/windows/dungeon_window.gd",
+	&"workshop": "res://scripts/ui/windows/workshop_window.gd",
 }
 const HOTKEYS := {&"menu_inventory": &"inventory", &"menu_skills": &"skills", &"menu_quests": &"quests",
 	&"menu_map": &"map", &"menu_character": &"character"}
@@ -99,8 +100,7 @@ func _close_current(resume: bool) -> void:
 		InputState.ui_blocking = false
 		get_tree().paused = false
 		hud.visible = true
-		if not InputState.touch_mode and not Settings.is_mobile():
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = InputState.game_mouse_mode()
 
 
 func close_window() -> void:
@@ -212,8 +212,8 @@ func _hide_death() -> void:
 		_death.visible = false
 	hud.visible = current == null
 	InputState.ui_blocking = current != null
-	if current == null and not InputState.touch_mode and not Settings.is_mobile():
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if current == null:
+		Input.mouse_mode = InputState.game_mouse_mode()
 
 
 # =================================================================== boss victory & rare loot
@@ -282,5 +282,5 @@ func _intro() -> void:
 	if cd and not InputState.touch_mode:
 		await get_tree().create_timer(3.0).timeout
 		var k := func(a: StringName) -> String: return Settings.key_label(a)
-		EventBus.notify.emit("%s%s%s%s — движение, ЛКМ — атака, %s %s %s %s и %s — навыки, %s — говорить" % [k.call(&"move_forward"), k.call(&"move_left"), k.call(&"move_back"), k.call(&"move_right"),
+		EventBus.notify.emit(("%s%s%s%s или ЛКМ по земле — движение, ЛКМ по монстру — атака, зажатая ПКМ — камера, %s %s %s %s и %s — навыки, %s — говорить" if InputState.click_mode else "%s%s%s%s — движение, ЛКМ — атака, %s %s %s %s и %s — навыки, %s — говорить") % [k.call(&"move_forward"), k.call(&"move_left"), k.call(&"move_back"), k.call(&"move_right"),
 			k.call(&"skill_1"), k.call(&"skill_2"), k.call(&"skill_3"), k.call(&"skill_4"), k.call(&"ultimate"), k.call(&"interact")], Color(0.8, 0.85, 0.9))

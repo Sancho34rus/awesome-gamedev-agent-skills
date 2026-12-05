@@ -69,12 +69,10 @@ static func describe(it: ItemInstance, compare := true) -> String:
 				for k2: StringName in bd:
 					parts.append(Stats.line(k2, float(bd[k2])))
 				s += "[color=#%s](%d) %s[/color]\n" % ["6fe86f" if active else "7a7468", n, ", ".join(parts)]
-		if d.class_restriction.size() > 0:
-			var names: Array[String] = []
-			for c in d.class_restriction:
-				var cd := GameDB.get_class_data(StringName(c))
-				names.append(cd.display_name if cd else c)
-			s += "[color=#b0a890]Классы: %s[/color]\n" % ", ".join(names)
+		s += "[color=#b0a890]Для классов:[/color] %s\n" % Crafting.classes_bbcode(d)
+		if not Crafting.classes_for(d).has(GameState.class_id):
+			var cd := GameState.class_data()
+			s += "[color=#ff6a60]%s не может это надеть[/color]\n" % (cd.display_name if cd else "Ваш класс")
 	elif d.category == ItemData.Category.CONSUMABLE:
 		if d.heal_amount > 0.0:
 			s += "[color=#6fe86f]Восстанавливает %d%% здоровья[/color]\n" % int(d.heal_amount * 100)

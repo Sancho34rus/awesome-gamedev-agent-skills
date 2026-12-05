@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 		if d < 0.9:
 			_pickup()
 		return
-	if not auto:
+	if not auto or not passes_pickup_filter(item):
 		return
 	if not _flying_home:
 		if d >= AUTO_LOOT_RANGE:
@@ -177,6 +177,18 @@ func _process(delta: float) -> void:
 	global_position = global_position.move_toward(home, delta * (9.0 + d * 1.6))
 	if global_position.distance_to(home) < 0.6 or d < PICKUP_RADIUS * 0.6:
 		_pickup()
+
+
+## Auto-loot rarity filter from the settings: equipment below the chosen
+## rarity stays on the ground (it can still be picked up by hand).
+## Materials, potions and quest items always pass.
+static func passes_pickup_filter(it: ItemInstance) -> bool:
+	if it == null:
+		return true
+	var d := it.data()
+	if d == null or not d.is_equipment():
+		return true
+	return it.rarity >= Settings.pickup_min_rarity
 
 
 static func _warn_full() -> void:

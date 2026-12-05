@@ -52,19 +52,31 @@ All models, sounds and fonts are committed, so no download is needed.
 
 | Action | Keyboard / mouse | Gamepad (Xbox layout) | Touch |
 |---|---|---|---|
-| Move / camera | WASD / mouse | left / right stick | left joystick / drag |
-| Attack / heavy attack | LMB or J / RMB or K | X / Y | buttons |
+| Move | WASD or left click on the ground | left stick | left joystick |
+| Camera | hold RMB and drag, wheel to zoom | right stick | drag |
+| Attack a monster | left click on it, or J | X | buttons |
+| Heavy attack | K | Y | button |
+| Talk, pick up, open | left click on the NPC / loot / object, or E | D-pad up | button / tap |
 | Skills 1–4, ultimate | 1–4, R | LB, RB, LT, RT, right stick click | skill buttons |
 | Dodge, jump | Shift, Space | B, A | buttons |
-| Interact, next target | E, Tab | D-pad up, D-pad right | button / tap |
+| Next target | Tab | D-pad right | button |
 | Potions HP / MP | Q / F | D-pad down / D-pad left | buttons |
 | Auto-battle on/off | H | left stick click | tap the big attack button (hold = attack) |
 | Inventory, skills, quests, map, hero | I, N, L, M, C | Back (inventory) | top bar |
 | Pause / close window | Esc | Start / B | ☰ / Back |
 
+**Mouse controls work like Lineage 2** (the default on PC): the cursor stays
+free. A left click on the ground walks the hero there and shows a green ring.
+A left click on a monster targets it, runs up and keeps attacking until it
+dies. A left click on an NPC, a loot bag, a chest or a waystone walks up and
+uses it. The cursor turns into a hand over things you can click. Holding the
+right button turns the camera. A key press or a dodge cancels the order.
+Settings → Управление → "Режим управления" switches to the action scheme:
+the mouse is captured, LMB attacks and RMB does the heavy attack.
+
 Every keyboard key above can be rebound in Settings → "Клавиши". If the new key
-is already taken, the two actions swap keys. Esc, Alt (frees the cursor) and the
-mouse buttons are fixed. Windows are operated with the mouse or touch; the
+is already taken, the two actions swap keys. Esc, Alt (frees the cursor in the
+action scheme) and the mouse buttons are fixed. Windows are operated with the mouse or touch; the
 gamepad covers combat, pause and closing windows.
 
 ## Auto-hunt, auto-loot and trading
@@ -80,6 +92,24 @@ gamepad covers combat, pause and closing windows.
 - **Auto-loot** (Settings → "Автоподбор предметов"): drops within 25 m fly into
   the bag after a kill. With a full bag, items stay on the ground with a
   warning. Items you dropped yourself are not picked up again.
+  "Подбирать снаряжение" sets the lowest gear quality to pick up: all (grey),
+  green, blue or purple. Gold, materials and potions are always picked up, and
+  lower gear can still be taken by hand.
+- **Bag** holds 120 items and the storage 160.
+- **Workshop** ("Мастерская" button in the bag, or "Разобрать" on a selected
+  item) has three tabs:
+  - *Разбор*: tick several items and dismantle them into materials.
+  - *Создание*: choose the item and its quality, then craft it at the hero's
+    level. The list can show only the hero's class.
+  - *Профессии*: learn Оружейник (weapons), Бронник (armour and shields) and
+    Ювелир (rings, amulets, tomes, totems) for 50 gold each.
+
+  Crafting and dismantling give profession XP, up to level 10. The level sets
+  the best quality you can craft: green from level 1, blue from 3, purple from
+  5, orange from 8. Each level adds 2% to crafted stats and gives more
+  materials when dismantling. Rules: `scripts/inventory/crafting.gd`.
+- **Every gear tooltip** says which classes can use it ("Для классов"), with
+  your class highlighted and a red warning if you cannot wear it.
 - **Town signposts** mark the forge, the shop, the alchemist and the storage.
   They also show on the minimap and the world map.
 - **Merchants** sell single items, "Продать хлам" (all grey gear) and
@@ -87,8 +117,15 @@ gamepad covers combat, pause and closing windows.
   Legendary, set and upgraded items are always kept. Sold items can be bought back.
   In the Sell tab and in the forge's salvage tab, tap items to tick several
   and sell or salvage them at once.
-- **Loot** favours gear the hero's class can use (55% of equipment drops), so
-  druids find staves, wands, tomes and shields.
+- **Loot** favours gear the hero's class can use (55% of equipment drops).
+  40% of those drops are a weapon for the class. If 5 equipment drops in a row
+  bring none, the next one is guaranteed to be a weapon. Before this, druids
+  found staves and wands in only about 15% of drops: their two weapon types
+  were outnumbered by armour pieces about five to one. Now it is about 35%.
+  There are also three druid-only weapons (Жезл шипов рощи, Посох древнего
+  дуба, Посох лунной рощи) and a druid totem.
+- **Monsters** have 30% more health and deal 20% more damage than their data
+  says, and give 15% more experience.
 - **HUD** follows `docs/ui_reference/hud.png`: a round portrait with the level
   badge and HP/MP pills top left, the quest card under it, round menu buttons
   (Умения, Инвентарь, Персонаж, Настройки) left of the round minimap with the
@@ -129,7 +166,7 @@ godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cos
 ```
 
 `smoke_test.gd` plays the whole slice through the real scenes and buttons, like
-a player would. It runs 172 checks on desktop and 177 on mobile:
+a player would. It runs 175 checks on desktop and 180 on mobile:
 
 - **Main menu.** The menu without a save. Every setting, which must apply live
   and persist. The "About" screen with its licenses.
@@ -151,7 +188,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 361 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 423 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
@@ -179,6 +216,15 @@ and **any engine or script error logged during the run is a failure**:
 - **Keys.** Rebinding with real key presses, Esc to cancel, reserved keys, key
   swaps, HUD hints, saving, the new key working in game, reset; gamepad skills,
   Start and B.
+- **Workshop and professions.** Bag and storage size, class lines in tooltips,
+  druid weapon share and the guarantee, dismantling from the bag and in the
+  workshop, learning all three professions, crafting a staff and an armour
+  piece, quality caps by level, professions in the save, the pickup filter
+  in play and in the settings.
+- **Mouse controls.** A real click on the ground walks the hero there, a key
+  press cancels it, a click on a monster attacks it, a click on the merchant
+  opens his window, a right-button drag turns the camera, and the action
+  scheme gets the mouse attack back.
 - **Saves.** Truncated, empty, non-JSON, wrongly typed, unknown-class and
   future-version saves must load safely or be rejected, and the main menu must
   still open.
@@ -187,7 +233,7 @@ Both tests end by leaving the world and checking that **no orphan nodes** are
 left behind.
 
 `--only=` takes one of: fonts, items, classes, quests, talents, trade, chests,
-soak, presets, keys, saves, auto, detour, travel, farm.
+soak, presets, keys, saves, auto, detour, travel, farm, craft, mouse.
 
 ## Export
 

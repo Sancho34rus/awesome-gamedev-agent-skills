@@ -19,6 +19,10 @@ var _trauma := 0.0
 var _shake_t := 0.0
 var _zoom_target := 7.5
 var _freed_by_rig := false
+## Lineage-2 style controls: the right mouse button is held to turn the camera.
+## The cursor is hidden only while turning and comes back where it was.
+var rotating := false
+var _rotate_from := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -39,7 +43,7 @@ func _ready() -> void:
 	camera.current = true
 	_zoom_target = distance
 	if not Settings.is_mobile():
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Input.mouse_mode = InputState.game_mouse_mode()
 
 
 func _exit_tree() -> void:
@@ -63,25 +67,51 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var sens := Settings.camera_sensitivity
 	var inv := -1.0 if Settings.invert_y else 1.0
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event is InputEventMouseMotion and (rotating or (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not InputState.clicking())):
 		var mm := event as InputEventMouseMotion
 		yaw -= mm.relative.x * 0.18 * sens
 		pitch = clampf(pitch - mm.relative.y * 0.14 * sens * inv, pitch_min, pitch_max)
+	elif event is InputEventMouseButton and InputState.clicking() and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			start_rotate((event as InputEventMouseButton).position)
+		else:
+			stop_rotate()
 	elif event is InputEventMouseButton and event.pressed:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_zoom_target = clampf(_zoom_target - 0.8, min_distance, max_distance)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_zoom_target = clampf(_zoom_target + 0.8, min_distance, max_distance)
-		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Settings.is_mobile() and not InputState.touch_mode:
+		elif Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not Settings.is_mobile() and not InputState.touch_mode and not InputState.click_mode:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func start_rotate(at: Vector2) -> void:
+	rotating = true
+	_rotate_from = at
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func stop_rotate() -> void:
+	if not rotating:
+		return
+	rotating = false
+	Input.mouse_mode = InputState.game_mouse_mode()
+	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and DisplayServer.get_name() != "headless":
+		get_viewport().warp_mouse(_rotate_from)
 
 
 func _process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	# free the cursor while Alt is held or a menu is open (PC)
-	if not Settings.is_mobile() and not InputState.touch_mode:
+	if InputState.clicking():
+		if rotating and (InputState.ui_blocking or not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)):
+			stop_rotate()
+		elif not rotating and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # switched controls in the settings
+		_freed_by_rig = false
+	elif not Settings.is_mobile() and not InputState.touch_mode:
 		var want_free := InputState.ui_blocking or Input.is_key_pressed(KEY_ALT)
 		if want_free and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

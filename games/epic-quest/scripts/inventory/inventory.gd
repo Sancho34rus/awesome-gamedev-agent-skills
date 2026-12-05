@@ -7,7 +7,7 @@ signal changed
 enum SortMode { RARITY, TYPE, LEVEL, NEWEST }
 const SORT_NAMES := ["По редкости", "По типу", "По уровню", "Новые"]
 
-var capacity := 60
+var capacity := 120
 var items: Array[ItemInstance] = []
 
 

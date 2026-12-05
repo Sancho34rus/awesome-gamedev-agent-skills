@@ -331,7 +331,9 @@ func _build_tabs() -> Control:
 func _build_footer() -> Control:
 	var foot := PanelContainer.new()
 	foot.add_theme_stylebox_override("panel", UiTheme.inset(14, 6))
-	var h := UiTheme.hbox(8)
+	var h := HFlowContainer.new()   # wraps onto a second row on narrow screens
+	h.add_theme_constant_override("h_separation", 8)
+	h.add_theme_constant_override("v_separation", 6)
 	foot.add_child(h)
 	var bag := UiIcon.make(&"bag", 28)
 	bag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -340,6 +342,7 @@ func _build_footer() -> Control:
 	_capacity_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_capacity_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_capacity_label.clip_text = true
+	_capacity_label.custom_minimum_size.x = 120
 	h.add_child(_capacity_label)
 	var sort := OptionButton.new()
 	sort.name = "Sort"
@@ -355,6 +358,10 @@ func _build_footer() -> Control:
 			_refresh_bag())
 	h.add_child(sort)
 	h.add_child(UiTheme.button("Надеть лучшее", _equip_best, Vector2(0, 42), 15))
+	var ws := UiTheme.icon_button(&"material", "Мастерская", open_workshop, Vector2(0, 42), 15, false, 22.0)
+	ws.name = "WorkshopButton"
+	ws.tooltip_text = "Разбор вещей на материалы, создание оружия и доспехов, профессии"
+	h.add_child(ws)
 	_drop_btn = UiTheme.icon_button(&"trash", "Выбросить", _drop_selected, Vector2(0, 42), 15, false, 22.0)
 	_drop_btn.name = "DropButton"
 	h.add_child(_drop_btn)
@@ -515,6 +522,15 @@ func _show_details() -> void:
 		if not chk["ok"]:
 			b.tooltip_text = String(chk["msg"])
 		_actions.add_child(b)
+		var sv := UiTheme.button("Разобрать", salvage_selected, Vector2(150, 48))
+		sv.name = "SalvageSelected"
+		var mats := Crafting.salvage_result(_selected)
+		var parts: Array[String] = []
+		for m: StringName in mats:
+			var md := GameDB.get_item(m)
+			parts.append("%s ×%d" % [md.display_name if md else String(m), int(mats[m])])
+		sv.tooltip_text = "Разобрать на материалы: " + ", ".join(parts)
+		_actions.add_child(sv)
 	elif d.category == ItemData.Category.CONSUMABLE:
 		_actions.add_child(UiTheme.gold_button("Использовать", _primary_action, Vector2(180, 48)))
 
@@ -539,6 +555,27 @@ func _primary_action() -> void:
 		else:
 			notify("Пока нельзя использовать", UiTheme.TEXT_DIM)
 	refresh()
+
+
+## Dismantles the selected bag item into materials (Crafting rules).
+func salvage_selected() -> void:
+	if _selected == null or not Crafting.can_salvage(_selected):
+		return
+	var it := _selected
+	var res := Crafting.salvage([it])
+	var parts: Array[String] = []
+	for m: StringName in res:
+		var md := GameDB.get_item(m)
+		parts.append("%s ×%d" % [md.display_name if md else String(m), int(res[m])])
+	Audio.play(&"chop")
+	notify("Разобрано: %s → %s" % [it.display_name(), ", ".join(parts)], UiTheme.TEXT)
+	_selected = null
+	refresh()
+
+
+func open_workshop() -> void:
+	if game_ui:
+		game_ui.call("open_window", &"workshop", {"tab": 0})
 
 
 func _unequip(it: ItemInstance) -> void:

@@ -15,6 +15,13 @@ static var touch_mode := false:
 		touch_mode = v
 		_apply_mouse_binds()
 
+## PC mouse controls like Lineage 2 (left click walks / attacks / talks, right
+## button turns the camera): the mouse buttons are not attack buttons then.
+static var click_mode := false:
+	set(v):
+		click_mode = v
+		_apply_mouse_binds()
+
 const MOUSE_ACTIONS: Array[StringName] = [&"attack", &"heavy_attack"]
 static var _mouse_events: Dictionary = {}   # action -> Array[InputEvent] taken off
 
@@ -42,11 +49,24 @@ static func action_held(action: StringName) -> bool:
 	return not ui_blocking and Input.is_action_pressed(action)
 
 
+## Mouse-driven controls are active right now (not on a touch screen).
+static func clicking() -> bool:
+	return click_mode and not touch_mode
+
+
+## Mouse mode for gameplay: captured for the action controls, a free visible
+## cursor for touch screens and the Lineage-2 style mouse controls.
+static func game_mouse_mode() -> Input.MouseMode:
+	if touch_mode or click_mode or OS.has_feature("mobile"):
+		return Input.MOUSE_MODE_VISIBLE
+	return Input.MOUSE_MODE_CAPTURED
+
+
 static func _apply_mouse_binds() -> void:
 	for a in MOUSE_ACTIONS:
 		if not InputMap.has_action(a):
 			continue
-		if touch_mode:
+		if touch_mode or click_mode:
 			var taken: Array = _mouse_events.get(a, [])
 			for e in InputMap.action_get_events(a):
 				if e is InputEventMouseButton:

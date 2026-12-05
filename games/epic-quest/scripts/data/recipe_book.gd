@@ -57,14 +57,9 @@ static func upgrade_cost(it: ItemInstance) -> Dictionary:
 	return {"gold": int((20 + it.item_level * 6) * (1.0 + n * 0.6) * (1.0 + it.rarity * 0.35)), "mats": mats}
 
 
-## Materials returned when an item is dismantled.
+## Materials returned when an item is dismantled (rules: Crafting).
 static func salvage_result(it: ItemInstance) -> Dictionary:
-	var out := {&"iron_ore": 1 + it.rarity + it.upgrade / 2}
-	if it.rarity >= 2:
-		out[&"arcane_essence"] = it.rarity - 1
-	if it.rarity >= 4:
-		out[&"dragon_scale"] = 1
-	return out
+	return Crafting.salvage_result(it)
 
 
 static func mats_text(mats: Dictionary, gold: int) -> String:
