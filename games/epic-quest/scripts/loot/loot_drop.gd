@@ -6,6 +6,12 @@ extends Node3D
 
 const PICKUP_RADIUS := 1.6
 const GOLD_MAGNET := 4.5
+## With auto-pickup on, everything that lands this close to the hero (i.e. what
+## the monsters he just killed dropped) flies to him on its own.
+const AUTO_LOOT_RANGE := 25.0
+const AUTO_LOOT_DELAY := 0.3   ## seconds on the ground first, so the drop is seen
+const FULL_WARN_EVERY := 4.0
+static var _last_full_warn := -100.0
 
 var item: ItemInstance
 var gold := 0
@@ -21,6 +27,8 @@ var _flight := 0.55
 var _picked := false
 var _base_y := 0.0
 var no_auto_pickup := false   ## items the hero dropped on purpose
+var _landed_at := 0.0
+var _flying_home := false
 
 static var _beam_shader: Shader
 
@@ -149,17 +157,38 @@ func _process(delta: float) -> void:
 	var d := p2.global_position.distance_to(global_position)
 	if _label:
 		_label.visible = d < 12.0
+	var home := p2.global_position + Vector3.UP * 0.7
+	var auto := Settings.auto_pickup and not no_auto_pickup and _age - _landed_at >= AUTO_LOOT_DELAY
 	if gold > 0:
-		if d < GOLD_MAGNET:
-			global_position = global_position.move_toward(p2.global_position + Vector3.UP * 0.6, delta * (6.0 + (GOLD_MAGNET - d) * 4.0))
+		if d < GOLD_MAGNET or (auto and d < AUTO_LOOT_RANGE):
+			global_position = global_position.move_toward(home, delta * (8.0 + d * 1.6))
 		if d < 0.9:
 			_pickup()
-	elif Settings.auto_pickup and not no_auto_pickup and d < PICKUP_RADIUS and item.rarity <= Rarity.LEGENDARY:
+		return
+	if not auto:
+		return
+	if not _flying_home:
+		if d >= AUTO_LOOT_RANGE:
+			return
+		if not GameState.inventory.can_fit(item):
+			_warn_full()
+			return
+		_flying_home = true
+	global_position = global_position.move_toward(home, delta * (9.0 + d * 1.6))
+	if global_position.distance_to(home) < 0.6 or d < PICKUP_RADIUS * 0.6:
 		_pickup()
+
+
+static func _warn_full() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_full_warn >= FULL_WARN_EVERY:
+		_last_full_warn = now
+		EventBus.notify.emit("Сумка переполнена! Продайте или выбросьте лишнее.", Color(1, 0.4, 0.3))
 
 
 func _on_land() -> void:
 	_landed = true
+	_landed_at = _age
 	global_position = _to
 	_base_y = _to.y
 	if _beam:
@@ -203,7 +232,8 @@ func _pickup() -> void:
 		queue_free()
 		return
 	if not GameState.inventory.add(item):
-		EventBus.notify.emit("Сумка переполнена!", Color(1, 0.4, 0.3))
+		_flying_home = false
+		_warn_full()
 		return
 	_picked = true
 	remove_from_group(&"interactable")

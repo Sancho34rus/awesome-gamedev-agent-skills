@@ -19,6 +19,21 @@ func free_slots() -> int:
 	return capacity - items.size()
 
 
+## True when `item` would go in completely (a free slot, or room on a stack).
+func can_fit(item: ItemInstance) -> bool:
+	if item == null or item.data() == null:
+		return false
+	if not is_full():
+		return true
+	if item.is_stackable():
+		var room := 0
+		for it in items:
+			if it.base_id == item.base_id:
+				room += maxi(0, item.data().stack_max - it.quantity)
+		return room >= item.quantity
+	return false
+
+
 ## Adds an item (merging stacks). Returns false when there is no room.
 func add(item: ItemInstance) -> bool:
 	if item == null or item.data() == null:

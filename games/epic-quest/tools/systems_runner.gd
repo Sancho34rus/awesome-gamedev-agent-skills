@@ -537,9 +537,37 @@ func _trade_and_craft() -> void:
 	shop.call("refresh")
 	await _frames(2)
 	var g1 := GameState.gold
-	_check(_press("Продать весь хлам", shop), "sell-all-junk button shown on the Sell tab")
+	_check(_press("Продать хлам", shop), "sell-all-junk button shown on the Sell tab")
 	await _frames(2)
 	_check(not GameState.inventory.items.has(junk) and GameState.gold > g1, "junk sold in bulk (+%d gold)" % (GameState.gold - g1))
+	# "sell unneeded": worse than worn or unusable goes, the rest stays
+	var worn := LootGenerator.create(&"leather_jerkin", 12, Rarity.RARE)
+	GameState.equip(worn, false)
+	var worse := LootGenerator.create(&"leather_jerkin", 1, Rarity.UNCOMMON)
+	var legend := LootGenerator.create(&"leather_jerkin", 1, Rarity.LEGENDARY)
+	var upgraded := LootGenerator.create(&"leather_jerkin", 1, Rarity.UNCOMMON)
+	upgraded.upgrade = 2
+	var better := LootGenerator.create(&"leather_jerkin", 30, Rarity.EPIC)
+	var foreign: ItemInstance = null
+	var cdat := GameState.class_data()
+	for d: ItemData in GameDB.items.values():
+		if d.slot == &"main_hand" and not cdat.allowed_weapons.has(String(d.weapon_type)) and d.set_id == &"":
+			foreign = LootGenerator.create(d.id, 3, Rarity.RARE)
+			break
+	for it: ItemInstance in [worse, legend, upgraded, better, foreign]:
+		if it:
+			GameState.inventory.add(it)
+	shop.call("refresh")
+	await _frames(2)
+	var g3 := GameState.gold
+	_check(_press("Продать ненужное", shop), "sell-unneeded button shown on the Sell tab")
+	await _frames(2)
+	var inv := GameState.inventory.items
+	_check(not inv.has(worse) and (foreign == null or not inv.has(foreign)) and GameState.gold > g3,
+		"unneeded gear sold: worse armour and a weapon the class cannot use (+%d gold)" % (GameState.gold - g3))
+	_check(inv.has(legend) and inv.has(upgraded) and inv.has(better), "legendary, upgraded and better gear kept")
+	for it: ItemInstance in [legend, upgraded, better]:
+		GameState.inventory.remove(it)
 	# buy something from the stock
 	(shop.get("_tabs") as TabBar).current_tab = 0
 	await _frames(2)

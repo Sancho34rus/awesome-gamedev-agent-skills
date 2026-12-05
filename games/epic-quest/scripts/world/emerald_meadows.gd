@@ -472,6 +472,17 @@ func _build_gameplay() -> void:
 	add_child(stash)
 	stash.global_position = Vector3(-10.5, ground(-10.5, -6.5), -6.5)
 	stash.rotation_degrees.y = 60.0
+	# signposts so every service can be found from the square
+	for sg: Array in [["Кузница", "ковка и улучшения", 14.5, -5.0, Color(1.0, 0.62, 0.3)],
+			["Лавка", "оружие и доспехи", 12.5, 9.5, Color(1.0, 0.85, 0.4)],
+			["Алхимик", "зелья и травы", -18.5, 10.0, Color(0.55, 1.0, 0.6)],
+			["Склад", "хранилище вещей", -12.8, -3.8, Color(0.7, 0.85, 1.0)]]:
+		var sign := TownSign.create(String(sg[0]), String(sg[1]), sg[4])
+		props_root.add_child(sign)
+		var sx := float(sg[2])
+		var sz := float(sg[3])
+		sign.global_position = Vector3(sx, ground(sx, sz), sz)
+		sign.rotation_degrees.y = _face_center(sx, sz)
 	# monsters
 	add_spawner(PackedStringArray(["emerald_slime"]), -4, -58, 4, 9.0, 1, 2)
 	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), 20, -72, 4, 9.0, 1, 2)

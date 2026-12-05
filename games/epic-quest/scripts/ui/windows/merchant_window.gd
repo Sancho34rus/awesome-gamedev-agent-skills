@@ -5,6 +5,7 @@ extends UiWindow
 static var _stocks: Dictionary = {}     ## npc id -> {items, level, time}
 static var _buyback: Array[ItemInstance] = []
 static var _session := -1
+const BUYBACK_MAX := 30
 
 var npc: Npc
 var kind: StringName = &"shop_gear"
@@ -180,7 +181,16 @@ func _show_details() -> void:
 		var hint: String = ["Выберите товар, чтобы увидеть его свойства и цену.", "Выберите предмет из сумки, чтобы продать его.", "Здесь можно выкупить недавно проданные вещи."][_mode]
 		_details.text = "[color=#b0a890]%s[/color]" % hint
 		if _mode == 1:
-			_actions.add_child(UiTheme.button("Продать весь хлам (обычные предметы)", _sell_junk, Vector2(0, 50), 17))
+			var junk := _junk()
+			var bj := UiTheme.button("Продать хлам: %d шт. (+%d з.)" % [junk.size(), _total(junk)], _sell_junk, Vector2(0, 50), 17)
+			bj.tooltip_text = "Обычное (серое) снаряжение"
+			bj.disabled = junk.is_empty()
+			_actions.add_child(bj)
+			var extra := _unneeded()
+			var bu := UiTheme.button("Продать ненужное: %d шт. (+%d з.)" % [extra.size(), _total(extra)], _sell_unneeded, Vector2(0, 50), 17)
+			bu.tooltip_text = "Снаряжение хуже надетого или не подходящее классу.\nЛегендарные, сетовые и улучшенные вещи не продаются."
+			bu.disabled = extra.is_empty()
+			_actions.add_child(bu)
 		return
 	_details.text = ItemTooltip.describe(_selected, true)
 	var price := _price(_selected)
@@ -230,7 +240,7 @@ func _sell() -> void:
 	GameState.inventory.remove(it)
 	GameState.add_gold(price)
 	_buyback.push_front(it)
-	if _buyback.size() > 12:
+	if _buyback.size() > BUYBACK_MAX:
 		_buyback.pop_back()
 	Audio.play(&"coin")
 	notify("Продано: %s (+%d з.)" % [it.display_name(), price], UiTheme.GOLD)
@@ -238,24 +248,54 @@ func _sell() -> void:
 	refresh()
 
 
-func _sell_junk() -> void:
-	var total := 0
-	var n := 0
-	for it: ItemInstance in GameState.inventory.items.duplicate():
+## Common (grey) equipment.
+func _junk() -> Array[ItemInstance]:
+	var out: Array[ItemInstance] = []
+	for it: ItemInstance in GameState.inventory.items:
 		var d := it.data()
-		if d and d.is_equipment() and it.rarity == 0:
-			total += it.sell_price()
-			n += 1
-			GameState.inventory.remove(it)
-			_buyback.push_front(it)
-	while _buyback.size() > 12:
-		_buyback.pop_back()
-	if n == 0:
-		notify("Обычных предметов нет", UiTheme.TEXT_DIM)
+		if d and d.is_equipment() and it.rarity == Rarity.COMMON and d.set_id == &"" and it.upgrade == 0:
+			out.append(it)
+	return out
+
+
+## Everything GameState.is_unneeded() says the hero can do without.
+func _unneeded() -> Array[ItemInstance]:
+	var out: Array[ItemInstance] = []
+	for it: ItemInstance in GameState.inventory.items:
+		if GameState.is_unneeded(it):
+			out.append(it)
+	return out
+
+
+static func _total(items: Array[ItemInstance]) -> int:
+	var t := 0
+	for it in items:
+		t += it.sell_price()
+	return t
+
+
+func _sell_junk() -> void:
+	_sell_many(_junk(), "Обычных предметов нет")
+
+
+func _sell_unneeded() -> void:
+	_sell_many(_unneeded(), "Ненужных предметов нет")
+
+
+func _sell_many(items: Array[ItemInstance], none_msg: String) -> void:
+	if items.is_empty():
+		notify(none_msg, UiTheme.TEXT_DIM)
 		return
+	var total := 0
+	for it in items:
+		total += it.sell_price()
+		GameState.inventory.remove(it)
+		_buyback.push_front(it)
+	while _buyback.size() > BUYBACK_MAX:
+		_buyback.pop_back()
 	GameState.add_gold(total)
 	Audio.play(&"coin")
-	notify("Продано предметов: %d (+%d з.)" % [n, total], UiTheme.GOLD)
+	notify("Продано предметов: %d (+%d з.)" % [items.size(), total], UiTheme.GOLD)
 	refresh()
 
 

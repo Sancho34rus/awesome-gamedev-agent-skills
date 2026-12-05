@@ -352,6 +352,28 @@ func equipped_in(slot: StringName) -> ItemInstance:
 
 
 ## The item currently in the slot this item would go to (for comparison).
+## Gear the hero has no use for: equipment his class cannot use at all, or
+## that is not better than what he already wears in that slot. Legendary and
+## better, set pieces and upgraded items are always kept.
+func is_unneeded(item: ItemInstance) -> bool:
+	var d := item.data() if item else null
+	if d == null or not d.is_equipment() or d.category == ItemData.Category.QUEST:
+		return false
+	if item.rarity >= Rarity.LEGENDARY or d.set_id != &"" or item.upgrade > 0:
+		return false
+	var cd := class_data()
+	if d.class_restriction.size() > 0 and not d.class_restriction.has(String(class_id)):
+		return true
+	if cd and d.slot == &"main_hand" and not cd.allowed_weapons.has(String(d.weapon_type)):
+		return true
+	if cd and d.slot == &"off_hand" and not cd.allowed_offhands.has(String(d.weapon_type)):
+		return true
+	var cur := compare_target(item)
+	if cur == null:
+		return false   # a free slot: it can still be worn
+	return item.power() <= cur.power()
+
+
 func compare_target(item: ItemInstance) -> ItemInstance:
 	var d := item.data()
 	if d == null or not d.is_equipment():

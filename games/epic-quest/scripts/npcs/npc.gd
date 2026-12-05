@@ -51,13 +51,13 @@ func _ready() -> void:
 	_facing_target = model.rotation.y
 	_name_label = Label3D.new()
 	_name_label.text = display_name + ("\n" + role if role != "" else "")
-	_name_label.font_size = 34
+	_name_label.font_size = 40
 	_name_label.outline_size = 9
 	_name_label.pixel_size = 0.005
 	_name_label.modulate = Color(1.0, 0.95, 0.8)
 	_name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_name_label.position = Vector3(0, 2.35, 0)
-	_name_label.visibility_range_end = 22.0
+	_name_label.visibility_range_end = 40.0
 	add_child(_name_label)
 	_marker = Label3D.new()
 	_marker.font_size = 110

@@ -118,6 +118,20 @@ func _draw() -> void:
 		var is_boss := (e as Node).is_in_group(&"bosses")
 		var tier := int(e.get("tier")) if "tier" in e else 0
 		draw_circle(se, (7.0 if is_boss else (4.0 if tier >= 2 else 3.0)), Color(1, 0.2, 0.15) if tier < 2 else Color(1, 0.55, 0.1))
+	# town services (signposts): a gold diamond, named on the world map
+	for sgn in get_tree().get_nodes_in_group(&"town_signs"):
+		var ss := _to_screen((sgn as Node3D).global_position, center, yaw, scale)
+		if not full_map and ss.distance_to(c) > rad - 6:
+			continue
+		var col: Color = sgn.get("accent")
+		var r := 5.0 if not full_map else 7.0
+		draw_colored_polygon(PackedVector2Array([ss + Vector2(0, -r), ss + Vector2(r, 0), ss + Vector2(0, r), ss + Vector2(-r, 0)]), col)
+		if full_map:
+			var f := UiTheme.font(&"bold")
+			var txt := String(sgn.get("title"))
+			var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			draw_string_outline(f, ss + Vector2(-tw * 0.5, -10), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color.BLACK)
+			draw_string(f, ss + Vector2(-tw * 0.5, -10), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, col)
 	# npcs with quest markers
 	for n in get_tree().get_nodes_in_group(&"npcs"):
 		if not (n is Node3D):
