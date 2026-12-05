@@ -61,7 +61,7 @@ godot --headless --path . --script res://tools/perf_probe.gd -- 1    # scene cos
 ```
 
 `smoke_test.gd` plays the whole slice through the real scenes and buttons, like
-a player would. It runs 160 checks on desktop and 165 on mobile:
+a player would. It runs 161 checks on desktop and 166 on mobile:
 
 - **Main menu.** The menu without a save. Every setting, which must apply live
   and persist. The "About" screen with its licenses.
@@ -83,7 +83,7 @@ It uses its own save and settings files, so it never touches a player's real sav
 start, the Android back button, pause when the app goes to the background, no
 "Quit" button, and a larger UI scale.
 
-`systems_test.gd` goes wide where the smoke test goes deep. It runs 180 checks,
+`systems_test.gd` goes wide where the smoke test goes deep. It runs 181 checks,
 and **any engine or script error logged during the run is a failure**:
 
 - **Fonts and icons.** Every non-ASCII character in the scripts, data and credits
@@ -108,8 +108,25 @@ and **any engine or script error logged during the run is a failure**:
   future-version saves must load safely or be rejected, and the main menu must
   still open.
 
+Both tests end by leaving the world and checking that **no orphan nodes** are
+left behind.
+
 `--only=` takes one of: fonts, items, classes, quests, talents, trade, chests,
 soak, presets, keys, saves.
+
+## Export
+
+`export_presets.cfg` has presets for Linux, Windows (both with the `.pck`
+embedded) and Android (arm64). With the 4.7 export templates installed:
+
+```sh
+godot --headless --path . --export-release "Linux" build/linux/EpicQuest.x86_64
+godot --headless --path . --export-release "Windows" build/windows/EpicQuest.exe
+godot --headless --path . --export-release "Android" build/android/EpicQuest.apk   # needs the Android SDK
+```
+
+`tools/` is excluded from every export. Static caches (models, meshes, shaders)
+are released when the game quits, so the exported build exits cleanly.
 
 ## Settings
 

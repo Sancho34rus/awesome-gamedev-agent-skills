@@ -704,6 +704,16 @@ func _back_to_menu_and_continue() -> void:
 
 
 func _finish() -> void:
+	get_tree().paused = false
+	if get_tree().current_scene:
+		get_tree().current_scene.queue_free()
+	await _frames(5)
+	ModelLibrary.clear()
+	await _frames(2)
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if orphans > 0:
+		Node.print_orphan_nodes()
+	_check(orphans == 0, "no orphan nodes after leaving the world (%d)" % orphans)
 	print("\n[smoke] %d/%d checks passed, %.1f s" % [_checks - _fails.size(), _checks, (Time.get_ticks_msec() - _t0) / 1000.0])
 	for f in _fails:
 		print("   - FAIL: ", f)

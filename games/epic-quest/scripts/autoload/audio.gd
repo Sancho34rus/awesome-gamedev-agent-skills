@@ -45,6 +45,15 @@ func _ready() -> void:
 		add_child(m)
 
 
+func _exit_tree() -> void:
+	# stop every stream before the audio server shuts down (clean exit)
+	for p: Node in _players + _players_3d + [_music_a, _music_b]:
+		if p and is_instance_valid(p):
+			p.call(&"stop")
+			p.set(&"stream", null)
+	_cache.clear()
+
+
 func _ensure_buses() -> void:
 	for bus_name in [&"SFX", &"Music"]:
 		if AudioServer.get_bus_index(bus_name) == -1:

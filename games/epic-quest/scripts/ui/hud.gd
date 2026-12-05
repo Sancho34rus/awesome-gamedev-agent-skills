@@ -533,6 +533,7 @@ func _refresh_quests() -> void:
 		elif Quests.completed.size() < GameDB.quests.size():
 			hint.text = "[color=#f5cc6a]Нет активных заданий[/color]\n[color=#e8e0d0]• Наберитесь опыта — новые задания откроются позже[/color]"
 		else:
+			hint.free()   # everything done: no hint, and never leave it orphaned
 			return
 		_quest_box.add_child(hint)
 		return

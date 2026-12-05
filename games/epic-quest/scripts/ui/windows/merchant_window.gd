@@ -4,6 +4,7 @@ extends UiWindow
 
 static var _stocks: Dictionary = {}     ## npc id -> {items, level, time}
 static var _buyback: Array[ItemInstance] = []
+static var _session := -1
 
 var npc: Npc
 var kind: StringName = &"shop_gear"
@@ -23,6 +24,10 @@ func _init() -> void:
 
 
 func _build(ctx: Variant) -> void:
+	if _session != GameState.session_id:   # another hero: fresh stock, no buyback
+		_session = GameState.session_id
+		_stocks.clear()
+		_buyback.clear()
 	var d: Dictionary = ctx if ctx is Dictionary else {}
 	npc = d.get("npc") as Npc
 	kind = d.get("kind", &"shop_gear")

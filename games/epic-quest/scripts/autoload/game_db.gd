@@ -35,6 +35,23 @@ func _ready() -> void:
 	print("[GameDB] classes=%d items=%d monsters=%d loot=%d quests=%d" % [classes.size(), items.size(), monsters.size(), loot_tables.size(), quests.size()])
 
 
+## On quit, release everything held in static caches before the engine shuts
+## its servers down (otherwise template nodes leak and release builds may crash
+## on exit).
+func _exit_tree() -> void:
+	ModelLibrary.clear()
+	Vegetation._mesh_cache.clear()
+	MeshKit._cache.clear()
+	Vfx._slash_meshes.clear()
+	Vfx._particle_mat = null
+	Vfx._soft_tex = null
+	Vfx._sphere = null
+	Vfx._quad = null
+	LootDrop._beam_shader = null
+	Enemy._bar_material = null
+	Enemy._overlay_shader = null
+
+
 func _register(key: String, res: Resource) -> void:
 	if not ("id" in res):
 		return   # helper resources such as the affix pool live next to tables

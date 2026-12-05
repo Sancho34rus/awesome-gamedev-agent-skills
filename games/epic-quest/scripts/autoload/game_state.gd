@@ -51,7 +51,13 @@ static func default_appearance() -> Dictionary:
 		"hair_color": "6b3a1e", "eye_color": "2b7bd6", "skin_color": "f6c09c", "accessory": 0}
 
 
+## Bumped whenever a different journey starts or loads, so per-session caches
+## (merchant stock, buyback) never leak from one character to another.
+var session_id := 0
+
+
 func reset_new_game() -> void:
+	session_id += 1
 	has_character = false
 	hero_name = "Герой"
 	class_id = &"knight"

@@ -360,6 +360,7 @@ func _class_combat(cid: StringName) -> void:
 		var to2 := target.global_position - player.global_position
 		to2.y = 0.0
 		player.place_at(target.global_position - to2.normalized() * (1.8 if not GameState.class_data().ranged else 6.0), atan2(to2.x, to2.z))
+		combat.set_target(target)   # the lock-on from the skill phase may point elsewhere
 		await _frames(4)
 		var hp1 := _hp_near(player, 10.0)
 		var k1 := GameState.kills
@@ -978,6 +979,17 @@ func _preset_parity() -> void:
 
 
 func _finish() -> void:
+	# nothing may be left behind once the world is gone and caches are cleared
+	get_tree().paused = false
+	if get_tree().current_scene:
+		get_tree().current_scene.queue_free()
+	await _frames(5)
+	ModelLibrary.clear()
+	await _frames(2)
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if orphans > 0:
+		Node.print_orphan_nodes()
+	_check(orphans == 0, "no orphan nodes after leaving the world (%d)" % orphans)
 	_no_errors("shutdown")
 	var w := _log.warnings
 	if w.size() > 0:

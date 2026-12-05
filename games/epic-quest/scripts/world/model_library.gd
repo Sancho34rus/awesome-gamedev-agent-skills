@@ -38,6 +38,17 @@ static func template(path: String) -> Node3D:
 	return _templates[path]
 
 
+## Frees the template nodes and drops every cached resource. Called on quit:
+## nodes held in static variables are never freed automatically.
+static func clear() -> void:
+	for t in _templates.values():
+		if t is Node and is_instance_valid(t):
+			(t as Node).free()
+	_templates.clear()
+	_scenes.clear()
+	_rig_lib = null
+
+
 static func rig_library() -> AnimationLibrary:
 	if _rig_lib:
 		return _rig_lib

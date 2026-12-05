@@ -40,13 +40,13 @@ static func spawn(from: Vector3, dir: Vector3, speed: float, p_damage: DamageInf
 func _build_visual(kind: StringName) -> void:
 	match kind:
 		&"arrow", &"arrow_pierce", &"knife", &"storm_arrow":
-			var shaft := MeshInstance3D.new()
 			var tpl := ModelLibrary.instance("res://assets/models/weapons/arrow.glb") if kind != &"knife" else null
 			if tpl:
 				add_child(tpl)
 				tpl.rotation_degrees = Vector3(-90, 0, 0)
 				tpl.scale = Vector3.ONE * 1.4
 			else:
+				var shaft := MeshInstance3D.new()
 				var box := BoxMesh.new()
 				box.size = Vector3(0.05, 0.05, 0.7) if kind != &"knife" else Vector3(0.08, 0.02, 0.35)
 				shaft.mesh = box
