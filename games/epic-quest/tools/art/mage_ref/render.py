@@ -37,6 +37,15 @@ if os.environ.get("CLAY"):
                 b.inputs["Roughness"].default_value = 0.3 if c[0] > 0.7 else 0.7
                 o.data.materials.clear(); o.data.materials.append(m)
 
+# LOD=1/2 shows the merged mobile / far meshes instead of LOD0 (staff hidden)
+LOD = os.environ.get("LOD")
+if LOD:
+    for o in scene.objects:
+        if o.type == "MESH" and "_LOD" in o.name:
+            show = o.name.endswith("_LOD" + LOD) and not o.name.startswith("Mage_Staff")
+            o.hide_render = not show
+            o.hide_set(not show)
+
 for o in list(scene.objects):
     if o.type in ("CAMERA", "LIGHT"):
         bpy.data.objects.remove(o, do_unlink=True)
@@ -143,6 +152,14 @@ for view in VIEWS:
         aim((-0.35, -0.85, 1.05), (0, 0, 0.98), 70)
     elif view == "detail_top":
         aim((0.3, -0.9, 1.4), (0, 0, 1.36), 60)
+    elif view == "detail_back":
+        aim((0.35, 1.15, 1.5), (0, 0.06, 1.33), 60)
+    elif view == "detail_shoulder":
+        aim((0.95, -0.55, 1.5), (0.17, 0.04, 1.33), 60)
+    elif view == "detail_boots":
+        aim((-0.45, -1.1, 0.45), (0, 0, 0.3), 55)
+    elif view == "detail_hand":
+        aim((0.75, -0.75, 1.05), (0.24, 0.02, 0.92), 70)
     elif view.startswith("pose_"):
         spec = view[5:]
         clip, frame = (spec.split("@") + ["10"])[:2]

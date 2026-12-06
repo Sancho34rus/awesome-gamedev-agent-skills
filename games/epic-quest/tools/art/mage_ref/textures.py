@@ -33,8 +33,9 @@ rng = np.random.default_rng(11)
 
 # ------------------------------------------------------------------ palette (sRGB)
 SKIN = (0.93, 0.70, 0.60)
-HAIR = (0.80, 0.78, 0.90)        # moon-silver with a lavender cast
+HAIR = (0.72, 0.70, 0.83)        # moon-silver with a lavender cast
 EYE = (0.36, 0.66, 1.0)
+BOOT_LEATHER = (0.17, 0.10, 0.24)
 LIPS = (0.80, 0.34, 0.42, 0.95)
 SHADOW = (0.50, 0.30, 0.68, 0.55)
 PRIMARY = (0.10, 0.12, 0.30)     # navy blouse / sleeves
@@ -145,7 +146,8 @@ def recolor_outfit(kind, size):
     c = s2l(a[..., :3])
     lum = np.power(np.maximum(c @ np.array([0.299, 0.587, 0.114], np.float32), 0), 1 / 2.2)[..., None]
     refs = {"peasant": [0.53, 0.106, 0.669, 0.266], "ranger": [0.27, 0.1, 0.58, 0.26]}[kind]
-    for rgb, ch, ref, strength in ((PRIMARY, 0, refs[0], 0.95), (SECONDARY, 1, refs[1], 0.95), (LEATHER, 3, refs[3], 0.85), (METAL, 2, refs[2], 0.9)):
+    leather = BOOT_LEATHER if kind == "ranger" else LEATHER
+    for rgb, ch, ref, strength in ((PRIMARY, 0, refs[0], 0.95), (SECONDARY, 1, refs[1], 0.95), (leather, 3, refs[3], 0.95), (METAL, 2, refs[2], 0.9)):
         target = s2l(rgb) * np.power(np.clip(lum / max(ref, 0.02), 0.45, 1.3), 2.2)
         k = np.clip(m[..., ch:ch + 1] * strength, 0, 1)
         c = c * (1 - k) + target * k
@@ -422,7 +424,7 @@ def build_head():
     c = c * (1 - k) + c * s2l(np.array(SHADOW[:3])) * 2.2 * k
     k = mk[..., 1:2] * 0.75
     c = c * (1 - k) + np.array([0.035, 0.022, 0.03]) * k
-    k = mk[..., 2:3] * 0.22
+    k = mk[..., 2:3] * 0.4
     c = c * (1 - k) + c * np.array([1.18, 0.82, 0.84]) * k
     k = mk[..., 0:1] * LIPS[3]
     c = c * (1 - k) + s2l(np.array(LIPS[:3])) * np.power(0.55 + d * 0.9, 2.2) * k

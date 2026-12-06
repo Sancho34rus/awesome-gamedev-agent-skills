@@ -143,7 +143,7 @@ def _solidify_lined(ob, thick, outer_reg, inner_reg, rim_reg="silver"):
     m.thickness = thick
     m.offset = -1.0
     m.use_rim = True
-    m.use_even_offset = True
+    m.use_even_offset = False      # even offset explodes on folded corners
     m.thickness_clamp = 0.5
     m.shell_vertex_group = "shell"
     m.rim_vertex_group = "rim"
@@ -663,61 +663,98 @@ def _hair_uv(slot):
     return lambda u, v: (u0 + u * (0.5 / 6.0) * 0.95, 1.0 - v * 0.98)
 
 
-def _hair_sheet(name, cols, clump, tree, gap, thick):
-    """cols: list of (start point, outward dir, length). Builds a draped hair
-    curtain; every `clump` columns form one lock with a pointed tip and its own
-    strip of the strand texture."""
-    NV = 22
+class _MultiTree:
+    """ray_cast returns the outermost hit of several BVH trees (garments in
+    more than one pose), so the hair rests outside all of them."""
+    def __init__(self, trees):
+        self.trees = trees
+
+    def ray_cast(self, o, d, dist):
+        best = (None, None, None, None)
+        for t in self.trees:
+            h = t.ray_cast(o, d, dist)
+            if h[0] is not None and (best[0] is None or h[3] < best[3]):
+                best = h
+        return best
+
+
+def _hair_sheet(name, cols, clump, tree, gap, thick, u_span=(0.505, 0.995)):
+    """cols: list of (start point, outward dir, length). Builds ONE continuous
+    draped hair curtain; locks of `clump` columns are suggested by volume
+    ridges, grooves and V-shaped tips (no gaps, so it never looks like strips)."""
+    NV = 24
+    n = len(cols)
+    AX = Vector((0, 0.03, 0))
+
+    def r_hit(radial, z):
+        o = Vector((AX.x, AX.y, z)) + radial * 0.6
+        hit = tree.ray_cast(o, -radial, 0.6)
+        if hit[0] is None:
+            return 0.0
+        return (Vector((hit[0].x, hit[0].y, 0)) - Vector((AX.x, AX.y, 0))).length
+
     paths = []
     for start, radial, length in cols:
-        p = start; d = (Vector((0, 0, -1)) + radial * 0.2).normalized()
-        step = length / (NV - 1)
-        path = [p]
-        for s in range(1, NV):
-            q = p + d * step
-            q, _ = push_out(tree, q, gap, 0.12)
-            d = ((q - p).normalized() + Vector((0, 0, -0.4))).normalized()
-            p = q; path.append(p)
+        # gravity drape in cylindrical coordinates: the lock rests on the
+        # outermost surface (shell, collar, mantle, pauldrons) and, below it,
+        # can only fall back towards the body slowly.
+        z = start.z
+        r = (Vector((start.x, start.y, 0)) - Vector((AX.x, AX.y, 0))).length
+        raw = [Vector((AX.x, AX.y, z)) + radial * r]
+        acc = 0.0; dz = 0.006
+        while acc < length and z > 0.6:
+            z -= dz
+            r = max(r_hit(radial, z) + gap, r - 0.22 * dz)
+            p = Vector((AX.x, AX.y, z)) + radial * r
+            acc += (p - raw[-1]).length
+            raw.append(p)
+        # resample to NV points evenly along the arc
+        L = [0.0]
+        for k in range(1, len(raw)):
+            L.append(L[-1] + (raw[k] - raw[k - 1]).length)
+        path = []; j = 0
+        for s_ in range(NV):
+            t = L[-1] * s_ / (NV - 1)
+            while j < len(L) - 2 and L[j + 1] < t:
+                j += 1
+            f = (t - L[j]) / max(1e-9, L[j + 1] - L[j])
+            path.append(raw[j].lerp(raw[j + 1], min(1.0, f)))
         paths.append(path)
-    n = len(paths)
     for _ in range(3):
         new = [list(pp) for pp in paths]
         for i in range(n):
-            for s in range(1, NV):
-                a = paths[max(0, i - 1)][s]; b = paths[min(n - 1, i + 1)][s]
-                new[i][s] = (a + paths[i][s] * 2 + b) * 0.25
+            for s_ in range(1, NV):
+                a = paths[max(0, i - 1)][s_]; b = paths[min(n - 1, i + 1)][s_]
+                up = paths[i][s_ - 1]; dn = paths[i][min(NV - 1, s_ + 1)]
+                new[i][s_] = (a + b + paths[i][s_] * 4 + up * 0.5 + dn * 0.5) / 7.0
         paths = new
         for i in range(n):
-            for s in range(1, NV):
-                paths[i][s], _ = push_out(tree, paths[i][s], gap, 0.12)
-    # lock shaping: ridges, converging pointed tips
-    for i in range(n):
-        k = i % clump
-        lc = (k / (clump - 1)) - 0.5 if clump > 1 else 0.0
-        ci0 = i - k; ci1 = min(n - 1, ci0 + clump - 1)
-        for s in range(NV):
-            sv = s / (NV - 1)
             radial = cols[i][1]
-            ridge = 0.005 * (1 - (2 * lc) ** 2) * min(1.0, sv * 3)
-            p = paths[i][s] + radial * ridge
-            conv = smoothstep(0.55, 1.0, sv) * 0.55
-            centre = (paths[ci0][s] + paths[ci1][s]) * 0.5
-            paths[i][s] = p.lerp(centre + radial * ridge, conv)
+            for s_ in range(1, NV):
+                q = paths[i][s_]
+                rr = (Vector((q.x, q.y, 0)) - Vector((AX.x, AX.y, 0))).length
+                need = r_hit(radial, q.z) + gap * 0.9
+                if rr < need:
+                    paths[i][s_] = Vector((AX.x, AX.y, q.z)) + radial * need
+    # volume: each lock bulges, grooves between locks deepen towards the tips
+    for i in range(n):
+        k = (i % clump) / (clump - 1)
+        prof = math.sin(math.pi * k)
+        radial = cols[i][1]
+        for s_ in range(1, NV):
+            sv = s_ / (NV - 1)
+            paths[i][s_] = paths[i][s_] + radial * (0.007 * prof - 0.0025) * min(1.0, sv * 4)
     verts = []; faces = []; uvs = []
     for i in range(n):
-        for s in range(NV):
-            verts.append(paths[i][s])
+        for s_ in range(NV):
+            verts.append(paths[i][s_])
+    u0, u1 = u_span
     for i in range(n - 1):
-        if (i + 1) % clump == 0:
-            continue          # gap between locks: separate strips
-        k = i % clump
-        lock = i // clump
-        u0 = 0.5 + 0.5 * (lock % 6) / 6.0
-        for s in range(NV - 1):
-            a = i * NV + s; b = (i + 1) * NV + s
+        for s_ in range(NV - 1):
+            a = i * NV + s_; b = (i + 1) * NV + s_
             faces.append([a, a + 1, b + 1, b])
-            f = lambda kk, ss: (u0 + (kk / (clump - 1)) * (0.5 / 6.0) * 0.95, 1.0 - ss / (NV - 1) * 0.98)
-            uvs.append([f(k, s), f(k, s + 1), f(k + 1, s + 1), f(k + 1, s)])
+            f = lambda ii, ss: (u0 + (u1 - u0) * ii / (n - 1), 0.995 - 0.99 * ss / (NV - 1))
+            uvs.append([f(i, s_), f(i, s_ + 1), f(i + 1, s_ + 1), f(i + 1, s_)])
     ob = new_mesh(name, verts, faces, uvs)
     _orient_outward(ob, lambda c: Vector((0, 0.0, c.z)))
     m = ob.modifiers.new("Solid", "SOLIDIFY"); m.thickness = thick; m.offset = -1; m.use_even_offset = False; m.use_rim = True
@@ -731,7 +768,28 @@ def make_long_hair(arm, body, extras):
     rnd = random.Random(5)
     hair = body["Hair_Long"]
     hp = world_points(hair)
-    tree = bvh_of([body["Face"], body["P_Body"]] + extras)
+    # drape against the garments as they sit in the idle A-pose (the mantle
+    # and pauldrons move with the arms; the hair only follows the spine)
+    trees = []
+    for mode in ("apose", "idle"):
+        if mode == "apose":
+            set_a_pose(arm, A_POSE_DEG)
+        else:
+            act = bpy.data.actions.get("Idle")
+            ad = arm.animation_data or arm.animation_data_create()
+            ad.action = act
+            if act.slots:
+                ad.action_slot = act.slots[0]
+            bpy.context.scene.frame_set(1)
+            bpy.context.view_layer.update()
+        posed = [posed_copy(o, "TMP_HX_%d" % k) for k, o in enumerate(extras + [body["P_Body"]])]
+        trees.append(bvh_of([body["Face"], hair] + posed))
+        for o in posed:
+            bpy.data.objects.remove(o, do_unlink=True)
+        if mode == "idle":
+            arm.animation_data.action = None
+        clear_pose(arm)
+    tree = _MultiTree(trees)
 
     def shell_bottom(th, width=0.1):
         best = None
@@ -743,19 +801,21 @@ def make_long_hair(arm, body, extras):
 
     sheets = []
     # back curtain: 9 locks x 5 columns, two layers (the inner one shorter)
-    for layer, (inset, gap, lscale, nlocks) in enumerate(((0.016, 0.02, 1.0, 9), (0.024, 0.011, 0.82, 7))):
+    for layer, (inset, gap, lscale, nlocks) in enumerate(((0.014, 0.016, 1.0, 12), (0.024, 0.008, 0.88, 10))):
         clump = 5
         cols = []
         ncol = nlocks * clump
-        tip_len = [rnd.uniform(0.9, 1.08) for _ in range(nlocks)]
+        tip_len = [rnd.uniform(0.84, 1.1) for _ in range(nlocks)]
         for c in range(ncol):
             u = c / (ncol - 1)
-            th = math.radians(14 + 152 * u)
+            th = math.radians(40 + 100 * u)
             b = shell_bottom(th)
             radial = Vector((math.cos(th), math.sin(th), 0))
-            start = b + Vector((0, 0, 0.065)) - radial * inset
+            zs = b.z + 0.125
+            hit = tree.ray_cast(Vector((0, 0.03, zs)) + radial * 0.6, -radial, 0.6)
+            start = (hit[0] if hit[0] else b) - radial * inset
             k = (c % clump) / (clump - 1)
-            length = (0.34 + 0.18 * math.sin(th) ** 1.5) * lscale * tip_len[c // clump] * (1.0 - 0.1 * abs(k - 0.5) * 2)
+            length = (0.36 + 0.2 * math.sin(th) ** 1.5) * lscale * tip_len[c // clump] * (1.0 - 0.22 * (2 * k - 1) ** 2)
             cols.append((start, radial, length))
         sheets.append(_hair_sheet("HairSheet_%d" % layer, cols, clump, tree, gap, 0.007))
     # front locks over the shoulders (disabled: the base hair already frames the face)
@@ -1041,41 +1101,379 @@ def load_actions(arm):
 
 # ------------------------------------------------------------------ main
 # module (equipment slot) -> parts; LOD ratios per part (LOD1, LOD2; 0 = dropped)
+# ------------------------------------------------------------------ gloves (split hands + cuffs)
+def _split_faces(ob, keep_fn, name):
+    """Copy of `ob` that only keeps faces whose centre passes keep_fn."""
+    import bmesh
+    c = ob.copy(); c.data = ob.data.copy(); c.name = name; c.data.name = name
+    link(c)
+    bm = bmesh.new(); bm.from_mesh(c.data)
+    mw = ob.matrix_world
+    dead = [f for f in bm.faces if not keep_fn(mw @ f.calc_center_median())]
+    bmesh.ops.delete(bm, geom=dead, context="FACES")
+    bm.to_mesh(c.data); bm.free()
+    return c
+
+
+def make_gloves(arm, body):
+    """Gloves become their own swappable module: the hands of the base arms
+    mesh are split off (with a 1.5 cm overlap so no hole ever opens at the
+    wrist), inflated a little and finished with flared, silver-piped cuffs."""
+    src = body["P_Arms"]
+    WR = 0.632
+    hands = _split_faces(src, lambda c: abs(c.x) > WR - 0.012, "Gloves_Hands")
+    arms = _split_faces(src, lambda c: abs(c.x) < WR + 0.004, "P_Arms_cut")
+    me = hands.data
+    for v in me.vertices:
+        v.co = v.co + v.normal * 0.0009
+    # replace the arms mesh in place (keeps weights + UVs)
+    old = src.data
+    src.data = arms.data
+    bpy.data.objects.remove(arms, do_unlink=True)
+    bpy.data.meshes.remove(old)
+    pts = world_points(hands)
+    parts = [hands]
+    for side in (1, -1):
+        NR, NA = 7, 32
+        rings = []
+        x0, x1 = 0.612, 0.652
+        for j in range(NR):
+            v = j / (NR - 1)
+            x = x0 + (x1 - x0) * v
+            sl = [p for p in world_points(src) + pts if abs(p.x - side * min(x, 0.645)) < 0.008]
+            cy = (min(p.y for p in sl) + max(p.y for p in sl)) * 0.5
+            cz = (min(p.z for p in sl) + max(p.z for p in sl)) * 0.5
+            ry = (max(p.y for p in sl) - min(p.y for p in sl)) * 0.5
+            rz = (max(p.z for p in sl) - min(p.z for p in sl)) * 0.5
+            grow = 0.0035 + 0.007 * (1 - v) ** 1.5
+            row = []
+            for i in range(NA):
+                a = 2 * math.pi * i / NA
+                top = max(0.0, math.sin(a))
+                xx = x - 0.012 * top ** 2 * (1 - v)          # cuff points up the forearm on the back of the hand
+                row.append(Vector((side * xx, cy + math.cos(a) * (ry + grow), cz + math.sin(a) * (rz + grow))))
+            rings.append(row)
+        cuff = grid_mesh("GloveCuff_%d" % side, rings, closed_u=True, uv_fn=lambda u, v: reg_uv("belt", u * 3 % 1.0001, v))
+        _orient_outward(cuff, lambda c: Vector((c.x, 0.055, 1.418)))
+        m = cuff.modifiers.new("Solid", "SOLIDIFY"); m.thickness = 0.0025; m.offset = -1; m.use_rim = True
+        apply_mod(cuff, m)
+        pipe = tube("GlovePipe_%d" % side, rings[0], 0.0014, 6, lambda u, v: reg_uv("silver", u, v), closed=True)
+        top = rings[NR // 2][NA // 4]
+        n = Vector((0, 0, 1))
+        gem = brilliant("GloveGem_%d" % side, top + n * 0.0025, 0.0045, n, 6)
+        bz = bezel("GloveBezel_%d" % side, top + n * 0.0015, 0.0045, n, 0.002, 12)
+        lo, hb = ("lowerarm_l", "hand_l") if side > 0 else ("lowerarm_r", "hand_r")
+        for o in (cuff, pipe, gem, bz):
+            W = []
+            for vtx in o.data.vertices:
+                t = smoothstep(0.622, 0.648, abs(vtx.co.x))
+                W.append({lo: 1 - t, hb: t} if t < 0.999 else {hb: 1.0})
+            set_weights(o, W)
+        parts += [cuff, pipe, gem, bz]
+    g = join(parts, "Gloves")
+    bind(g, arm); clean_weights(g)
+    return g
+
+
+# ------------------------------------------------------------------ pauldrons (A-pose, unposed like the mantle)
+def make_pauldrons(arm, body, mantle):
+    set_a_pose(arm, A_POSE_DEG)
+    pm = posed_copy(mantle, "TMP_PMantle"); pa = posed_copy(body["P_Arms"], "TMP_PArms"); pbd = posed_copy(body["P_Body"], "TMP_PBody")
+    tree = bvh_of([pm, pa, pbd])
+    parts = []
+    LAMES = [  # alpha from the arm axis (deg): start, end; azimuth half span; gap above the surface
+        (104, 58, 78, 0.017),
+        (64, 42, 72, 0.012),
+        (48, 27, 66, 0.008),
+    ]
+    for side in (1, -1):
+        pb = arm.pose.bones["upperarm_l" if side > 0 else "upperarm_r"]
+        head = arm.matrix_world @ pb.head; tail = arm.matrix_world @ pb.tail
+        out = (tail - head).normalized()
+        up = (Vector((0, 0, 1)) - out * out.z).normalized()
+        fwd = out.cross(up).normalized()
+        if fwd.y > 0:
+            fwd = -fwd
+        C = head + up * 0.005 - out * 0.01
+        for k, (a0, a1, bmax, gap) in enumerate(LAMES):
+            NA, NB = 7, 29
+            grid = []
+            for j in range(NA):
+                row = []
+                for i in range(NB):
+                    bt = (i / (NB - 1)) * 2 - 1
+                    beta = math.radians(bmax) * bt
+                    tip = 1 - bt * bt
+                    a_end = a1 - 7 * tip          # shield-like pointed lower edge
+                    a_beg = a0 - 4 * (1 - tip)
+                    alpha = math.radians(a_beg + (a_end - a_beg) * j / (NA - 1))
+                    d = (out * math.cos(alpha) + (up * math.cos(beta) + fwd * math.sin(beta)) * math.sin(alpha)).normalized()
+                    hit = tree.ray_cast(C + d * 0.4, -d, 0.45)
+                    p = hit[0] + d * gap if hit[0] else C + d * 0.12
+                    row.append(p)
+                grid.append(row)
+            # smooth into a clean stiff shell
+            for _ in range(6):
+                new = [list(r) for r in grid]
+                for j in range(NA):
+                    for i in range(NB):
+                        acc = grid[j][i] * 4; n = 4
+                        for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                            jj, ii = j + dj, i + di
+                            if 0 <= jj < NA and 0 <= ii < NB:
+                                acc += grid[jj][ii]; n += 1
+                        new[j][i] = acc / n
+                grid = new
+                for j in range(NA):
+                    for i in range(NB):
+                        q = grid[j][i]
+                        hit = tree.find_nearest(q)
+                        if hit[0] is not None and (q - hit[0]).length < gap * 0.85:
+                            grid[j][i] = hit[0] + (q - hit[0]).normalized() * gap * 0.85 if (q - hit[0]).length > 1e-6 else q
+            # slight outward roll of the lower rim
+            for i in range(NB):
+                grid[-1][i] = grid[-1][i] + (grid[-1][i] - C).normalized() * 0.003
+            ob = grid_mesh("Pauldron_%d_%d" % (side, k), grid,
+                           uv_fn=lambda u, v, k=k: reg_uv("silver_orn", u, min(1.0, 0.15 + 0.7 * v)))
+            _orient_outward(ob, lambda c, C=C: C)
+            _solidify_lined(ob, 0.003, "silver_orn", "silver_dark", "silver")
+            parts.append(ob)
+            # silver piping along the lower edge
+            parts.append(tube("PauldronPipe_%d_%d" % (side, k), grid[-1], 0.0016, 6, lambda u, v: reg_uv("silver", u, v)))
+            if k == 0:
+                c = grid[NA // 2][NB // 2]
+                n = (c - C).normalized()
+                parts.append(bezel("PauldronBezel_%d" % side, c + n * 0.0035, 0.0095, n, 0.0035))
+                parts.append(brilliant("PauldronGem_%d" % side, c + n * 0.0045, 0.0095, n, 8))
+                for s2 in (-1, 1):
+                    c2 = grid[NA // 2 + 1][NB // 2 + s2 * 6]
+                    n2 = (c2 - C).normalized()
+                    parts.append(brilliant("PauldronStud_%d_%d" % (side, s2), c2 + n2 * 0.003, 0.0042, n2, 6))
+    src = join([pm, pa], "TMP_PWSRC")
+    obs = []
+    for o in parts:
+        transfer_weights(o, src, smooth=0)
+        obs.append(o)
+    ob = join(obs, "Pauldrons")
+    # stiff plates: average the weights of each connected piece
+    W = read_weights(ob)
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table()
+    seen = set()
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        stack = [v]; isl = []
+        seen.add(v.index)
+        while stack:
+            x = stack.pop(); isl.append(x.index)
+            for e in x.link_edges:
+                o2 = e.other_vert(x)
+                if o2.index not in seen:
+                    seen.add(o2.index); stack.append(o2)
+        avg = {}
+        for i in isl:
+            for b, w in W[i].items():
+                avg[b] = avg.get(b, 0.0) + w / len(isl)
+        for b in [b for b in avg if b.startswith(("hand", "index", "thumb", "middle", "ring", "pinky", "lowerarm"))]:
+            avg.pop(b)
+        # keep 35 % of the per-vertex variation so the plates flex a little with the deltoid
+        for i in isl:
+            w = {b: avg.get(b, 0.0) * 0.65 + W[i].get(b, 0.0) * 0.35 for b in set(avg) | set(W[i])}
+            W[i] = {b: x for b, x in w.items() if x > 0.01 and not b.startswith(("hand", "index", "thumb", "middle", "ring", "pinky"))}
+    bm.free()
+    write_weights(ob, W)
+    clean_weights(ob)
+    unpose(ob, arm)
+    for o in (src, pbd):
+        bpy.data.objects.remove(o, do_unlink=True)
+    clear_pose(arm)
+    bind(ob, arm)
+    return ob
+
+
+# ------------------------------------------------------------------ chest armour: fitted bodice (corselet)
+def make_bodice(arm, body):
+    tree = bvh_of([body["P_Body"]])
+    NT, NZ = 120, 12
+    rows = []
+    def z_bot(th):
+        front = max(0.0, -math.sin(th))
+        return 1.077 - 0.028 * front ** 2
+    def z_top(th):
+        s = math.sin(th)
+        front = max(0.0, -s); back = max(0.0, s)
+        dth = (th + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi      # 0 at the front centre
+        bust = math.exp(-((abs(dth) - 0.42) / 0.26) ** 2)
+        return 1.255 + 0.04 * front * bust + 0.015 * front - 0.035 * back
+    for k in range(NZ):
+        h = k / (NZ - 1)
+        row = []
+        for i in range(NT):
+            th = 2 * math.pi * i / NT - math.pi / 2
+            z = z_bot(th) + (z_top(th) - z_bot(th)) * h
+            c = Vector((0, 0.02, z))
+            d = Vector((math.cos(th), math.sin(th), 0))
+            hit = tree.ray_cast(c + d * 0.5, -d, 0.6)
+            row.append(hit[0] + d * 0.0045 if hit[0] else c + d * 0.13)
+        rows.append(row)
+    # stiff panels: relax vertically, keep the fit
+    for _ in range(3):
+        new = [list(r) for r in rows]
+        for k in range(1, NZ - 1):
+            for i in range(NT):
+                new[k][i] = (rows[k - 1][i] + rows[k][i] * 2 + rows[k + 1][i]) * 0.25
+        rows = new
+        for k in range(NZ):
+            for i in range(NT):
+                rows[k][i], _ = push_out(tree, rows[k][i], 0.0045, 0.05)
+    ob = grid_mesh("Bodice", rows, closed_u=True, uv_fn=lambda u, v: reg_uv("mantle", (u * 2) % 1.0001, 0.62 + 0.33 * (1 - v)))
+    _orient_outward(ob, lambda c: Vector((0, 0.02, c.z)))
+    _solidify_lined(ob, 0.0028, "mantle", "mantle_in", "silver")
+    parts = [ob]
+    for k in (0, NZ - 1):
+        parts.append(tube("BodicePipe_%d" % k, rows[k], 0.0017, 6, lambda u, v: reg_uv("silver", u, v), closed=True))
+    # vertical silver boning ribs at the front and sides
+    for th_deg in (-90, -125, -55, -165, -15):
+        i = int(round(((math.radians(th_deg) + math.pi / 2) % (2 * math.pi)) / (2 * math.pi) * NT)) % NT
+        d = Vector((math.cos(math.radians(th_deg)), math.sin(math.radians(th_deg)), 0))
+        path = [rows[k][i] + d * 0.0012 for k in range(NZ)]
+        parts.append(tube("BodiceRib_%d" % th_deg, path, 0.0014, 5, lambda u, v: reg_uv("silver", u, v), flat=0.5,
+                          up=lambda kk, d=d: d))
+    # front jewel at the neckline dip
+    i = 0
+    fc = rows[NZ - 1][i] + Vector((0, -0.003, -0.016))
+    fwd = Vector((0, -1, 0))
+    parts.append(lozenge_plate("BodiceJewelPlate", fc, 0.022, 0.028, 0.004, fwd, Vector((0, 0, 1)), "silver_orn", 0.3))
+    parts.append(bezel("BodiceBezel", fc + fwd * 0.0022, 0.0062, fwd, 0.0025))
+    parts.append(brilliant("BodiceGem", fc + fwd * 0.003, 0.0062, fwd, 8))
+    src = _weight_source(body, ["P_Body"])
+    g = join(parts, "Bodice")
+    transfer_weights(g, src, smooth=2)
+    bind(g, arm); clean_weights(g)
+    return g
+
+
+# ------------------------------------------------------------------ boots: knee cuffs with silver poleyn
+def make_boot_cuffs(arm, body):
+    pts = world_points(body["R_Feet"])
+    zt = max(p.z for p in pts)
+    parts = []
+    for side in (1, -1):
+        sp = [p for p in pts if p.x * side > 0]
+        NR, NA = 6, 36
+        rings = []
+        for j in range(NR):
+            v = j / (NR - 1)
+            z = zt - 0.045 + 0.075 * v
+            sl = [p for p in sp if abs(p.z - min(z, zt - 0.006)) < 0.01]
+            cx = (min(p.x for p in sl) + max(p.x for p in sl)) * 0.5
+            cy = (min(p.y for p in sl) + max(p.y for p in sl)) * 0.5
+            rx = (max(p.x for p in sl) - min(p.x for p in sl)) * 0.5
+            ry = (max(p.y for p in sl) - min(p.y for p in sl)) * 0.5
+            flare = 0.004 + 0.016 * v ** 1.6
+            row = []
+            for i in range(NA):
+                a = 2 * math.pi * i / NA - math.pi / 2         # front first
+                front = max(0.0, -math.sin(a))
+                zz = z + 0.03 * front ** 4 * v                 # pointed front over the knee
+                row.append(Vector((cx + math.cos(a) * (rx + flare), cy + math.sin(a) * (ry + flare), zz)))
+            rings.append(row)
+        cuff = grid_mesh("BootCuff_%d" % side, rings, closed_u=True, uv_fn=lambda u, v: reg_uv("belt", (u * 3) % 1.0001, 1 - v))
+        _orient_outward(cuff, lambda c, cx=cx, cy=cy: Vector((cx, cy, c.z)))
+        _solidify_lined(cuff, 0.003, "belt", "mantle_in", "silver")
+        pipe = tube("BootPipe_%d" % side, rings[-1], 0.0018, 6, lambda u, v: reg_uv("silver", u, v), closed=True)
+        fr = rings[NR - 2][0]
+        n = Vector((0, -1, 0.25)).normalized()
+        plate = lozenge_plate("BootPlate_%d" % side, fr + n * 0.003, 0.03, 0.036, 0.004, n, Vector((0, 0.25, 1)), "silver_orn", 0.2)
+        gem = brilliant("BootGem_%d" % side, fr + n * 0.0065, 0.0055, n, 8)
+        th, ca = ("thigh_l", "calf_l") if side > 0 else ("thigh_r", "calf_r")
+        for o in (cuff, pipe, plate, gem):
+            rigid(o, ca)
+        parts += [cuff, pipe, plate, gem]
+    g = join(parts, "Boot_Cuffs")
+    bind(g, arm); clean_weights(g)
+    return g
+
+
 MODULES = {
     "Head": ["Face", "Eyes", "Brow_0"],
     "Hair": ["Hair_Long", "Hair_Locks"],
     "Torso": ["P_Body"],
     "Arms": ["P_Arms"],
     "Legs": ["P_Legs"],
-    "Boots": ["R_Feet"],
+    "Gloves": ["Gloves"],
+    "Boots": ["R_Feet", "Boot_Cuffs"],
     "Robe": ["Robe_Skirt"],
     "Mantle": ["Mantle", "Collar"],
     "Belt": ["Belt", "Belt_Ornaments", "Belt_Pouches"],
     "Bracers": ["Bracers"],
+    "Pauldrons": ["Pauldrons"],
+    "Chest": ["Bodice"],
     "Jewelry": ["Circlet", "Necklace"],
 }
-LOD_RATIO = {
-    "Face": (0.7, 0.3), "Eyes": (0.5, 0.25), "Brow_0": (1.0, 1.0), "Hair_Long": (0.5, 0.2), "Hair_Locks": (0.45, 0.18),
-    "P_Body": (0.6, 0.25), "P_Arms": (0.35, 0.12), "P_Legs": (0.5, 0.2), "R_Feet": (0.3, 0.08),
-    "Robe_Skirt": (0.45, 0.15), "Mantle": (0.45, 0.15), "Collar": (0.6, 0.3), "Belt": (0.5, 0.25),
-    "Belt_Ornaments": (0.5, 0.0), "Belt_Pouches": (0.5, 0.2), "Bracers": (0.5, 0.2), "Circlet": (0.5, 0.0), "Necklace": (0.5, 0.0),
+LOD_RATIO = {   # (LOD1 mobile, LOD2 far); 0 = dropped
+    "Face": (0.6, 0.3), "Eyes": (0.5, 0.25), "Brow_0": (1.0, 1.0), "Hair_Long": (0.4, 0.15), "Hair_Locks": (0.3, 0.12),
+    "P_Body": (0.5, 0.2), "P_Arms": (0.3, 0.12), "P_Legs": (0.4, 0.15), "R_Feet": (0.2, 0.06),
+    "Robe_Skirt": (0.3, 0.1), "Mantle": (0.3, 0.1), "Collar": (0.5, 0.25), "Belt": (0.35, 0.15),
+    "Belt_Ornaments": (0.3, 0.0), "Belt_Pouches": (0.35, 0.12), "Bracers": (0.35, 0.12), "Circlet": (0.4, 0.0), "Necklace": (0.4, 0.0),
+    "Gloves": (0.3, 0.1), "Boot_Cuffs": (0.35, 0.12), "Pauldrons": (0.35, 0.12), "Bodice": (0.3, 0.1),
 }
 MAT_OF = {"Head": "Head", "Hair": "Hair"}
 
 
+def sculpt_face(body):
+    """Soft proportional edits of the base head (femininity pass): slimmer
+    jaw, smaller chin, finer nose, fuller lips, a touch of cheekbone."""
+    f = body["Face"]; mw = f.matrix_world; mwi = mw.inverted()
+    g = lambda d: math.exp(-d * d)
+    for v in f.data.vertices:
+        p = mw @ v.co
+        x, y, z = p.x, p.y, p.z
+        ax = abs(x)
+        # jaw: narrow towards the chin, mostly at the front of the face
+        wz = smoothstep(1.628, 1.565, z) * smoothstep(1.505, 1.545, z)
+        wf = smoothstep(0.045, -0.035, y)
+        k = 0.1 * wz * wf * smoothstep(0.012, 0.05, ax)
+        p.x = x * (1 - k)
+        # chin: a little smaller and softer
+        wc = g((z - 1.552) / 0.014) * g(ax / 0.03) * smoothstep(-0.05, -0.08, y)
+        p.y += 0.003 * wc
+        p.z += 0.0015 * wc
+        # nose: shorter tip, narrower wings and bridge
+        wn = g((z - 1.617) / 0.02) * g(ax / 0.024) * smoothstep(-0.08, -0.106, y)
+        p.y += 0.0042 * wn
+        p.x *= 1 - 0.12 * g((z - 1.612) / 0.016) * g(ax / 0.026) * smoothstep(-0.075, -0.1, y)
+        wb = g((z - 1.645) / 0.014) * g(ax / 0.014) * smoothstep(-0.08, -0.1, y)
+        p.x *= 1 - 0.1 * wb
+        # lips: fuller, slightly forward
+        wl = g((z - 1.585) / 0.009) * g(ax / 0.024) * smoothstep(-0.065, -0.088, y)
+        p.y -= 0.0018 * wl
+        # cheekbones
+        wk = g((z - 1.632) / 0.016) * g((ax - 0.062) / 0.018) * smoothstep(0.0, -0.06, y)
+        p.x += math.copysign(0.0016 * wk, x)
+        v.co = mwi @ p
+    f.data.update()
+
+
 def build_all():
     arm, body = load_base()
+    sculpt_face(body)
     skirt = make_skirt(arm, body)
     mantle, collar = make_mantle(arm, body)
     belt, rows = make_belt(arm, body, skirt)
     orn, pouches = make_belt_gear(arm, rows)
     bracers = make_bracers(arm, body)
-    circ, neck = make_jewelry(arm, body)
-    locks = make_long_hair(arm, body, [mantle, collar])
-    remap_head_uvs(body)
     remap_outfit_uvs(body)
-    staff = make_staff()
+    gloves = make_gloves(arm, body)
+    paul = make_pauldrons(arm, body, mantle)
+    bodice = make_bodice(arm, body)
+    cuffs = make_boot_cuffs(arm, body)
+    circ, neck = make_jewelry(arm, body)
     load_actions(arm)
+    locks = make_long_hair(arm, body, [mantle, collar, paul])
+    remap_head_uvs(body)
+    staff = make_staff()
     for o in list(bpy.data.objects):
         if o.name.startswith(("WSRC_", "TMP_")):
             bpy.data.objects.remove(o, do_unlink=True)
