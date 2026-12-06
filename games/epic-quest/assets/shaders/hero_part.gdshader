@@ -19,7 +19,7 @@ uniform float glow_strength = 0.0;
 
 uniform float realism = 1.0;       // 0 = flat toon colours, 1 = material shading below
 uniform float rim_amount = 0.22;
-uniform int rank = 1;              // gear rank I-X: engraved, glowing runes, embers, sparks, filigree, flowing runes, nebula, heat aura, prism
+uniform int rank = 1;              // gear rank I-X: engraved, glowing runes, crevice glow, rim light, filigree, flowing runes, astral haze, breathing rim, colour-shifting runes
 uniform vec4 rank_color : source_color = vec4(0.4, 0.85, 1.0, 1.0);
 uniform float ao_amount = 0.85;    // baked vertex-colour occlusion (see tools/import/ao_baker.gd)
 
@@ -48,6 +48,12 @@ float vnoise(vec3 p) {
 	return mix(a, b, f.z);
 }
 
+// 1 while a pattern of frequency `freq` is several pixels wide, 0 once it
+// would alias into single-pixel speckles.
+float aa(float px, float freq) {
+	return 1.0 - smoothstep(0.18, 0.5, px * freq);
+}
+
 void fragment() {
 	vec3 c = texture(albedo_tex, UV).rgb;
 	vec3 m = use_mask ? texture(mask_tex, UV).rgb : vec3(0.0);
@@ -69,9 +75,13 @@ void fragment() {
 	float rough = mix(roughness_amount, 0.35, metal);
 	float bump_h = 0.0;
 	float bump_k = 0.0;
+	// object-space size of one screen pixel: fine noise fades to its average
+	// before it gets smaller than a pixel, so the figure never "boils" into
+	// blocky pixel speckles at game-camera distance
+	float px = length(fwidth(obj_pos));
 	if (realism > 0.0) {
-		float n_fine = vnoise(obj_pos * 90.0);
-		float n_mid = vnoise(obj_pos * 22.0);
+		float n_fine = mix(0.5, vnoise(obj_pos * 90.0), aa(px, 90.0));
+		float n_mid = mix(0.5, vnoise(obj_pos * 22.0), aa(px, 22.0));
 		if (m.r > 0.5) {
 			// skin: soft blotches, warm subsurface and a gentle sheen
 			c *= mix(1.0, 0.94 + 0.1 * n_mid, realism);
@@ -81,7 +91,7 @@ void fragment() {
 			bump_k = 0.004;
 		} else if (m.g > 0.5) {
 			// hair: strand streaks and an anisotropic-looking highlight band
-			float strands = vnoise(vec3(obj_pos.x * 140.0, obj_pos.y * 8.0, obj_pos.z * 140.0));
+			float strands = mix(0.5, vnoise(vec3(obj_pos.x * 140.0, obj_pos.y * 8.0, obj_pos.z * 140.0)), aa(px, 140.0));
 			c *= mix(1.0, 0.8 + 0.4 * strands, realism);
 			rough = mix(rough, 0.42, realism);
 			float band = pow(clamp(1.0 - abs(dot(NORMAL, VIEW) - 0.55) * 3.0, 0.0, 1.0), 3.0);
@@ -93,7 +103,7 @@ void fragment() {
 			SPECULAR = 0.9;
 		} else if (metal > 0.05) {
 			// armour: brushed streaks, darker crevices and bright worn edges
-			float brushed = vnoise(vec3(obj_pos.x * 6.0, obj_pos.y * 160.0, obj_pos.z * 6.0));
+			float brushed = mix(0.5, vnoise(vec3(obj_pos.x * 6.0, obj_pos.y * 160.0, obj_pos.z * 6.0)), aa(px, 160.0));
 			float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 			c *= mix(1.0, (0.85 + 0.25 * brushed) * (1.0 + edge * 0.35), realism);
 			rough = mix(rough, 0.22 + 0.25 * n_mid, realism);
@@ -101,7 +111,7 @@ void fragment() {
 			bump_k = 0.005;
 		} else {
 			// cloth & leather: woven fibre bump, slight colour fibres, matte
-			float weave = sin(obj_pos.x * 260.0 + n_fine * 2.0) * sin(obj_pos.y * 260.0 + n_fine * 2.0) * 0.5 + 0.5;
+			float weave = mix(0.5, sin(obj_pos.x * 260.0 + n_fine * 2.0) * sin(obj_pos.y * 260.0 + n_fine * 2.0) * 0.5 + 0.5, aa(px, 260.0));
 			c *= mix(1.0, 0.9 + 0.12 * n_mid + 0.06 * weave, realism);
 			rough = mix(rough, 0.86, realism * 0.6);
 			bump_h = weave * 0.5 + n_fine * 0.5;
@@ -118,60 +128,66 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(hb) * r1 + dFdy(hb) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
-	// gear rank finish on armour and weapons (never on skin, hair or eyes)
+	// gear rank finish on armour and weapons (never on skin, hair or eyes).
+	// Calm and readable: the item keeps its own colours; the rank shows as
+	// thin smooth rune lines, a soft rim in the rank colour and, from rank VI,
+	// a slow light sweep. Emission stays low so it never blooms into a blob.
 	vec3 rank_emit = vec3(0.0);
 	if (rank >= 2 && m.r < 0.5 && m.g < 0.5 && m.b < 0.5) {
-		float rk = min(float(rank - 1), 5.0);    // 1..5 (VII-X add their own layers below)
-		float field = vnoise(obj_pos * 9.0) * 0.6 + vnoise(obj_pos * 19.0) * 0.4;
-		float iso = abs(fract(field * 7.0) - 0.5);
-		float gate = smoothstep(0.42, 0.58, vnoise(obj_pos * 5.0 + vec3(3.1)));
-		float lines = (1.0 - smoothstep(0.0, 0.06, iso)) * gate;
-		// II: engraved grooves; III+: the grooves glow and pulse
-		c *= 1.0 - lines * 0.35;
-		float pulse = 0.7 + 0.3 * sin(TIME * 2.2 + field * 9.0);
-		if (rank >= 3) {
-			rank_emit += rank_color.rgb * lines * (0.35 + 0.35 * (rk - 2.0)) * pulse;
-		}
-		// IV+: ember veins in the crevices
-		if (rank >= 4) {
-			float vein = 1.0 - smoothstep(0.0, 0.08, abs(vnoise(obj_pos * 14.0) - 0.5));
-			rank_emit += rank_color.rgb * vein * (1.0 - baked_ao) * 0.9;
-		}
-		// V+: twinkling star sparks
-		if (rank >= 5) {
-			vec3 cell = floor(obj_pos * 70.0);
-			float star = step(0.985, hash3(cell)) * (0.5 + 0.5 * sin(TIME * 4.0 + hash3(cell + 7.0) * 40.0));
-			rank_emit += mix(rank_color.rgb, vec3(1.0), 0.6) * star * 2.0;
-		}
-		// VI: polished gold filigree and a slow divine sheen (VII+: filigree in the rank metal)
-		if (rank >= 6) {
-			vec3 fil = rank == 6 ? vec3(1.0, 0.78, 0.32) : mix(rank_color.rgb, vec3(1.0), 0.35);
-			c = mix(c, fil * (0.8 + 0.3 * field), lines * 0.8);
-			metal = max(metal, lines);
-			float sweep = pow(0.5 + 0.5 * sin(rel_h * 3.0 - TIME * 1.5), 12.0);
-			rank_emit += rank_color.rgb * sweep * 0.25;
-		}
-		// VII+: energy flows along the runes
-		if (rank >= 7) {
-			float flow = pow(0.5 + 0.5 * sin(field * 30.0 - TIME * 3.0), 6.0);
-			rank_emit += rank_color.rgb * lines * flow * 1.2;
-		}
-		// VIII+: a slow astral nebula drifts over the metal
-		if (rank >= 8) {
-			float neb = vnoise(obj_pos * 3.0 + vec3(0.0, TIME * 0.15, 0.0));
-			rank_emit += rank_color.rgb * smoothstep(0.55, 0.9, neb) * 0.35;
-		}
-		// IX+: a flickering heat aura on the silhouette
-		if (rank >= 9) {
-			float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-			rank_emit += rank_color.rgb * edge * (0.6 + 0.4 * sin(TIME * 5.0 + field * 6.0)) * 0.8;
-		}
-		// X: the runes shimmer through every colour
+		float rk = float(rank - 1);              // 1..9
+		float field = vnoise(obj_pos * 4.0) * 0.65 + vnoise(obj_pos * 8.0) * 0.35;
+		float f7 = field * 5.0;
+		float iso = abs(fract(f7) - 0.5);
+		float fw = max(fwidth(f7), 0.0001);
+		// a few long rune bands instead of a crackle over the whole surface
+		float gate = smoothstep(0.45, 0.6, vnoise(obj_pos * 2.5 + vec3(3.1)));
+		float lines = (1.0 - smoothstep(0.035, 0.035 + fw * 1.5, iso)) * gate;
+		lines *= 1.0 - smoothstep(0.12, 0.3, fw);   // too far to draw them crisply: drop them
+		// II: engraved grooves
+		c *= 1.0 - lines * 0.22;
+		float pulse = 0.8 + 0.2 * sin(TIME * 1.6 + field * 6.0);
+		vec3 rune_col = rank_color.rgb;
+		// X: the runes slowly shift through every colour
 		if (rank >= 10) {
-			vec3 prism = 0.5 + 0.5 * cos(6.2831 * (field * 2.0 + TIME * 0.25 + vec3(0.0, 0.33, 0.67)));
-			rank_emit += prism * lines * 1.4;
+			rune_col = mix(rune_col, 0.55 + 0.45 * cos(6.2831 * (field + TIME * 0.12 + vec3(0.0, 0.33, 0.67))), 0.7);
 		}
-		rough = mix(rough, rough * 0.7, min(rk * 0.2, 1.0));
+		// III+: the grooves glow, a little brighter every rank
+		if (rank >= 3) {
+			rank_emit += rune_col * lines * (0.12 + 0.05 * rk) * pulse;
+		}
+		// IV+: a faint warm glow deep in the crevices
+		if (rank >= 4) {
+			rank_emit += rank_color.rgb * pow(1.0 - baked_ao, 2.0) * 0.18;
+		}
+		// V+: a soft rim of light in the rank colour
+		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		if (rank >= 5) {
+			rank_emit += rank_color.rgb * fres * (0.1 + 0.035 * (rk - 4.0));
+		}
+		// VI+: polished filigree in the runes and a slow sweep of light
+		if (rank >= 6) {
+			vec3 fil = rank == 6 ? vec3(1.0, 0.8, 0.38) : mix(rank_color.rgb, vec3(1.0), 0.45);
+			c = mix(c, fil * 0.85, lines * 0.6);
+			metal = max(metal, lines * 0.8);
+			float sweep = pow(0.5 + 0.5 * sin(rel_h * 2.4 - TIME * 1.2), 16.0);
+			rank_emit += rank_color.rgb * sweep * 0.12;
+		}
+		// VII+: light travels along the runes
+		if (rank >= 7) {
+			float flow = pow(0.5 + 0.5 * sin(field * 18.0 - TIME * 2.2), 8.0);
+			rank_emit += rune_col * lines * flow * 0.35;
+		}
+		// VIII+: a faint astral haze drifts over the metal
+		if (rank >= 8) {
+			float neb = vnoise(obj_pos * 2.0 + vec3(0.0, TIME * 0.12, 0.0));
+			rank_emit += rank_color.rgb * smoothstep(0.6, 0.95, neb) * 0.08;
+		}
+		// IX+: the rim breathes like a heat aura
+		if (rank >= 9) {
+			rank_emit += rank_color.rgb * fres * (0.5 + 0.5 * sin(TIME * 2.5)) * 0.12;
+		}
+		rough = mix(rough, rough * 0.75, min(rk * 0.12, 1.0));
+		rank_emit = min(rank_emit, vec3(0.9));
 	}
 	// baked occlusion: creases and seams darken albedo a little and ambient fully
 	float occ = mix(1.0, baked_ao, ao_amount);
@@ -185,8 +201,8 @@ void fragment() {
 	RIM_TINT = 0.4;
 	EMISSION = rank_emit;
 	if (glow_strength > 0.0) {
-		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
-		float pulse = 0.75 + 0.25 * sin(TIME * 3.0);
-		EMISSION += glow_color.rgb * glow_strength * (rim * pulse + 0.08);
+		float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		float pulse = 0.8 + 0.2 * sin(TIME * 2.0);
+		EMISSION += glow_color.rgb * glow_strength * rim * pulse;
 	}
 }

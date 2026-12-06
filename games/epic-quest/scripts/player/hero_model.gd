@@ -230,10 +230,10 @@ func _apply_materials(mi: MeshInstance3D, src: String, tint: Color, tint_strengt
 		var glow_col := Color.WHITE
 		if item:
 			if item.rarity >= Rarity.EPIC:
-				glow = 0.25 + 0.35 * (item.rarity - Rarity.EPIC)
+				glow = 0.12 + 0.1 * (item.rarity - Rarity.EPIC)
 				glow_col = Rarity.color(item.rarity)
 			if item.upgrade >= 5:
-				glow = maxf(glow, 0.2 + item.upgrade * 0.04)
+				glow = maxf(glow, 0.08 + item.upgrade * 0.02)
 		var rank := item.data().rank if item and item.data() else 1
 		var key := "%s|%s|%s|%.2f|%.2f|%d|%d" % [src, orig.get_instance_id(), tint.to_html(), tint_strength, glow, item.rarity if item else -1, rank]
 		var mat: ShaderMaterial = _materials.get(key)

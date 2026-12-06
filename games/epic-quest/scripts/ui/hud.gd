@@ -848,33 +848,60 @@ func _on_notify(text: String, col: Color) -> void:
 
 
 func _on_item_looted(it: ItemInstance) -> void:
-	var p := _panel(Color(0.05, 0.05, 0.06, 0.8))
-	var h := UiTheme.hbox(8)
+	var d := it.data()
+	var key := "%s|%d" % [String(d.id) if d else it.display_name(), it.rarity]
+	var qty := maxi(it.quantity, 1)
+	# the same item picked up again while its row is still shown: count it up
+	for c in _loot_box.get_children():
+		if c.has_meta(&"feed_key") and String(c.get_meta(&"feed_key")) == key and not c.is_queued_for_deletion():
+			var total := int(c.get_meta(&"feed_qty")) + qty
+			c.set_meta(&"feed_qty", total)
+			(c.get_meta(&"feed_label") as Label).text = it.display_name() + " ×%d" % total
+			_loot_box.move_child(c, _loot_box.get_child_count() - 1)
+			_fade_feed_row(c as Control)
+			if it.rarity >= 4:
+				game_ui.call("show_rare_item", it)
+			return
+	var p := _panel(Color(0.05, 0.05, 0.06, 0.72))
+	var h := UiTheme.hbox(6)
 	p.add_child(h)
 	var icon := IconView.new()
-	icon.custom_minimum_size = Vector2(36, 36)
-	var d := it.data()
+	icon.custom_minimum_size = Vector2(28, 28)
 	if d:
 		icon.icon_id = d.icon
 		icon.tint = d.tint if d.tint != Color.WHITE else Rarity.color(it.rarity).lerp(Color.WHITE, 0.5)
 		icon.rarity = it.rarity
 	h.add_child(icon)
-	var txt := it.display_name() + ((" ×%d" % it.quantity) if it.quantity > 1 else "")
-	var l := UiTheme.label(txt, 19, Rarity.color(it.rarity), &"bold")
+	var txt := it.display_name() + ((" ×%d" % qty) if qty > 1 else "")
+	var l := UiTheme.label(txt, 16, Rarity.color(it.rarity), &"bold")
 	h.add_child(l)
+	p.set_meta(&"feed_key", key)
+	p.set_meta(&"feed_qty", qty)
+	p.set_meta(&"feed_label", l)
 	_loot_box.add_child(p)
 	while _loot_box.get_child_count() > LOOT_FEED_MAX:
 		var first := _loot_box.get_child(0)
 		_loot_box.remove_child(first)
 		first.queue_free()
-	var tw := p.create_tween()
 	p.modulate.a = 0.0
-	tw.tween_property(p, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(4.0)
-	tw.tween_property(p, "modulate:a", 0.0, 0.8)
-	tw.tween_callback(p.queue_free)
+	_fade_feed_row(p)
 	if it.rarity >= 4:
 		game_ui.call("show_rare_item", it)
+
+
+## Shows a loot row, keeps it for a few seconds, then fades it out
+## (restarted when the same item is picked up again).
+func _fade_feed_row(p: Control) -> void:
+	if p.has_meta(&"feed_tween"):
+		var old := p.get_meta(&"feed_tween") as Tween
+		if old and old.is_valid():
+			old.kill()
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(3.5)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	p.set_meta(&"feed_tween", tw)
 
 
 func _on_prompt(text: String, available: bool) -> void:

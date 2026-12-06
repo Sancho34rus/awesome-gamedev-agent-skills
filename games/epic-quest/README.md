@@ -219,7 +219,8 @@ gamepad covers combat, pause and closing windows.
 - **Update 1.7.**
   - **Level 300 and ranks VII–X**: Древний (110), Астральный (150),
     Первородный (200), Вечный (260), each with its own finish on the hero
-    (flowing runes, a drifting nebula, a heat aura, prismatic runes). Rank
+    (light flowing along the runes, an astral haze, a breathing rim,
+    colour-shifting runes). Rank
     items keep growing on the straight line of their base item
     (`LootGenerator.level_scale`), so a newer rank always beats an older one
     dropped at the same level. Monsters past level 70 get
@@ -235,6 +236,16 @@ gamepad covers combat, pause and closing windows.
     shrinking out with distance), butterflies, fireflies and light motes
     (`AmbientLife`), drifting cloud shadows and glittering sand, snow and
     crystal in the terrain shader, and a soft vignette under the HUD.
+  - **Readable loot piles and calm gear finish**: `LootDrop.rank_all` shares
+    a budget among the drops every 0.25 s — name plates for the 6 most
+    valuable drops within 10 m, thin light pillars (blue and up, kept under
+    the bloom threshold) for 6, lamps for 3. Equipment the auto-pickup filter
+    skips does not glow and fades out after 60 s; the pile is capped at 60.
+    Floating numbers are capped at 12 (`Vfx.MAX_NUMBERS`), repeated pickups
+    merge into one «×N» feed row. The rank finish in `hero_part.gdshader`
+    uses smooth anti-aliased rune bands, a soft rank-coloured rim and low
+    emission instead of per-cell sparks; fine surface noise on heroes and
+    monsters fades out before it gets smaller than a pixel.
 - **Painted icons (update 1.6).** All 69 item, skill, talent and bestiary
   icons are painted by `tools/gen/icons.py` into `assets/icons/items/`. Each
   shape gets a height field (round, ridge or plate bevel), surface detail

@@ -12,6 +12,20 @@ const AUTO_LOOT_RANGE := 25.0
 const AUTO_LOOT_DELAY := 0.3   ## seconds on the ground first, so the drop is seen
 const FULL_WARN_EVERY := 4.0
 static var _last_full_warn := -100.0
+## Readability budget for big loot piles (farm dungeons): only the most
+## valuable nearby drops show a name plate, a light pillar or a lamp.
+const LABEL_RANGE := 10.0
+const MAX_LABELS := 6
+const MAX_BEAMS := 6
+const MAX_LIGHTS := 3
+const RANK_EVERY := 0.25
+## Equipment the auto-pickup filter skips is "left behind": it does not glow
+## and fades out after a minute. Everything else stays for ten minutes; the
+## pile never grows past MAX_ON_GROUND (the least valuable drops go first).
+const JUNK_LIFETIME := 60.0
+const LIFETIME := 600.0
+const MAX_ON_GROUND := 60
+static var _ranked_at := -100.0
 
 var item: ItemInstance
 var gold := 0
@@ -29,6 +43,11 @@ var _base_y := 0.0
 var no_auto_pickup := false   ## items the hero dropped on purpose
 var _landed_at := 0.0
 var _flying_home := false
+var _light: OmniLight3D
+var _sparks: Node3D
+var _show_label := false
+var _show_beam := false
+var _fading := false
 
 static var _beam_shader: Shader
 const HOVER := 0.6
@@ -40,7 +59,7 @@ func _outline(root: Node3D, col: Color, rarity: int) -> void:
 	ov.shader = load("res://assets/shaders/overlay_fx.gdshader")
 	ov.set_shader_parameter(&"flash", 0.0)
 	ov.set_shader_parameter(&"rim_color", col.lerp(Color.WHITE, 0.15))
-	ov.set_shader_parameter(&"rim", 0.35 + 0.12 * rarity)
+	ov.set_shader_parameter(&"rim", 0.22 + 0.06 * rarity)
 	for mi in ModelLibrary.meshes(root):
 		mi.material_overlay = ov
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -86,21 +105,22 @@ func _ready() -> void:
 		_visual.position.y = HOVER
 		(_visual.get_child(0) as Node3D).rotation.z = 0.32
 		_outline(_visual, Rarity.color(item.rarity), item.rarity)
-		if item.rarity >= Rarity.UNCOMMON:
-			_make_beam(Rarity.color(item.rarity), item.rarity)
 		if item.rarity >= Rarity.RARE:
-			var sp := Vfx.emitter(self, Rarity.color(item.rarity), 6 + item.rarity * 2, 0.05, 1.4, Vector3(0, 0.6, 0), Vector3(0.35, 0.1, 0.35))
-			if sp:
-				sp.position.y = 0.1
+			_make_beam(Rarity.color(item.rarity), item.rarity)
+		if item.rarity >= Rarity.EPIC:
+			_sparks = Vfx.emitter(self, Rarity.color(item.rarity), 4 + item.rarity, 0.04, 1.2, Vector3(0, 0.5, 0), Vector3(0.3, 0.1, 0.3))
+			if _sparks:
+				_sparks.position.y = 0.1
 		_label = Label3D.new()
 		_label.text = item.display_name() + (" ×%d" % item.quantity if item.quantity > 1 else "")
 		_label.modulate = Rarity.color(item.rarity)
 		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_label.pixel_size = 0.0045
-		_label.font_size = 36
-		_label.outline_size = 10
+		_label.pixel_size = 0.0034
+		_label.font_size = 30
+		_label.outline_size = 8
+		_label.outline_modulate = Color(0, 0, 0, 0.8)
 		_label.no_depth_test = true
-		_label.position = Vector3(0, 1.25, 0)
+		_label.position = Vector3(0, 1.15, 0)
 		_label.visible = false
 		add_child(_label)
 	else:
@@ -133,25 +153,26 @@ func _make_beam(col: Color, rarity: int) -> void:
 		_beam_shader = load("res://assets/shaders/loot_beam.gdshader")
 	_beam = MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	var h := 2.2 + rarity * 1.0
-	quad.size = Vector2(0.55 + rarity * 0.06, h)
+	var h := 1.4 + rarity * 0.5
+	quad.size = Vector2(0.3 + rarity * 0.04, h)
 	_beam.mesh = quad
 	var mat := ShaderMaterial.new()
 	mat.shader = _beam_shader
 	mat.set_shader_parameter(&"beam_color", col)
-	mat.set_shader_parameter(&"intensity", 0.8 + rarity * 0.25)
+	mat.set_shader_parameter(&"intensity", 0.45 + rarity * 0.1)
 	_beam.material_override = mat
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam.position.y = h * 0.5
 	_beam.visible = false
 	add_child(_beam)
-	if rarity >= Rarity.RARE and Settings.quality >= 1:
-		var light := OmniLight3D.new()
-		light.light_color = col
-		light.light_energy = 1.2
-		light.omni_range = 3.5
-		light.position.y = 0.8
-		add_child(light)
+	if rarity >= Rarity.EPIC and Settings.quality >= 1:
+		_light = OmniLight3D.new()
+		_light.light_color = col
+		_light.light_energy = 0.7
+		_light.omni_range = 2.8
+		_light.position.y = 0.8
+		_light.visible = false
+		add_child(_light)
 
 
 func _process(delta: float) -> void:
@@ -173,8 +194,15 @@ func _process(delta: float) -> void:
 	if p2 == null or p2.is_dead() or _picked:
 		return
 	var d := p2.global_position.distance_to(global_position)
-	if _label:
-		_label.visible = d < 12.0
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _ranked_at >= RANK_EVERY:
+		_ranked_at = now
+		rank_all(get_tree(), p2.global_position)
+	if item:
+		_apply_visibility()
+		if not _fading and not _flying_home and _age - _landed_at > (JUNK_LIFETIME if is_left_behind() else LIFETIME):
+			vanish()
+			return
 	var home := p2.global_position + Vector3.UP * 0.7
 	var auto := Settings.auto_pickup and not no_auto_pickup and _age - _landed_at >= AUTO_LOOT_DELAY
 	if gold > 0:
@@ -209,6 +237,70 @@ static func passes_pickup_filter(it: ItemInstance) -> bool:
 	return it.rarity >= Settings.pickup_min_rarity
 
 
+## Equipment that auto-pickup deliberately skips (below the rarity filter).
+func is_left_behind() -> bool:
+	return item != null and Settings.auto_pickup and not no_auto_pickup and not passes_pickup_filter(item)
+
+
+## Value used to share the label / beam budget: rarity first, then distance.
+func _score(from: Vector3) -> float:
+	var v := float(item.rarity) * 100.0 - global_position.distance_to(from)
+	if is_left_behind():
+		v -= 1000.0
+	return v
+
+
+## Decides which drops show plates, pillars and lamps, and trims the pile.
+static func rank_all(tree: SceneTree, from: Vector3) -> void:
+	var drops: Array[LootDrop] = []
+	for n in tree.get_nodes_in_group(&"loot"):
+		var ld := n as LootDrop
+		if ld and ld.item and ld._landed and not ld._picked and not ld._fading:
+			drops.append(ld)
+	drops.sort_custom(func(a: LootDrop, b: LootDrop) -> bool: return a._score(from) > b._score(from))
+	var labels := 0
+	var beams := 0
+	var lights := 0
+	for i in drops.size():
+		var ld := drops[i]
+		var dist := ld.global_position.distance_to(from)
+		var junk := ld.is_left_behind()
+		ld._show_label = labels < MAX_LABELS and dist < LABEL_RANGE and (not junk or labels < 2)
+		if ld._show_label:
+			labels += 1
+		ld._show_beam = ld._beam != null and not junk and beams < MAX_BEAMS
+		if ld._show_beam:
+			beams += 1
+		var lamp := ld._light != null and not junk and lights < MAX_LIGHTS and dist < 25.0
+		if lamp:
+			lights += 1
+		if ld._light:
+			ld._light.visible = lamp
+		if i >= MAX_ON_GROUND and ld.item.rarity < Rarity.EPIC:
+			ld.vanish()
+
+
+func _apply_visibility() -> void:
+	if _label:
+		_label.visible = _show_label
+	if _beam:
+		_beam.visible = _show_beam
+	if _sparks:
+		_sparks.visible = not is_left_behind()
+
+
+## Fades the drop out and removes it (old or left-behind loot).
+func vanish() -> void:
+	if _fading or _picked:
+		return
+	_fading = true
+	remove_from_group(&"interactable")
+	remove_from_group(&"loot")
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector3.ONE * 0.01, 0.6)
+	tw.tween_callback(queue_free)
+
+
 static func _warn_full() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last_full_warn >= FULL_WARN_EVERY:
@@ -222,10 +314,10 @@ func _on_land() -> void:
 	global_position = _to
 	_base_y = _to.y
 	if _beam:
-		_beam.visible = true
 		var tw := _beam.create_tween()
 		_beam.scale = Vector3(1, 0.01, 1)
 		tw.tween_property(_beam, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK)
+	_ranked_at = -100.0   # re-share the budget with this drop on the next frame
 	if item:
 		Audio.play_at(&"drop", global_position, 0.1, -6.0)
 		if item.rarity >= Rarity.LEGENDARY:
@@ -240,7 +332,7 @@ func _on_land() -> void:
 
 
 func can_interact() -> bool:
-	return item != null and _landed and not _picked
+	return item != null and _landed and not _picked and not _fading
 
 
 func prompt_text() -> String:

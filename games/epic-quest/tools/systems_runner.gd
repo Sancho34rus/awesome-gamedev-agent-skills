@@ -2934,4 +2934,99 @@ func _v17_round() -> void:
 	_check(grass == null or not grass.visible, "grass is off on the lowest preset")
 	_check(life == null or life.emitter_count() == 0, "ambient life is off on the lowest preset")
 	Settings.apply_preset(2)
+	await _loot_readability(world, player)
 	_no_errors("update 1.7")
+
+
+## A dungeon-sized loot pile must stay readable: few plates, few pillars,
+## no lamp per item, skipped junk does not glow and fades out.
+func _loot_readability(world: Node, player: Player) -> void:
+	for n in get_tree().get_nodes_in_group(&"loot"):
+		n.queue_free()
+	await _frames(2)
+	var auto0 := Settings.auto_pickup
+	var min0 := Settings.pickup_min_rarity
+	Settings.auto_pickup = true
+	Settings.pickup_min_rarity = 3
+	var ids: Array[StringName] = []
+	for d: ItemData in GameDB.items.values():
+		if d.is_equipment() and d.rank <= 1:
+			ids.append(d.id)
+		if ids.size() >= 10:
+			break
+	var drops: Array[LootDrop] = []
+	var origin := player.global_position + player.facing() * 4.0
+	for i in 40:
+		var it := LootGenerator.create(ids[i % ids.size()], GameState.level, [0, 1, 2, 2, 3, 4, 1, 2][i % 8])
+		var ld := LootDrop.spawn_item(origin + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2)), it)
+		ld.no_auto_pickup = false
+		drops.append(ld)
+	# keep the hero from vacuuming the good ones up during the check
+	Settings.auto_pickup = false
+	await _frames(70)
+	var labels := 0
+	var beams := 0
+	var lights := 0
+	for ld in drops:
+		if not is_instance_valid(ld):
+			continue
+		for c in ld.get_children():
+			if c is Label3D and (c as Label3D).visible:
+				labels += 1
+			elif c is MeshInstance3D and (c as MeshInstance3D).visible and (c as MeshInstance3D).material_override is ShaderMaterial and ((c as MeshInstance3D).material_override as ShaderMaterial).shader.resource_path.ends_with("loot_beam.gdshader"):
+				beams += 1
+			elif c is OmniLight3D and (c as OmniLight3D).visible:
+				lights += 1
+	_check(labels >= 1 and labels <= LootDrop.MAX_LABELS, "a pile of 40 drops shows at most %d name plates (%d)" % [LootDrop.MAX_LABELS, labels])
+	_check(beams >= 1 and beams <= LootDrop.MAX_BEAMS, "and at most %d light pillars (%d)" % [LootDrop.MAX_BEAMS, beams])
+	_check(lights <= LootDrop.MAX_LIGHTS, "and at most %d item lamps (%d)" % [LootDrop.MAX_LIGHTS, lights])
+	var green := drops.filter(func(ld: LootDrop) -> bool: return is_instance_valid(ld) and ld.item.rarity <= 1)
+	var green_beams := 0
+	for ld: LootDrop in green:
+		for c in ld.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).visible and (c as MeshInstance3D).material_override is ShaderMaterial:
+				green_beams += 1
+	_check(green.size() > 0 and green_beams == 0, "grey and green drops have no light pillar")
+	# left-behind junk fades out after a minute, good loot stays
+	Settings.auto_pickup = true
+	var junk: LootDrop = null
+	var keep: LootDrop = null
+	for ld in drops:
+		if is_instance_valid(ld) and ld.is_left_behind() and junk == null:
+			junk = ld
+		elif is_instance_valid(ld) and ld.item.rarity >= 4 and keep == null:
+			keep = ld
+	_check(junk != null and keep != null and not keep.is_left_behind(), "the rarity filter marks skipped drops as left behind")
+	if junk and keep:
+		player.place_at(player.global_position + Vector3(0, 0, 40), 0.0)   # out of auto-loot reach
+		junk.set("_landed_at", -LootDrop.JUNK_LIFETIME - 1.0)
+		keep.set("_landed_at", -LootDrop.JUNK_LIFETIME - 1.0)
+		await _frames(60)
+		_check(not is_instance_valid(junk) or junk.is_queued_for_deletion() or not junk.is_in_group(&"loot"), "left-behind junk fades out after %d s" % int(LootDrop.JUNK_LIFETIME))
+		_check(is_instance_valid(keep) and keep.is_in_group(&"loot"), "a legendary drop stays on the ground")
+	Settings.auto_pickup = auto0
+	Settings.pickup_min_rarity = min0
+	for n in get_tree().get_nodes_in_group(&"loot"):
+		n.queue_free()
+	# floating numbers are capped
+	for i in 60:
+		Vfx.damage_number(player.global_position + Vector3.UP * 2.0, str(1000 + i), Color.WHITE, i % 10 == 0)
+	await _frames(2)
+	var nums := get_tree().get_nodes_in_group(&"float_numbers").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	_check(nums <= Vfx.MAX_NUMBERS, "a big fight shows at most %d floating numbers (%d)" % [Vfx.MAX_NUMBERS, nums])
+	# the loot feed merges repeats into one row
+	var hud: Hud = (world.get("ui") as Node).get("hud")
+	var box: Control = hud.get("_loot_box")
+	for c in box.get_children():
+		c.free()
+	var ore := LootGenerator.create(&"iron_ore", 1, 0)
+	if ore == null:
+		for d: ItemData in GameDB.items.values():
+			if not d.is_equipment() and d.stack_max > 1:
+				ore = LootGenerator.create(d.id, 1, 0)
+				break
+	for i in 3:
+		EventBus.item_looted.emit(ore)
+	await _frames(2)
+	var rows := box.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	_check(rows.size() == 1 and (rows[0].get_meta(&"feed_label") as Label).text.ends_with("×3"), "three identical pickups show as one feed row «×3» (%d rows)" % rows.size())

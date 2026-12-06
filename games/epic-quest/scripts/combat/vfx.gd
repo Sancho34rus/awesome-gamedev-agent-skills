@@ -323,13 +323,28 @@ static func bolt(a: Vector3, b: Vector3, color: Color, dur := 0.25) -> void:
 	_free_after(root, dur)
 
 
+## At most this many floating numbers at once: in a big fight the oldest
+## ordinary ones give way, so the screen never fills up with text.
+const MAX_NUMBERS := 12
+
+
 static func damage_number(pos: Vector3, text: String, color: Color, big := false) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree:
+		var live := tree.get_nodes_in_group(&"float_numbers")
+		if live.size() >= MAX_NUMBERS:
+			if not big:
+				return
+			var oldest := live[0] as Node
+			oldest.remove_from_group(&"float_numbers")
+			oldest.queue_free()
 	var l := Label3D.new()
+	l.add_to_group(&"float_numbers")
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
 	l.fixed_size = true
-	l.pixel_size = 0.0011 if big else 0.0008
+	l.pixel_size = 0.00085 if big else 0.00062
 	l.font_size = 64
 	l.outline_size = 14
 	l.modulate = color
@@ -341,7 +356,7 @@ static func damage_number(pos: Vector3, text: String, color: Color, big := false
 	var tw := l.create_tween().set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y + (1.6 if big else 1.1), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	if big:
-		l.scale = Vector3.ONE * 1.8
+		l.scale = Vector3.ONE * 1.4
 		tw.tween_property(l, "scale", Vector3.ONE, 0.25)
 	tw.tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.6)
 	tw.chain().tween_callback(l.queue_free)

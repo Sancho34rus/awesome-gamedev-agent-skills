@@ -21,6 +21,8 @@ void fragment() {
 	float glow = exp(-pow((UV.x - 0.5) * 3.2, 2.0)) * 0.35;
 	float fade = pow(1.0 - h, 1.4) * (0.8 + 0.2 * sin(TIME * 4.0 - h * 9.0));
 	float base = smoothstep(0.0, 0.06, h);
-	ALBEDO = mix(beam_color.rgb, vec3(1.0), core * 0.45) * intensity * 1.6;
-	ALPHA = clamp((core + glow) * fade * base * beam_color.a * intensity, 0.0, 1.0);
+	// kept below the bloom threshold: many pillars side by side add up to a
+	// soft glow instead of a white-out
+	ALBEDO = min(mix(beam_color.rgb, vec3(1.0), core * 0.3) * intensity, vec3(0.95));
+	ALPHA = clamp((core * 0.8 + glow * 0.6) * fade * base * beam_color.a * intensity * 0.75, 0.0, 0.8);
 }

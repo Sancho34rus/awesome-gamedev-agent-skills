@@ -87,7 +87,14 @@ vec2 voronoi(vec3 p) {
 	return vec2(d1, d2 - d1);
 }
 
+// 1 while a pattern of frequency `freq` spans several pixels, 0 once it
+// would alias into single-pixel speckles.
+float aa(float px, float freq) {
+	return 1.0 - smoothstep(0.18, 0.5, px * freq);
+}
+
 void fragment() {
+	float px = length(fwidth(obj_pos));
 	vec3 c = base_color.rgb;
 	if (use_tex) {
 		vec3 t = texture(albedo_tex, UV).rgb;
@@ -160,7 +167,7 @@ void fragment() {
 		h = swirl * 0.3 + bubble * 0.7;
 		bump_k = 0.01;
 	} else if (kind == 4 || kind == 5) {
-		float brushed = vnoise(vec3(obj_pos.x * 4.0, obj_pos.y * 120.0, obj_pos.z * 4.0));
+		float brushed = mix(0.5, vnoise(vec3(obj_pos.x * 4.0, obj_pos.y * 120.0, obj_pos.z * 4.0)), aa(px, 120.0));
 		float wear = smoothstep(0.62, 0.8, fbm(obj_pos * 12.0));
 		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 		if (kind == 5) {
@@ -172,21 +179,21 @@ void fragment() {
 		h = brushed * 0.5 + wear * 0.5;
 		bump_k = 0.006;
 	} else if (kind == 6) {
-		float rings = sin((length(obj_pos.xz) * 90.0 + fbm(obj_pos * 6.0) * 6.0)) * 0.5 + 0.5;
+		float rings = mix(0.5, sin((length(obj_pos.xz) * 90.0 + fbm(obj_pos * 6.0) * 6.0)) * 0.5 + 0.5, aa(px, 90.0));
 		float grain = vnoise(vec3(obj_pos.x * 40.0, obj_pos.y * 4.0, obj_pos.z * 40.0));
 		c *= mix(1.0, 0.75 + 0.2 * rings + 0.15 * grain, k);
 		rough = 0.8;
 		h = rings * 0.6 + grain * 0.4;
 		bump_k = 0.01;
 	} else if (kind == 7) {
-		float g = fbm(obj_pos * 40.0);
+		float g = mix(0.5, fbm(obj_pos * 40.0), aa(px, 40.0));
 		c *= mix(1.0, 0.82 + 0.3 * g, k);
 		rough = 0.68;
 		spec = 0.4;
 		h = g;
 		bump_k = 0.008;
 	} else if (kind == 8 || kind == 13) {
-		float growth = sin(obj_pos.y * 120.0 + fbm(obj_pos * 8.0) * 3.0) * 0.5 + 0.5;
+		float growth = mix(0.5, sin(obj_pos.y * 120.0 + fbm(obj_pos * 8.0) * 3.0) * 0.5 + 0.5, aa(px, 120.0));
 		float crack = k > 0.0 ? 1.0 - smoothstep(0.0, 0.05, voronoi(obj_pos * 9.0).y) : 0.0;
 		float age = fbm(obj_pos * 5.0);
 		vec3 ivory = c * mix(vec3(1.08, 1.04, 0.92), vec3(0.8, 0.72, 0.6), age);
@@ -205,7 +212,7 @@ void fragment() {
 		c *= 0.9 + 0.2 * facing;
 		emit = glow_color.rgb * glow_strength * (0.6 + 0.4 * facing);
 	} else if (kind == 10) {
-		float strands = vnoise(vec3(obj_pos.x * 120.0, obj_pos.y * 10.0, obj_pos.z * 120.0));
+		float strands = mix(0.5, vnoise(vec3(obj_pos.x * 120.0, obj_pos.y * 10.0, obj_pos.z * 120.0)), aa(px, 120.0));
 		c *= mix(1.0, 0.75 + 0.45 * strands, k);
 		float band = pow(clamp(1.0 - abs(dot(NORMAL, VIEW) - 0.55) * 3.0, 0.0, 1.0), 3.0);
 		c += c * band * 0.5 * k;
@@ -221,7 +228,7 @@ void fragment() {
 		h = m;
 		bump_k = 0.006;
 	} else if (kind == 12) {
-		float weave = sin(obj_pos.x * 300.0) * sin(obj_pos.y * 300.0) * 0.5 + 0.5;
+		float weave = mix(0.5, sin(obj_pos.x * 300.0) * sin(obj_pos.y * 300.0) * 0.5 + 0.5, aa(px, 300.0));
 		float dirt = fbm(obj_pos * 6.0);
 		c *= mix(1.0, (0.9 + 0.08 * weave) * (0.85 + 0.25 * dirt), k);
 		rough = 0.8;
