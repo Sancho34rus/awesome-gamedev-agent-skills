@@ -23,6 +23,28 @@ KEEP = {"Face", "Eyes", "Brow_0", "Hair_Long", "P_Arms", "P_Body", "P_Legs", "R_
 
 
 # ------------------------------------------------------------------ base
+# v5: head + updo hair grafted from "Lady Seraphine" (CC-BY-4.0, see
+# graft_head.py / README). Without the file the procedural v4 head is built.
+HEAD_BLEND = os.path.join(OUT, "src", "head_seraphine.blend")
+GRAFT = os.path.exists(HEAD_BLEND) and os.environ.get("MAGE_HEAD", "graft") == "graft"
+
+
+def head_obj(body):
+    return body.get("SerHead") or body["Face"]
+
+
+def load_graft_head(arm, body):
+    with bpy.data.libraries.load(HEAD_BLEND, link=False) as (src, dst):
+        dst.objects = ["SerHead"]
+    h = dst.objects[0]
+    link(h)
+    h.data.materials.clear()
+    # skin weights from the base head (neck_01 / Head blend on the neck)
+    transfer_weights(h, body["Face"], smooth=3)
+    bind(h, arm)
+    return h
+
+
 def load_base():
     reset()
     objs = imp(SRC_GLB)
@@ -245,7 +267,7 @@ def unpose(ob, arm):
 
 def make_mantle(arm, body):
     set_a_pose(arm, A_POSE_DEG)
-    pb_ = posed_copy(body["P_Body"], "TMP_Body"); pa_ = posed_copy(body["P_Arms"], "TMP_Arms"); pf_ = posed_copy(body["Face"], "TMP_Face")
+    pb_ = posed_copy(body["P_Body"], "TMP_Body"); pa_ = posed_copy(body["P_Arms"], "TMP_Arms"); pf_ = posed_copy(head_obj(body), "TMP_Face")
     tree = bvh_of([pb_, pa_, pf_])
     NT, NS = 96, 22
     GAP0 = math.radians(14)
@@ -256,7 +278,7 @@ def make_mantle(arm, body):
         u = i / (NT - 1)
         th = theta(u)
         side = abs(math.cos(th)); front = max(0.0, -math.sin(th)); back = max(0.0, math.sin(th))
-        length = 0.19 + 0.08 * back + 0.02 * front + 0.07 * side ** 2
+        length = 0.19 + 0.08 * back + 0.02 * front + 0.07 * side ** 2 - (0.075 * front ** 2 if GRAFT else 0.0)   # v5: shorter in front, shows the bust
         p = neck_ring(tree, th)
         dirv = Vector((math.cos(th), math.sin(th), -0.2)).normalized()
         step = length / (NS - 1)
@@ -312,7 +334,7 @@ def make_mantle(arm, body):
         bpy.data.objects.remove(o, do_unlink=True)
     clear_pose(arm)
     bind(ob, arm)
-    tree = bvh_of([body["P_Body"], body["P_Arms"], body["Face"]])
+    tree = bvh_of([body["P_Body"], body["P_Arms"], head_obj(body)])
     # collar
     rows = []
     NC = 6
@@ -601,7 +623,7 @@ def make_bracers(arm, body):
 
 # ------------------------------------------------------------------ circlet & necklace
 def make_jewelry(arm, body):
-    head_tree = bvh_of([body["Face"], body["Hair_Long"]])
+    head_tree = bvh_of([body["SerHead"]] if "SerHead" in body else [body["Face"], body["Hair_Long"]])
     eyes = world_points(body["Eyes"])
     ez = sum(p.z for p in eyes) / len(eyes)
     path = []
@@ -632,7 +654,7 @@ def make_jewelry(arm, body):
     circ = join(parts, "Circlet")
     bind(circ, arm); clean_weights(circ)
     # necklace: V chain from the neck to a pendant over the sternum
-    tree = bvh_of([body["P_Body"], body["Face"]])
+    tree = bvh_of([body["P_Body"], head_obj(body)])
     chain = []
     NN = 48
     for i in range(NN):
@@ -1492,6 +1514,10 @@ def subdivide(ob, levels=1):
         bpy.ops.object.modifier_move_up(modifier=m.name)
     bpy.ops.object.modifier_apply(modifier=m.name)
 MAT_OF = {"Head": "Head", "Hair": "Hair"}
+if GRAFT:
+    MODULES["Head"] = ["SerHead"]
+    MODULES.pop("Hair")
+    LOD_RATIO["SerHead"] = (0.40, 0.15)
 
 
 def sculpt_face(body):
@@ -1520,7 +1546,8 @@ def sculpt_face(body):
         p.x *= 1 - 0.1 * wb
         # lips: fuller, slightly forward
         wl = g((z - 1.585) / 0.009) * g(ax / 0.024) * smoothstep(-0.065, -0.088, y)
-        p.y -= 0.0018 * wl
+        p.y -= 0.0032 * wl
+        p.z = 1.585 + (p.z - 1.585) * (1 + 0.16 * wl)     # fuller lips (v5)
         # cheekbones
         wk = g((z - 1.632) / 0.016) * g((ax - 0.062) / 0.018) * smoothstep(0.0, -0.06, y)
         p.x += math.copysign(0.0016 * wk, x)
@@ -1543,19 +1570,34 @@ def sculpt_face(body):
         v.co = mwi @ _eye_scale(mw @ v.co, eyeball=True)
     e.data.update()
     b = body["Brow_0"]; mw = b.matrix_world; mwi = mw.inverted()
-    for v in b.data.vertices:
-        p = mw @ v.co
-        p.z += 0.0012 * smoothstep(0.012, 0.04, abs(p.x))   # lift the brow tails a bit (arched look)
+    bp = [mw @ v.co for v in b.data.vertices]
+    def zc(x):      # brow centre line
+        s_ = [q.z for q in bp if abs(abs(q.x) - x) < 0.004]
+        return sum(s_) / len(s_) if s_ else None
+    for v, p in zip(b.data.vertices, bp):
+        ax = abs(p.x)
+        c_ = zc(ax)
+        if c_ is not None:
+            # fuller brows: thicker at the head, tapering to a fine tail
+            p.z = c_ + (p.z - c_) * (1.0 + 0.9 * smoothstep(0.066, 0.015, ax))
+        p.z += 0.0012 * smoothstep(0.012, 0.04, ax)   # arched tails
+        p = _eye_scale(p)
+        p.y -= 0.0006
         v.co = mwi @ p
     b.data.update()
 
 
 EYE_C = Vector((0.0345, -0.0637, 1.6559))
-EYE_SCALE = 1.08        # bigger eyes (reference: large, expressive)
+EYE_SCALE = 1.24        # bigger eyes (reference heroines: large, expressive)
 EYE_OPEN = 1.06         # extra vertical opening of the lids
 
 
 def _eye_scale(p, eyeball=False):
+    """Bigger, more open eyes (v5: reference heroines have eyes ~35 % larger
+    relative to the face). Scales around each eye centre in X/Z (depth only a
+    quarter as much, so the lids do not bulge); the eyeball gets exactly the
+    centre value, the face blends out by r = 4.4 cm and never crosses the
+    midline (nose bridge)."""
     c = Vector((math.copysign(EYE_C.x, p.x), EYE_C.y, EYE_C.z))
     d = p - c
     if eyeball:
@@ -1564,10 +1606,11 @@ def _eye_scale(p, eyeball=False):
         if p.y > c.y + 0.03:
             return p
         r = Vector((d.x, d.z)).length
-        w = smoothstep(0.034, 0.016, r)
-        wo = smoothstep(0.022, 0.012, r)
+        w = smoothstep(0.044, 0.018, r) * smoothstep(0.0, 0.014, abs(p.x))
+        wo = smoothstep(0.026, 0.014, r)
     k = 1 + (EYE_SCALE - 1) * w
-    q = c + d * k
+    ky = 1 + (EYE_SCALE - 1) * 0.25 * w
+    q = Vector((c.x + d.x * k, c.y + d.y * ky, c.z + d.z * k))
     q.z = c.z + (q.z - c.z) * (1 + (EYE_OPEN - 1) * wo)
     return q
 
@@ -1627,10 +1670,76 @@ def make_lashes(arm, body):
     return ob
 
 
+# ------------------------------------------------------------------ figure (v5)
+LEG_K = 1.075           # longer legs (ankle -> hip stretched 7.5 %)
+LEG_Z0, LEG_Z1 = 0.13, 0.93
+BUST = 0.040            # forward fullness of the bust (m)
+WAIST = 0.11            # waist narrowing (fraction)
+
+
+def figure_warp(p):
+    """One smooth space warp applied to every mesh AND the rest skeleton after
+    the outfit is built, so all layers (body, bodice, robe, mantle, belt,
+    hair) move together and keep their gaps: fuller bust, narrower waist,
+    longer legs (slimmer, taller silhouette)."""
+    x, y, z = p.x, p.y, p.z
+    ax = abs(x)
+    # bust: forward/up bulge of the front of the chest, two lobes
+    cy = -0.005
+    front = smoothstep(cy + 0.02, cy - 0.07, y)
+    lobe = math.exp(-((ax - 0.072) / 0.052) ** 2 - ((z - 1.322) / 0.062) ** 2)
+    mid = math.exp(-(x / 0.07) ** 2 - ((z - 1.31) / 0.07) ** 2) * 0.35
+    b = BUST * max(lobe, mid) * front * smoothstep(0.2, 0.14, ax)
+    y -= b
+    z += 0.25 * b
+    x += math.copysign(0.18 * b, x) if ax > 1e-6 else 0.0
+    # waist: pull towards the torso axis
+    wz = math.exp(-((z - 1.115) / 0.075) ** 2)
+    r = math.hypot(x, y - cy)
+    wr = smoothstep(0.26, 0.18, r)
+    k = 1 - WAIST * wz * wr
+    x *= k
+    y = cy + (y - cy) * (1 - 0.6 * WAIST * wz * wr)
+    # legs: stretch between the ankles and the hips, lift everything above
+    if z > LEG_Z1:
+        z += (LEG_Z1 - LEG_Z0) * (LEG_K - 1)
+    elif z > LEG_Z0:
+        z = LEG_Z0 + (z - LEG_Z0) * LEG_K
+    return Vector((x, y, z))
+
+
+def reshape_figure(arm, objs):
+    for ob in objs:
+        if ob.type != "MESH":
+            continue
+        mw = ob.matrix_world; mwi = mw.inverted()
+        me = ob.data
+        if me.shape_keys:
+            for kb in me.shape_keys.key_blocks:
+                for d in kb.data:
+                    d.co = mwi @ figure_warp(mw @ d.co)
+        else:
+            for v in me.vertices:
+                v.co = mwi @ figure_warp(mw @ v.co)
+        me.update()
+    activate(arm)
+    bpy.ops.object.mode_set(mode="EDIT")
+    mw = arm.matrix_world; mwi = mw.inverted()
+    for eb in arm.data.edit_bones:
+        roll = eb.roll
+        eb.head = mwi @ figure_warp(mw @ eb.head)
+        eb.tail = mwi @ figure_warp(mw @ eb.tail)
+        eb.roll = roll
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
 def build_all():
     arm, body = load_base()
-    sculpt_face(body)
-    make_lashes(arm, body)
+    if GRAFT:
+        body["SerHead"] = load_graft_head(arm, body)
+    else:
+        sculpt_face(body)
+        make_lashes(arm, body)
     skirt = make_skirt(arm, body)
     mantle, collar = make_mantle(arm, body)
     belt, rows = make_belt(arm, body, skirt)
@@ -1643,13 +1752,18 @@ def build_all():
     cuffs = make_boot_cuffs(arm, body)
     circ, neck = make_jewelry(arm, body)
     load_actions(arm)
-    locks = make_long_hair(arm, body, [mantle, collar, paul])
-    remap_head_uvs(body)
+    if GRAFT:
+        for n in ("Face", "Eyes", "Brow_0", "Hair_Long"):
+            bpy.data.objects.remove(body.pop(n), do_unlink=True)
+    else:
+        make_long_hair(arm, body, [mantle, collar, paul])
+        remap_head_uvs(body)
     staff = make_staff()
     for o in list(bpy.data.objects):
         if o.name.startswith(("WSRC_", "TMP_")):
             bpy.data.objects.remove(o, do_unlink=True)
     parts = {o.name: o for o in bpy.data.objects if o.type == "MESH" and o.name != "Staff"}
+    reshape_figure(arm, list(parts.values()))
     return arm, parts, staff
 
 
@@ -1673,9 +1787,12 @@ def lod_textures(size):
 
 def materials(suffix="", tex_dir=None, simple=False):
     mats = {}
-    for key, prefix, em, es in (("Outfit", "T_Mage_Outfit", "T_Mage_Outfit_Emissive.png", 3.0),
-                                ("Head", "T_Mage_Head", "T_Mage_Head_Emissive.png", 1.5),
-                                ("Hair", "T_Mage_Hair", None, 1.0)):
+    sets = [("Outfit", "T_Mage_Outfit", "T_Mage_Outfit_Emissive.png", 3.0),
+            ("Head", "T_Mage_Head", "T_Mage_Head_Emissive.png", 1.5),
+            ("Hair", "T_Mage_Hair", None, 1.0)]
+    if GRAFT:
+        sets = [sets[0], ("Head", "T_Mage_Face", None, 1.0)]
+    for key, prefix, em, es in sets:
         m = make_material("M_Mage_%s%s" % (key, suffix), prefix, em, es, tex_dir)
         if simple:   # LOD2: base colour + emission only
             nt = m.node_tree
@@ -1775,7 +1892,7 @@ def make_lods(arm, parts):
         move_to(ob, cols[0]); out[0].append(ob)
     # LOD1 / LOD2: merged per material (3 meshes, 3 draw calls)
     for lod, mats in ((1, m1), (2, m2)):
-        groups = {"Outfit": [], "Head": [], "Hair": []}
+        groups = {k: [] for k in mats}
         for mod, names in MODULES.items():
             key = MAT_OF.get(mod, "Outfit")
             for n in names:

@@ -1,6 +1,5 @@
-LOD0: 14 meshes, 416372 tris, 232694 verts, 3 materials (M_Mage_Hair, M_Mage_Head, M_Mage_Outfit)
-    Mage_Head_LOD0          24088 tris  12976 verts   7 bones
-    Mage_Hair_LOD0         101940 tris  57941 verts   4 bones
+LOD0: 13 meshes, 333411 tris, 183378 verts, 2 materials (M_Mage_Head, M_Mage_Outfit)
+    Mage_Head_LOD0          43067 tris  21601 verts   7 bones
     Mage_Torso_LOD0          2188 tris   1755 verts  11 bones
     Mage_Arms_LOD0          23196 tris  15107 verts  14 bones
     Mage_Legs_LOD0           1944 tris   1126 verts   7 bones
@@ -13,14 +12,12 @@ LOD0: 14 meshes, 416372 tris, 232694 verts, 3 materials (M_Mage_Hair, M_Mage_Hea
     Mage_Pauldrons_LOD0      7348 tris   3766 verts   5 bones
     Mage_Chest_LOD0         38904 tris  19562 verts  10 bones
     Mage_Jewelry_LOD0        2494 tris   1304 verts   8 bones
-LOD1: 3 meshes, 80136 tris, 52007 verts, 3 materials (M_Mage_Hair_LOD1, M_Mage_Head_LOD1, M_Mage_Outfit_LOD1)
-    Mage_Outfit_LOD1        55356 tris  35832 verts  63 bones
-    Mage_Head_LOD1           7668 tris   4607 verts   7 bones
-    Mage_Hair_LOD1          17112 tris  11568 verts   4 bones
-LOD2: 3 meshes, 28932 tris, 22313 verts, 3 materials (M_Mage_Hair_LOD2, M_Mage_Head_LOD2, M_Mage_Outfit_LOD2)
-    Mage_Outfit_LOD2        20824 tris  16148 verts  63 bones
-    Mage_Head_LOD2           1956 tris   1351 verts   7 bones
-    Mage_Hair_LOD2           6152 tris   4814 verts   4 bones
+LOD1: 2 meshes, 72580 tris, 44502 verts, 2 materials (M_Mage_Head_LOD1, M_Mage_Outfit_LOD1)
+    Mage_Outfit_LOD1        55355 tris  35829 verts  63 bones
+    Mage_Head_LOD1          17225 tris   8673 verts   7 bones
+LOD2: 2 meshes, 27289 tris, 19427 verts, 2 materials (M_Mage_Head_LOD2, M_Mage_Outfit_LOD2)
+    Mage_Outfit_LOD2        20829 tris  16149 verts  63 bones
+    Mage_Head_LOD2           6460 tris   3278 verts   7 bones
 Mage_Staff_LOD0: 4404 tris
 Mage_Staff_LOD1: 2201 tris
 Mage_Staff_LOD2: 968 tris

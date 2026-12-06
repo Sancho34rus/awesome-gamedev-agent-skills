@@ -34,9 +34,9 @@ rng = np.random.default_rng(11)
 # ------------------------------------------------------------------ palette (sRGB)
 SKIN = (0.93, 0.70, 0.60)
 HAIR = (0.72, 0.70, 0.83)        # moon-silver with a lavender cast
-EYE = (0.36, 0.66, 1.0)
+EYE = (0.22, 0.48, 0.96)        # deep sapphire (was a pale glowing cyan)
 BOOT_LEATHER = (0.17, 0.10, 0.24)
-LIPS = (0.74, 0.25, 0.36, 1.0)
+LIPS = (0.72, 0.17, 0.27, 1.0)
 SHADOW = (0.50, 0.30, 0.68, 0.55)
 PRIMARY = (0.10, 0.12, 0.30)     # navy blouse / sleeves
 SECONDARY = (0.22, 0.08, 0.32)   # deep violet bodice
@@ -424,6 +424,9 @@ def build_head():
     dl = np.maximum(stl[..., 0:1], 0.002)
     d = np.power(dl, 1 / 2.2)
     tinted = stl / dl
+    # softer skin: compress the baked shading of the source texture (v5)
+    dm = float(np.median(d))
+    d = dm + (d - dm) * 0.6
     c = s2l(np.array(SKIN)) * np.power(np.clip(d * 2.0, 0.55, 1.35), 2.2) * (0.5 + 0.5 * tinted)
     mk = load(os.path.join(GAME_TEX, "face_makeup.png"), (sn, sn))
     k = mk[..., 3:4] * SHADOW[3]
@@ -440,11 +443,11 @@ def build_head():
     fp = os.path.join(OUT, "src", "face_paint.png")
     if os.path.exists(fp):
         pm = load(fp, (sn, sn))
-        k = pm[..., 1:2] * 0.75
-        c = c * (1 - k) + c * np.array([0.52, 0.34, 0.74]) * k
+        k = pm[..., 1:2] * 0.85
+        c = c * (1 - k) + c * np.array([0.44, 0.27, 0.56]) * k
         k = pm[..., 2:3] * 0.32
         c = c * (1 - k) + c * np.array([1.10, 0.84, 0.88]) * k
-        k = np.maximum(pm[..., 0:1] * 0.92, pm[..., 3:4] * 0.45)
+        k = np.maximum(pm[..., 0:1] * 1.0, pm[..., 3:4] * 0.7)
         c = c * (1 - k) + np.array([0.022, 0.012, 0.028]) * k
         rough = rough - 0.08 * pm[..., 0]
     # a tiny pore / micro detail layer in the normal map (face region only)
@@ -472,7 +475,7 @@ def build_head():
     em = np.zeros((n, n, 3), np.float32)
     ea = np.zeros((n, n), np.float32)
     remap(ea, a[..., 0], (0, 0, 1, 1), EYE_BOX)
-    em[...] = s2l(np.array(EYE)) * ea[..., None] * 0.35
+    em[...] = s2l(np.array(EYE)) * ea[..., None] * 0.12
     x0, y0, x1, y1 = (int(round(v * n)) for v in BROW_BOX)
     hc = s2l(np.array(HAIR))
     brow = (hc * 0.12 + np.array([0.035, 0.022, 0.045]) * 0.88) * 0.7
