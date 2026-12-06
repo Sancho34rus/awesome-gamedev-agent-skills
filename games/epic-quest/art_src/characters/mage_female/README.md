@@ -1,53 +1,57 @@
-# Mage (female) — reference character, work in progress
+# Mage (female) — Lady Seraphine, original model + light rig
 
-Built in Blender 5.0 by `tools/art/mage_ref/`: `graft_head.py <seraphine.glb>` (once, see v5 below) → `textures.py 4096 outfit` → `build.py` → `render.py`.
-The outfit, staff, body shaping, rig hookup and LODs are procedural. Since v5 the head and hair come from a CC-BY-4.0 model (attribution below).
-`MAGE_HEAD=procedural` builds the old v4 head instead. That path needs `face_mask.py` + `textures.py 4096 head hair` first; those textures are not committed.
+**Since v6 the heroine is the original, unmodified "Lady Seraphine, elegant aristocrat"** — the art director
+preferred the untouched model to all of our edits (the v5 head graft was rejected).
 
-## Target: PC (high quality)
-- LOD0 = close-up / hero: Catmull-Clark subdivided cloth, face, hair, gloves, boots; 4K PBR textures (lossless PNG inside the GLB).
-- LOD1 = normal gameplay distance: base meshes, 2K textures, 2 meshes / 2 draw calls.
-- LOD2 = far: decimated, 1K textures, full PBR.
+Model: **"Lady Seraphine, elegant aristocrat"** by **XRProfXR** (https://sketchfab.com/pinckneyb),
+https://sketchfab.com/3d-models/lady-seraphine-elegant-aristocrat-d168b630f4c2417d8b392ee37383cae3 ,
+licensed **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/).
+
+**Changes made** (appearance untouched):
+- moved into the game character frame: rotated to face −Y, uniformly scaled ×0.948 to 1.80 m (in heels), feet on the floor;
+- the four identical TEXCOORD sets merged into one; the four 65k-vertex glTF primitives joined into one mesh;
+- added a 65-bone skeleton (same bone names / hierarchy as the shared UAL hero rig) fitted to her pose, with procedural skin weights;
+- added 13 animation clips (retargeted from the shared hero clips + 2 new);
+- LOD1 / LOD2: decimated copies with downscaled copies of the original textures.
+Mesh, UVs, material and the three original texture files (8K base colour JPEG, 4K metallic-roughness PNG, 4K normal JPEG) are unchanged; in LOD0 the texture bytes are copied 1:1 from the source file.
+
+Built by `tools/art/mage_ref/seraphine_rig.py` (Blender 5.0, ~3 min):
+`LD_LIBRARY_PATH=… SERAPHINE_GLB=<lady_seraphine_elegant_aristocrat.glb> python3 tools/art/mage_ref/seraphine_rig.py`.
+Joint positions: `seraphine_joints.json`; weights: `seraphine_weights.py` (numpy, testable outside Blender).
+
+## Rig
+- Skeleton: 65 bones (root → pelvis → spine_01..03 → neck_01 → Head, clavicles, arms, 5 fingers × 3, thighs, calves, feet, balls), rest pose = her original pose.
+- Weights: head + hair → Head (neck blend); torso → pelvis/spine by height; legs → thigh/calf/foot/ball (the stiletto heel is part of the foot);
+  the dress blends between the two thighs and the pelvis (the farther from the legs, the more pelvis);
+  **arms and hands are rigid to spine_03**, so they stay clasped behind her back in every clip.
+- Clips: **Idle** (her original pose + breathing/sway), **Walking_A**, **Running_A**, **Look_Around** (new: torso + head turn from her over-the-shoulder look to the front/left),
+  Jump_Full_Short, Dodge_Forward, Spellcasting, Spellcast_Raise, Spellcast_Shoot, 2H_Melee_Attack_Chop, Hit_A, Death_A, Cheer.
+  Retargeting: legs copy the shared clips' leg directions, feet keep her heel pitch, the torso takes 45–80 % of the shared torso motion (keeps her upright).
+- Known limits (accepted): the dress stretches on big leg motions (running, jumping, dodging); no cloth simulation; the arms never move, so
+  attack / cast clips show only body and leg motion; the staff (`mage_staff_*`) cannot be held.
 
 ## Files
-- `mage_female.blend` — source scene (LOD0/LOD1/LOD2 collections, armature with 12 clips as NLA tracks, staff parented to `hand_r`).
-- `glb/mage_female_LOD0.glb` (60 MB), `glb/mage_female_LOD1.glb` (20 MB), `glb/mage_female_LOD2.glb` (7 MB).
-- `glb/mage_staff_LOD{0,1,2}.glb` — staff, origin at the grip (attach to `hand_r` via BoneAttachment3D).
-- `textures/` — Outfit 4096² (BaseColor / Normal / ORM / Emissive) and Face 4096² BaseColor + 2048² Normal / ORM (baked by graft_head.py), `2048/`, `1024/`.
-- `src/head_seraphine.blend` — the grafted head mesh (42.5k tris, our space, new UVs; skinned in build.py). `textures/src/face_paint.png` is used only by the v4 head.
-
-## Modules (LOD0 meshes, one per equipment slot, all skinned to the same 65-bone skeleton)
-| Slot | Mesh | Tris |
-|---|---|---|
-| Head | Mage_Head_LOD0 (face, updo hair, loose curls, earrings — one mesh, one material) | 43 067 |
-| Body | Mage_Torso_LOD0 / Mage_Arms_LOD0 | 2 188 / 23 196 |
-| Upper clothing | Mage_Mantle_LOD0 (capelet + collar), Mage_Robe_LOD0 (open robe) | 42 976 / 52 208 |
-| Pants | Mage_Legs_LOD0 | 1 944 |
-| Gloves | Mage_Gloves_LOD0 (hands + flared cuffs, gems) | 29 956 |
-| Boots | Mage_Boots_LOD0 (boots + knee cuffs with silver poleyns) | 68 664 |
-| Belt | Mage_Belt_LOD0 (belt, buckle, studs, pouches, vial) | 7 474 |
-| Bracers | Mage_Bracers_LOD0 | 12 992 |
-| Pauldrons | Mage_Pauldrons_LOD0 (3 silver lames per shoulder) | 7 348 |
-| Chest armour | Mage_Chest_LOD0 (fitted bodice, silver boning, jewel) | 38 904 |
-| Jewelry | Mage_Jewelry_LOD0 (circlet, necklace) | 2 494 |
+- `glb/mage_female_LOD0.glb` (72 MB — original mesh + original textures), `glb/mage_female_LOD1.glb` (26 MB), `glb/mage_female_LOD2.glb` (10 MB).
+- `glb/mage_staff_LOD{0,1,2}.glb` — the procedural staff from the earlier mage (built by `build.py`), unchanged.
+- `textures/` — the staff/outfit textures of the procedural mage (`build.py`); not used by Seraphine.
 
 ## Counts
-| LOD | meshes | tris | materials / draw calls | textures |
-|---|---|---|---|---|
-| LOD0 | 13 | 333 411 | 2 materials, 13 draw calls | 4K |
-| LOD1 | 2 | 72 580 | 2 | 2K |
-| LOD2 | 2 | 27 288 | 2 | 1K |
-| Staff | 1 | 4404 / 2201 / 968 | shares Outfit | |
+| LOD | mesh | tris | verts | material / draw calls | textures |
+|---|---|---|---|---|---|
+| LOD0 | Seraphine | 379 972 | 211 480 | material_0, 1 | 8K / 4K / 4K (original) |
+| LOD1 | Seraphine_LOD1 | 75 994 | — | 1 | 4K |
+| LOD2 | Seraphine_LOD2 | 27 357 | — | 1 | 2K |
 
-Skeleton: 65 bones (root → pelvis → spine_01..03 → neck_01 → Head, clavicles, arms, 5 fingers × 3, thighs, calves, feet, balls).
-Clips: Idle, Walking_A, Running_A, Jump_Full_Short, Dodge_Forward, 2H_Melee_Attack_Chop, Spellcasting, Spellcast_Raise, Spellcast_Shoot, Hit_A, Death_A, Cheer.
-All materials are opaque (no alpha sorting). Texture VRAM (Godot VRAM-compressed, with mips): LOD0 ≈ 80 MB, LOD1 ≈ 20 MB, LOD2 ≈ 5 MB.
+Texture VRAM (Godot VRAM-compressed, with mips), approx.: LOD0 ≈ 77 MB, LOD1 ≈ 43 MB, LOD2 ≈ 11 MB. Material is opaque, double-sided (as in the source).
 
 ## Godot 4.7.2 import check
-All three LOD GLBs import without errors: `Skeleton3D` with 65 bones, every mesh skinned, `AnimationPlayer` with 12 clips, materials M_Mage_Outfit / M_Mage_Head (+ _LOD1/_LOD2).
-50 animated instances: 0.83 / 0.77 / 0.79 ms CPU per frame (LOD0/1/2) (animation + scene, headless; GPU cost not measurable without a GPU).
+All three LODs import without errors: `Skeleton3D` 65 bones, mesh skinned, `AnimationPlayer` with 13 clips, material `material_0` with albedo/normal/metal-roughness textures.
+50 animated instances: 0.55 / 0.49 / 0.51 ms CPU per frame (LOD0/1/2) (animation + scene, headless; GPU cost not measurable without a GPU).
 
-## Reference pass (v4) — production references from the art director's samples
+## History (procedural mage v1–v5, replaced)
+`build.py` still builds the procedural mage (outfit, staff, v5 head graft with `graft_head.py`, or `MAGE_HEAD=procedural`), but its body GLBs are no longer the delivered character.
+
+### Reference pass (v4) — production references from the art director's samples
 Studied sample characters (used only as visual references, not included): a semi-realistic knight girl
 (≈487k tris, Auto-Rig Pro 159 bones incl. face, one 4K PBR set + a 4K hair-card set) and a stylised dark
 sorceress. What they do better and what was adopted:
@@ -62,7 +66,7 @@ sorceress. What they do better and what was adopted:
 - Not adopted yet (needs a decision): facial bones (the references have ~90 face joints for expressions),
   longer-leg/slimmer proportions (requires lengthening the leg bones of the shared game skeleton).
 
-## v5 — attractive heroine (head graft + figure)
+### v5 — head graft (rejected by the art director)
 Art direction: "full bust, pretty face, slim figure"; the v4 procedural face read as scary.
 - **Head and hair**: grafted from **"Lady Seraphine, elegant aristocrat"** by **XRProfXR** (https://sketchfab.com/pinckneyb),
   https://sketchfab.com/3d-models/lady-seraphine-elegant-aristocrat-d168b630f4c2417d8b392ee37383cae3 ,
