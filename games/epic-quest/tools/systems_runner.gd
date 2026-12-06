@@ -1207,7 +1207,7 @@ func _farm_dungeons() -> void:
 	for k in 24:
 		var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 24.0)
 		var from := Vector3(0, float(world.call("ground", 0.0, 0.0)) + 1.2, 0)
-		var rq := PhysicsRayQueryParameters3D.create(from, from + dir * 34.0, 1)
+		var rq := PhysicsRayQueryParameters3D.create(from, from + dir * 48.0, 1)
 		if space.intersect_ray(rq).is_empty():
 			open_dirs += 1
 	_check(open_dirs == 0, "the hall is closed all around (%d open directions)" % open_dirs)
@@ -3032,6 +3032,22 @@ func _loot_readability(world: Node, player: Player) -> void:
 	await _frames(2)
 	var rows := box.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
 	_check(rows.size() == 1 and (rows[0].get_meta(&"feed_label") as Label).text.ends_with("×3"), "three identical pickups show as one feed row «×3» (%d rows)" % rows.size())
+	# 1.8.1: the rare-loot card is small, top-right under the minimap, and goes away
+	var gui := world.get("ui") as Node
+	gui.call("show_rare_item", LootGenerator.create(&"iron_sword", 10, Rarity.LEGENDARY))
+	await _secs(0.8)
+	var card := gui.find_child("RareLoot", true, false) as Control
+	var vp := get_viewport().get_visible_rect().size
+	if card == null:
+		_check(false, "a rare drop shows the loot card")
+	else:
+		var r := card.get_global_rect()
+		var map_r := (hud.get("_map_col") as Control).get_global_rect()
+		_check(r.size.x < vp.x * 0.3 and r.size.y < vp.y * 0.3, "the rare-loot card is compact (%s of %s)" % [r.size, vp])
+		_check(r.position.x > vp.x * 0.6 and r.position.y >= map_r.end.y - 1.0, "the rare-loot card sits top-right under the minimap (%s)" % r.position)
+		_check(not r.has_point(vp * 0.5), "the rare-loot card leaves the screen centre free")
+		await _secs(4.8)
+		_check(not is_instance_valid(card) or card.is_queued_for_deletion() or not card.is_inside_tree(), "the rare-loot card goes away by itself")
 
 
 # ------------------------------------------------------------------ 1.8 heroes

@@ -17,6 +17,13 @@ const RARE_PREFIX: Array[String] = ["Свирепый", "Древний", "Пр�
 const GRAVITY := 24.0
 const PLAYER_MASK := 2
 
+## Global monster pace (1.8.1): monsters run slower than the hero and swing in
+## readable arcs, so the hero's own skills are seen, not just survived.
+const RUN_PACE := 0.8
+const WALK_PACE := 0.85
+const WINDUP_PACE := 1.2
+const COOLDOWN_PACE := 1.1
+
 var data: MonsterData
 var level := 1
 var tier := 0
@@ -364,8 +371,8 @@ func _do_idle(delta: float) -> void:
 			var off := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * randf_range(1.5, wander_radius)
 			_wander_target = home + off
 	else:
-		_move_towards(to.normalized(), data.move_speed, delta)
-		_play_loop(_anim_name("walk"), clampf(data.move_speed / 1.8, 0.7, 1.4))
+		_move_towards(to.normalized(), data.move_speed * WALK_PACE, delta)
+		_play_loop(_anim_name("walk"), clampf(data.move_speed * WALK_PACE / 1.8, 0.7, 1.4))
 
 
 func engage(p: Node3D) -> void:
@@ -430,7 +437,7 @@ func _do_chase(delta: float) -> void:
 		keep = maxf(keep, float(a.get("keep_distance", 0.0)))
 	var dir := to.normalized()
 	if keep > 0.0 and dist < keep - 1.0:
-		_move_towards(-dir, data.move_speed, delta)
+		_move_towards(-dir, data.move_speed * WALK_PACE, delta)
 		_face_towards(p.global_position, delta)
 		_play_loop(_anim_name("walk"))
 		return
@@ -439,8 +446,8 @@ func _do_chase(delta: float) -> void:
 		if float(a2.get("mult", 0.0)) > 0.0:
 			min_range = minf(min_range, float(a2.get("range", 2.0)))
 	if dist > min_range * 0.8 or (keep > 0.0 and dist > keep):
-		_move_towards(dir + _separation() * 0.6, data.run_speed * status.speed_mult(), delta)
-		_play_loop(_anim_name("run"), clampf(data.run_speed / 4.5, 0.8, 1.4))
+		_move_towards(dir + _separation() * 0.6, data.run_speed * RUN_PACE * status.speed_mult(), delta)
+		_play_loop(_anim_name("run"), clampf(data.run_speed * RUN_PACE / 4.5, 0.8, 1.4))
 	else:
 		_halt(delta)
 		_face_towards(p.global_position, delta)
@@ -549,7 +556,9 @@ func _allies_near(r: float) -> int:
 func _start_attack(i: int) -> void:
 	_attack = (data.attacks[i] as Dictionary).duplicate()
 	_attack["_index"] = i
-	_attack_cds[i] = float(_attack.get("cooldown", 2.0))
+	# calmer pace: longer, readable wind-ups and a little more time between hits
+	_attack["windup"] = float(_attack.get("windup", 0.5)) * WINDUP_PACE
+	_attack_cds[i] = float(_attack.get("cooldown", 2.0)) * COOLDOWN_PACE
 	_struck = false
 	_set_state(State.ATTACK)
 	velocity.x = 0.0

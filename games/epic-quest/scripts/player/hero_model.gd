@@ -580,12 +580,33 @@ static func weapon_tilt(mesh_or_path: String, right: bool) -> float:
 	return deg_to_rad(12.0)
 
 
+## 1.8.1: KayKit weapons are chunky toys. Keep the length, slim the cross
+## section (x = blade width, z = thickness in the hand-slot frame).
+static func weapon_slender(mesh_or_path: String) -> Vector3:
+	var n := mesh_or_path.to_lower()
+	if n.contains("skeleton_staff"):
+		return Vector3(0.7, 1.0, 0.58)
+	if n.contains("staff") or n.contains("wand"):
+		return Vector3(0.72, 1.0, 0.72)
+	if n.contains("shield"):
+		return Vector3(0.94, 0.94, 0.62)
+	if n.contains("axe"):
+		return Vector3(0.76, 1.03, 0.66)
+	if n.contains("knife") or n.contains("dagger"):
+		return Vector3(0.78, 1.05, 0.7)
+	if n.contains("sword") or n.contains("blade"):
+		return Vector3(0.7, 1.06, 0.66)
+	if n.contains("crossbow"):
+		return Vector3(0.85, 0.85, 0.85)
+	return Vector3.ONE
+
+
 static func weapon_scale(mesh_or_path: String) -> float:
 	var n := mesh_or_path.to_lower()
 	if n.contains("staff"):
-		return 0.78
+		return 0.72
 	if n.contains("shield"):
-		return 0.62
+		return 0.56
 	if n.contains("spellbook") or n.contains("book"):
 		return 0.6
 	if n.contains("crossbow"):
@@ -624,6 +645,8 @@ func _add_kaykit_part(spec: String, item: ItemInstance) -> void:
 	mi.name = mesh_name
 	mi.mesh = orig.mesh
 	mi.transform = orig.transform
+	if kbone.begins_with("handslot"):
+		mi.transform = Transform3D(Basis.from_scale(weapon_slender(mesh_name)), Vector3.ZERO) * orig.transform
 	if HAT_FIT.has(mesh_name):
 		# KayKit hats are cut for the big chibi head: lift / shrink to the face
 		var fit: Array = HAT_FIT[mesh_name]
@@ -644,7 +667,7 @@ func _add_model(d: ItemData, slot: StringName, item: ItemInstance) -> void:
 	att.add_child(inst)
 	inst.position = d.grip_offset
 	inst.rotation_degrees = d.grip_rotation
-	inst.scale = Vector3.ONE * d.model_scale
+	inst.scale = weapon_slender(d.model_path) * d.model_scale
 	for mi in ModelLibrary.meshes(inst):
 		_apply_item_materials(mi, item)
 	_parts.append(inst)

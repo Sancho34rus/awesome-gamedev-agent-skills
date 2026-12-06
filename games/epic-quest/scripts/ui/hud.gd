@@ -588,9 +588,9 @@ func _build_feeds() -> void:
 	add_child(_notify_box)
 	# the loot feed lives on the left under the quest tracker: on the right it
 	# covered the menu buttons, in the centre it hid the fight
-	_loot_box = UiTheme.vbox(4)
+	_loot_box = UiTheme.vbox(2)
 	_loot_box.position = Vector2(18, 300)
-	_loot_box.custom_minimum_size = Vector2(340, 0)
+	_loot_box.custom_minimum_size = Vector2(0, 0)
 	_loot_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_loot_box)
 
@@ -862,18 +862,20 @@ func _on_item_looted(it: ItemInstance) -> void:
 			if it.rarity >= 4:
 				game_ui.call("show_rare_item", it)
 			return
-	var p := _panel(Color(0.05, 0.05, 0.06, 0.72))
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.04, 0.04, 0.05, 0.5), Color(0, 0, 0, 0), 0, 8, 0, 6))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := UiTheme.hbox(6)
 	p.add_child(h)
 	var icon := IconView.new()
-	icon.custom_minimum_size = Vector2(28, 28)
+	icon.custom_minimum_size = Vector2(22, 22)
 	if d:
 		icon.icon_id = d.icon
 		icon.tint = d.tint if d.tint != Color.WHITE else Rarity.color(it.rarity).lerp(Color.WHITE, 0.5)
 		icon.rarity = it.rarity
 	h.add_child(icon)
 	var txt := it.display_name() + ((" ×%d" % qty) if qty > 1 else "")
-	var l := UiTheme.label(txt, 16, Rarity.color(it.rarity), &"bold")
+	var l := UiTheme.label(txt, 14, Rarity.color(it.rarity), &"bold")
 	h.add_child(l)
 	p.set_meta(&"feed_key", key)
 	p.set_meta(&"feed_qty", qty)

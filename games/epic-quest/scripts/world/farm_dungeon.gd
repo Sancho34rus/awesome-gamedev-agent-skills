@@ -4,9 +4,13 @@ extends WorldBase
 ## seconds after it dies. The hall is never part of the save: the game keeps
 ## the spot outside where the hero entered, so loading always starts there.
 
-const HALL_RADIUS := 24.0
-const GATE_RADIUS := 21.0
-const EXIT_POS := Vector2(0, 18)
+## 1.8.1: the hall is ~2.5x larger (radius 24 -> 38 m)
+const HALL_RADIUS := 38.0
+const GATE_RADIUS := 35.0
+const EXIT_POS := Vector2(0, 31)
+## more room, a few more monsters on the floor at once
+const COUNT_MULT := 1.35
+const SUMMON_RADIUS := 16.0
 const GATE_ANGLES := [45.0, 135.0, 225.0, 315.0]
 
 var is_dungeon := true
@@ -46,11 +50,11 @@ func _announce() -> void:
 
 
 func _configure_terrain() -> void:
-	terrain.size = 96.0
+	terrain.size = 140.0
 	terrain.seed_value = 4242
 	terrain.base_height = 1.0
 	terrain.hill_amp = 0.25
-	terrain.border_start = 29.0
+	terrain.border_start = HALL_RADIUS + 5.0
 	terrain.border_height = 26.0
 	terrain.water_level = -50.0
 	terrain.flats = [{"pos": Vector2.ZERO, "radius": HALL_RADIUS + 2.0, "height": 1.0, "blend": 3.0}]
@@ -90,8 +94,8 @@ func _build_layout() -> void:
 	# floor tiles in the middle of the hall
 	var tile_mesh := Vegetation.mesh_of(D + "floor_tile_large.glb", 0.0)
 	var tiles: Array[Transform3D] = []
-	for ix in range(-4, 5):
-		for iz in range(-4, 5):
+	for ix in range(-8, 9):
+		for iz in range(-8, 9):
 			var p := Vector2(ix * 4.0, iz * 4.0)
 			if p.length() > HALL_RADIUS - 4.0:
 				continue
@@ -100,7 +104,7 @@ func _build_layout() -> void:
 	# round wall with four gates, collision all around
 	var wall_mesh := Vegetation.mesh_of(D + "wall.glb", 0.0)
 	var walls: Array[Transform3D] = []
-	var n := 38
+	var n := int(round(TAU * HALL_RADIUS / 4.0))
 	var seg := TAU * HALL_RADIUS / n
 	for i in n:
 		var a := TAU * i / n
@@ -122,15 +126,17 @@ func _build_layout() -> void:
 	for ga2: float in GATE_ANGLES:
 		_build_gate(deg_to_rad(ga2), col)
 	# torches along the wall
-	for ta: float in [0.0, 70.0, 110.0, 180.0, 250.0, 290.0]:
+	for ta: float in [0.0, 25.0, 65.0, 115.0, 155.0, 180.0, 205.0, 245.0, 295.0, 335.0]:
 		var r := deg_to_rad(ta)
 		add_torch(cos(r) * (HALL_RADIUS - 1.6), sin(r) * (HALL_RADIUS - 1.6), 2.0)
 	# rubble, barrels and banners by the walls (the middle stays clear)
 	for d: Array in [[D + "rubble_large.glb", 20.0, 0.7], [D + "rubble_large.glb", 160.0, 0.6], [D + "barrel_large.glb", 200.0, 0.8],
-			[D + "crates_stacked.glb", 340.0, 1.0], [D + "rubble_large.glb", 265.0, 0.5], [D + "barrel_large.glb", 75.0, 0.8]]:
+			[D + "crates_stacked.glb", 340.0, 1.0], [D + "rubble_large.glb", 265.0, 0.5], [D + "barrel_large.glb", 75.0, 0.8],
+			[D + "crates_stacked.glb", 100.0, 0.9], [D + "rubble_large.glb", 190.0, 0.7], [D + "barrel_large.glb", 300.0, 0.8],
+			[D + "rubble_large.glb", 120.0, 0.55], [D + "barrel_large.glb", 240.0, 0.75], [D + "crates_stacked.glb", 10.0, 0.9]]:
 		var r2 := deg_to_rad(float(d[1]))
 		place(String(d[0]), cos(r2) * (HALL_RADIUS - 2.4), sin(r2) * (HALL_RADIUS - 2.4), float(d[1]), float(d[2]), true)
-	for ba: float in [30.0, 150.0, 210.0, 330.0]:
+	for ba: float in [30.0, 60.0, 120.0, 150.0, 210.0, 240.0, 300.0, 330.0]:
 		var r3 := deg_to_rad(ba)
 		place(D + "banner_patternA_red.glb", cos(r3) * (HALL_RADIUS - 0.9), sin(r3) * (HALL_RADIUS - 0.9), -ba - 90.0, 1.3, false)
 	# glowing rune circle in the centre
@@ -152,6 +158,19 @@ func _build_layout() -> void:
 	ring.position = Vector3(0, y + 0.06, 0)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	props_root.add_child(ring)
+	# a wide, dimmer outer circle: marks the fighting floor of the big hall
+	var ring2 := ring.duplicate() as MeshInstance3D
+	var tm2 := TorusMesh.new()
+	tm2.inner_radius = 21.6
+	tm2.outer_radius = 22.0
+	tm2.rings = 96
+	tm2.ring_segments = 4
+	ring2.mesh = tm2
+	var rm2 := rm.duplicate() as StandardMaterial3D
+	rm2.emission_energy_multiplier = 0.7
+	rm2.albedo_color = col.darkened(0.25)
+	ring2.material_override = rm2
+	props_root.add_child(ring2)
 	# exit portal by the south wall
 	exit_portal = DungeonPortal.new()
 	exit_portal.is_exit = true
@@ -164,13 +183,51 @@ func _build_layout() -> void:
 	for ga3: float in GATE_ANGLES:
 		var r4 := deg_to_rad(ga3)
 		gates.append(Vector3(cos(r4), 0, sin(r4)) * GATE_RADIUS)
+	# summoning circles between the gates: in the big hall monsters also rise
+	# from the floor, so waves reach the centre quickly
+	var circles := PackedVector3Array()
+	for ca: float in [0.0, 90.0, 180.0, 270.0]:
+		var r5 := deg_to_rad(ca)
+		var cp := Vector3(cos(r5), 0, sin(r5)) * SUMMON_RADIUS
+		if Vector2(cp.x, cp.z).distance_to(EXIT_POS) < 6.0:
+			cp = Vector3(cos(r5), 0, sin(r5)) * (SUMMON_RADIUS - 9.0)
+		circles.append(cp)
+		_build_summon_circle(cp, col)
 	var lv: Vector2i = tier["levels"]
-	spawner = add_spawner(PackedStringArray(tier["monsters"]), 0, 0, int(tier["count"]), 2.0, lv.x, lv.y,
-		{"farm": true, "gates": gates, "respawn_time": float(tier["respawn"]), "hunt_radius": 60.0,
+	spawner = add_spawner(PackedStringArray(tier["monsters"]), 0, 0, int(round(int(tier["count"]) * COUNT_MULT)), 2.0, lv.x, lv.y,
+		{"farm": true, "gates": gates, "respawn_time": float(tier["respawn"]), "hunt_radius": 90.0,
 		"strong_chance": 0.16, "elite_chance": 0.05, "rare_chance": 0.02})
+	spawner.summon_points = circles
 	map_pois = [{"pos": EXIT_POS, "name": "Выход", "kind": &"town"}]
 	for g: Vector3 in gates:
 		map_pois.append({"pos": Vector2(g.x, g.z), "name": "Врата", "kind": &"danger"})
+	for cp2: Vector3 in circles:
+		map_pois.append({"pos": Vector2(cp2.x, cp2.z), "name": "Круг призыва", "kind": &"danger"})
+
+
+func _build_summon_circle(p: Vector3, col: Color) -> void:
+	var y := ground(p.x, p.z)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.7
+	tm.outer_radius = 2.0
+	tm.rings = 32
+	tm.ring_segments = 4
+	ring.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.75, 0.55, 1.0).lerp(col, 0.4)
+	m.emission_enabled = true
+	m.emission = m.albedo_color
+	m.emission_energy_multiplier = 1.1
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = m
+	ring.scale = Vector3(1.0, 0.05, 1.0)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	props_root.add_child(ring)
+	ring.global_position = Vector3(p.x, y + 0.07, p.z)
+	var e := Vfx.emitter(props_root, m.albedo_color, 6, 0.08, 1.4, Vector3(0, 0.5, 0), Vector3(1.4, 0.1, 1.4))
+	if e:
+		e.global_position = Vector3(p.x, y + 0.2, p.z)
 
 
 func _build_gate(a: float, col: Color) -> void:
@@ -220,7 +277,7 @@ func map_texture(res := 256) -> ImageTexture:
 			if d < HALL_RADIUS:
 				var tile := (int(floor(x / 4.0)) + int(floor(z / 4.0))) % 2 == 0
 				c = Color(0.36, 0.34, 0.31) if tile else Color(0.32, 0.3, 0.28)
-				if absf(d - 5.8) < 0.4:
+				if absf(d - 5.8) < 0.4 or absf(d - 21.8) < 0.4:
 					c = col
 			elif d < HALL_RADIUS + 1.4:
 				c = Color(0.55, 0.53, 0.5)

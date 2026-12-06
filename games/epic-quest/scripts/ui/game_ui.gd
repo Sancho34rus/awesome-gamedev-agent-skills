@@ -249,45 +249,59 @@ func show_rare_item(it: ItemInstance) -> void:
 	var d := it.data()
 	if d == null:
 		return
-	var p := PanelContainer.new()
+	# compact card at the right edge under the minimap: never over the hero
 	var col := Rarity.color(it.rarity)
-	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.06, 0.04, 0.03, 0.94), col, 3, 14, 18, 18))
-	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	p.offset_top = 260
-	p.offset_left = -330
-	p.offset_right = 330
+	var p := PanelContainer.new()
+	p.name = "RareLoot"
+	p.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.035, 0.03, 0.86), col, 2, 10, 6, 10))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := UiTheme.hbox(16)
+	p.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	var h := UiTheme.hbox(10)
 	p.add_child(h)
 	var icon := IconView.new()
-	icon.custom_minimum_size = Vector2(96, 96)
+	icon.custom_minimum_size = Vector2(52, 52)
 	icon.icon_id = d.icon
 	icon.tint = d.tint if d.tint != Color.WHITE else col.lerp(Color.WHITE, 0.4)
 	icon.rarity = it.rarity
 	icon.rank = d.rank
 	h.add_child(icon)
-	var v := UiTheme.vbox(4)
+	var v := UiTheme.vbox(0)
+	v.custom_minimum_size.x = 220
 	h.add_child(v)
-	v.add_child(UiTheme.label("%s предмет!" % Rarity.display_name(it.rarity), 22, col, &"title"))
-	v.add_child(UiTheme.label(it.display_name(), 30, col, &"title"))
+	v.add_child(UiTheme.label("%s предмет" % Rarity.display_name(it.rarity), 14, col.lerp(Color.WHITE, 0.25), &"bold"))
+	var name_l := UiTheme.label(it.display_name(), 18, col, &"title")
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.custom_minimum_size.x = 220
+	v.add_child(name_l)
 	var best := it.total_stats()
 	var lines: Array[String] = []
 	for k in Stats.ORDER:
-		if best.has(k) and lines.size() < 3:
+		if best.has(k) and lines.size() < 2:
 			lines.append(Stats.line(k, float(best[k])))
-	v.add_child(UiTheme.label("  ·  ".join(lines), 18, UiTheme.TEXT))
+	if not lines.is_empty():
+		v.add_child(UiTheme.label("  ·  ".join(lines), 14, UiTheme.TEXT_DIM))
 	_root().add_child(p)
 	_rare_popup = p
+	var w := p.get_combined_minimum_size().x
+	var top := 250.0
+	if hud and is_instance_valid(hud.get("_map_col")):
+		var mc := hud.get("_map_col") as Control
+		top = mc.get_global_rect().end.y + 10.0
+	p.offset_right = -14.0
+	p.offset_left = -14.0 - w
+	p.offset_top = top
+	p.offset_bottom = top + p.get_combined_minimum_size().y
 	Audio.play(&"loot_legendary", 0.0, -2.0)
 	p.modulate.a = 0.0
-	p.scale = Vector2(0.8, 0.8)
-	p.pivot_offset = Vector2(330, 60)
-	var tw := p.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var slide := p.offset_left
+	p.position.x += 60.0
+	var tw := p.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.set_parallel(true)
-	tw.tween_property(p, "modulate:a", 1.0, 0.3)
-	tw.tween_property(p, "scale", Vector2.ONE, 0.4)
-	tw.chain().tween_interval(4.0)
-	tw.chain().tween_property(p, "modulate:a", 0.0, 0.8)
+	tw.tween_property(p, "modulate:a", 1.0, 0.25)
+	tw.tween_property(p, "offset_left", slide, 0.3)
+	tw.tween_property(p, "offset_right", -14.0, 0.3)
+	tw.chain().tween_interval(3.5)
+	tw.chain().tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.chain().tween_callback(p.queue_free)
 
 

@@ -357,6 +357,84 @@ def make_cape(name, arm, body, gender):
     return ob
 
 
+# ------------------------------------------------------------------ slimmer gear
+PAULDRON_SCALE = 0.78
+BOOT_SCALE = 0.86
+BRACER_SCALE = 0.88
+
+
+def _world_edit(o, fn):
+    mw = o.matrix_world
+    inv = mw.inverted()
+    for v in o.data.vertices:
+        v.co = inv @ fn(mw @ v.co)
+    o.data.update()
+
+
+def slim_gear(objs):
+    """1.8.1: lighter silhouette - smaller pauldrons hugging the shoulder,
+    slimmer boots (and the trouser legs tucked in them)."""
+    by = {o.name: o for o in objs}
+    for n in ("R_PauldronL", "R_PauldronR"):
+        o = by.get(n)
+        if o is None:
+            continue
+        pts = [o.matrix_world @ v.co for v in o.data.vertices]
+        c = sum(pts, Vector()) / len(pts)
+        top = max(p.z for p in pts)
+        # scale about the top of the pad so it stays on the shoulder
+        pivot = Vector((c.x, c.y, top))
+        _world_edit(o, lambda w, pv=pivot: pv + (w - pv) * PAULDRON_SCALE + Vector((-0.006 if pv.x > 0 else 0.006, 0, -0.004)))
+    for boots, legs in (("R_Feet", "R_Legs"), ("P_Feet", "P_Legs")):
+        b = by.get(boots)
+        if b is None:
+            continue
+        pts = [b.matrix_world @ v.co for v in b.data.vertices]
+        top = max(p.z for p in pts)
+        axes = {}
+        for side in (1, -1):
+            sp = [p for p in pts if p.x * side > 0 and p.z > top * 0.45]
+            axes[side] = Vector((sum(p.x for p in sp) / len(sp), sum(p.y for p in sp) / len(sp), 0))
+
+        def squeeze(w, axes=axes, top=top, blend=0.0):
+            k = BOOT_SCALE
+            if w.z > top:
+                if w.z > top + blend:
+                    return w
+                k = BOOT_SCALE + (1.0 - BOOT_SCALE) * (w.z - top) / blend
+            a = axes[1 if w.x > 0 else -1]
+            return Vector((a.x + (w.x - a.x) * k, a.y + (w.y - a.y) * k, w.z))
+        _world_edit(b, lambda w: squeeze(w))
+        lg = by.get(legs)
+        if lg is not None:
+            # trousers: tucked in like the boot, easing back above the cuff
+            _world_edit(lg, lambda w: squeeze(w, blend=0.06))
+        print("SLIM", boots, round(top, 3))
+    # bracers: thinner around the forearm (T-pose: the arm runs along x)
+    br = by.get("R_Bracers")
+    if br is not None:
+        pts = [br.matrix_world @ v.co for v in br.data.vertices]
+        info = {}
+        for side in (1, -1):
+            sp = [p for p in pts if p.x * side > 0]
+            info[side] = (Vector((0, sum(p.y for p in sp) / len(sp), sum(p.z for p in sp) / len(sp))),
+                          min(abs(p.x) for p in sp), max(abs(p.x) for p in sp))
+
+        def thin(w, info=info, pad=0.0):
+            c, x0, x1 = info[1 if w.x > 0 else -1]
+            ax = abs(w.x)
+            if ax < x0 - pad or ax > x1 + pad:
+                return w
+            k = BRACER_SCALE
+            if pad > 0.0 and (ax < x0 or ax > x1):
+                k = BRACER_SCALE + (1.0 - BRACER_SCALE) * min(x0 - ax if ax < x0 else ax - x1, pad) / pad
+            return Vector((w.x, c.y + (w.y - c.y) * k, c.z + (w.z - c.z) * k))
+        _world_edit(br, lambda w: thin(w))
+        if by.get("R_Arms") is not None:
+            _world_edit(by["R_Arms"], lambda w: thin(w, pad=0.04))
+        print("SLIM bracers")
+
+
 # ------------------------------------------------------------------ model
 def build_model(gender):
     reset(); _mats.clear()
@@ -414,6 +492,7 @@ def build_model(gender):
         if o.name.startswith("Hair_"):
             facial = o.name in ("Hair_Beard", "Hair_Moustache")
             print("FIT", gender, o.name, fit_to_head(o, tree, 0.0015 if facial else 0.004))
+    slim_gear(keep)
     ec = eye_centres(eyes)
     for i, p in enumerate(BROWS[gender]):
         keep.append(make_brow("Brow_%d" % i, arm, tree, ec, p, gender))

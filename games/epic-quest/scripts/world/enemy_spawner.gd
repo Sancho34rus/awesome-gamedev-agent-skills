@@ -22,6 +22,9 @@ extends Node3D
 ## straight for the hero, so he can stand in one spot and fight.
 @export var farm := false
 @export var gates: PackedVector3Array = []
+## Farm halls: rune circles on the floor where monsters are summoned too.
+@export var summon_points: PackedVector3Array = []
+var _summon_flash := false
 @export var hunt_radius := 40.0
 var condition: Callable
 
@@ -79,6 +82,9 @@ func _spawn(i: int) -> void:
 		var side := Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * 1.2
 		off = gates[randi() % gates.size()] + side
 		home = global_position
+		if summon_points.size() > 0 and randf() < 0.5:
+			off = summon_points[randi() % summon_points.size()] + side
+			_summon_flash = true
 	var pos := global_position + off
 	pos.y = (terrain.sample(pos.x, pos.z) if terrain else global_position.y) + 0.3
 	if home == Vector3.INF:
@@ -91,6 +97,9 @@ func _spawn(i: int) -> void:
 		e.hunt_radius = hunt_radius
 	get_parent().add_child(e)
 	e.global_position = pos
+	if _summon_flash:
+		_summon_flash = false
+		Vfx.burst(pos + Vector3.UP * 0.3, Color(0.75, 0.55, 1.0), 14, 2.2, 0.3, 0.6, -0.5)
 	_alive.append(e)
 	spawned += 1
 
