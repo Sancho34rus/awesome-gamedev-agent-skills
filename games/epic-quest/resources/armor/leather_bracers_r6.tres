@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"leather_bracers_r6"
 display_name = "Божественные наручи"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 1
 slot = &"gloves"
 base_stats = {

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"wizard_hat_r9"
+display_name = "Первородная шляпа"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(124, 206),
+&"intellect": Vector2(82, 124),
+&"max_mp": Vector2(412, 618)
+}
+visual_parts = PackedStringArray("Mage:Mage_Hat")
+icon = &"hat"
+class_restriction = PackedStringArray()
+base_price = 204
+source_text = "Астральные пустоши, подземелье XIX"
+item_level = 200
+required_level = 198
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+rank = 9
+min_rarity = 1

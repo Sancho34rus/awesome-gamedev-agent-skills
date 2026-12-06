@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"knight_cloak_r6"
 display_name = "Божественный плащ"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 1
 slot = &"shoulders"
 base_stats = {

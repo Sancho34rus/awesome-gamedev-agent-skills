@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"sage_ring_r9"
+display_name = "Первородное кольцо"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 2
+slot = &"ring"
+item_level = 200
+base_stats = {
+&"cooldown_reduction": Vector2(0.044, 0.088),
+&"intellect": Vector2(122, 204),
+&"mp_regen": Vector2(20, 41)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 491
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+rank = 9
+min_rarity = 1

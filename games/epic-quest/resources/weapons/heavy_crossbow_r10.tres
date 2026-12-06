@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"heavy_crossbow_r10"
+display_name = "Вечный арбалет"
+description = "Ранг X. Оружие вне времени. Сильнее не бывает."
+slot = &"main_hand"
+weapon_type = &"crossbow"
+two_handed = true
+item_level = 260
+base_stats = {
+&"attack": Vector2(834, 1057),
+&"crit_damage": Vector2(0.117, 0.235)
+}
+visual_parts = PackedStringArray("Rogue:2H_Crossbow")
+icon = &"crossbow"
+class_restriction = PackedStringArray()
+base_price = 546
+source_text = "Престол Вечности, подземелье XX"
+required_level = 258
+tint = Color(0.96, 0.96, 1.0, 1)
+tint_strength = 0.62
+rank = 10
+min_rarity = 1

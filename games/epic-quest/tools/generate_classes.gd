@@ -90,7 +90,7 @@ const LE := SkillData.Kind.LEAP
 
 
 func _knight() -> void:
-	var basic := _skill("knight_basic", "Удар мечом", MA, {"cooldown": 0.0, "cost": 0.0, "damage_mult": 1.0, "reach": 2.6, "angle_deg": 120.0,
+	var basic := _skill("knight_basic", "Удар мечом", MA, {"cooldown": 0.0, "cost": 0.0, "damage_mult": 1.2, "reach": 2.6, "angle_deg": 120.0,
 		"animation": &"1H_Melee_Attack_Slice_Diagonal", "impact_delay": 0.3, "vfx": &"slash", "sound": &"swing", "icon": &"sword"})
 	var heavy := _skill("knight_heavy", "Сокрушающий удар", MA, {"cooldown": 1.2, "cost": 0.0, "damage_mult": 2.3, "reach": 2.9, "angle_deg": 160.0, "knockback": 5.0,
 		"status": &"stun", "status_chance": 0.3, "status_duration": 1.0, "animation": &"1H_Melee_Attack_Jump_Chop", "impact_delay": 0.55, "vfx": &"slash_heavy",

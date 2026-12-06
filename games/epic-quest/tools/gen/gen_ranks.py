@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates gear ranks II-VI from 30 base items (run from games/epic-quest).
+"""Generates gear ranks II-X from 30 base items (`gen_ranks.py 7 8` = only those ranks) (run from games/epic-quest).
 Each rank copies the base item's look (model / skinned parts) and slot, with a
 rank tint, a higher item level, stronger base stats and a fitting name."""
 import re, os
@@ -14,7 +14,15 @@ RANKS = {  # rank: (item level, adjectives m/f/n/pl, tint, source text, descript
     5: (62, ("Небесный", "Небесная", "Небесное", "Небесные"), (0.5, 0.88, 1.0), "Небесное королевство, подземелье XII",
         "Ранг V. Металл с парящих островов, лёгкий как облако."),
     6: (80, ("Божественный", "Божественная", "Божественное", "Божественные"), (1.0, 0.84, 0.36), "Бездна Хаоса, подземелье XIII, боссы",
-        "Ранг VI. Оружие богов Этерии. Сильнее не бывает."),
+        "Ранг VI. Оружие богов Этерии."),
+    7: (110, ("Древний", "Древняя", "Древнее", "Древние"), (0.35, 1.0, 0.72), "Сумрачные топи, подземелья XVI–XVII",
+        "Ранг VII. Сплав из затонувших кузниц первых королей."),
+    8: (150, ("Астральный", "Астральная", "Астральное", "Астральные"), (0.74, 0.46, 1.0), "Хрустальные пики и Некрополь, подземелье XVIII",
+        "Ранг VIII. Звёздный металл, который помнит рождение мира."),
+    9: (200, ("Первородный", "Первородная", "Первородное", "Первородные"), (1.0, 0.28, 0.36), "Астральные пустоши, подземелье XIX",
+        "Ранг IX. Выкован из сердца первого дракона."),
+    10: (260, ("Вечный", "Вечная", "Вечное", "Вечные"), (0.96, 0.96, 1.0), "Престол Вечности, подземелье XX",
+        "Ранг X. Оружие вне времени. Сильнее не бывает."),
 }
 G = {"m": 0, "f": 1, "n": 2, "pl": 3}
 # base id, noun (with qualifiers), gender
@@ -50,6 +58,8 @@ def setline(s, key, value):
 
 
 def main():
+    import sys
+    only = {int(a) for a in sys.argv[1:]}
     n = 0
     for bid, noun, g in BASES:
         folder, src = find(bid)
@@ -59,6 +69,8 @@ def main():
         stats = re.findall(r'&"(\w+)": Vector2\(([-\d.]+), ([-\d.]+)\)', stats_m.group(1)) if stats_m else []
         price = int(re.search(r"^base_price = (\d+)$", src, re.M).group(1))
         for rank, (lvl, adj, tint, source, desc) in RANKS.items():
+            if only and rank not in only:
+                continue
             f_lvl = (1.0 + 0.11 * (lvl - src_lvl)) * (1.0 + 0.1 * (rank - 1))
             f_pct = 1.0 + 0.15 * (rank - 1)
             lines = []

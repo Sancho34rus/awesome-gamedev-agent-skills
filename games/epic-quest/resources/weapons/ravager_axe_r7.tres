@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ravager_axe_r7"
+display_name = "Древняя секира"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+slot = &"main_hand"
+weapon_type = &"greataxe"
+two_handed = true
+item_level = 110
+base_stats = {
+&"attack": Vector2(442, 562),
+&"crit_chance": Vector2(0.019, 0.057)
+}
+visual_parts = PackedStringArray("Barbarian:2H_Axe")
+tint = Color(0.35, 1.0, 0.72, 1)
+tint_strength = 0.62
+icon = &"greataxe"
+class_restriction = PackedStringArray()
+base_price = 704
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+required_level = 108
+rank = 7
+min_rarity = 1

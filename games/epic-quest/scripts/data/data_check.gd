@@ -70,11 +70,11 @@ static func problems() -> Array[String]:
 				wolf_tris += (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	if wolf_tris < 2000:
 		out.append("models are not smoothed (wolf has %d triangles)" % wolf_tris)
-	# rank gear: every rank II-VI exists for the base items
+	# rank gear: every rank II-X exists for the base items
 	var ranks := {}
 	for d: ItemData in GameDB.items.values():
 		ranks[d.rank] = int(ranks.get(d.rank, 0)) + 1
-	for r in range(2, 7):
+	for r in range(2, ItemData.MAX_RANK + 1):
 		if int(ranks.get(r, 0)) < 20:
 			out.append("only %d items of rank %d" % [int(ranks.get(r, 0)), r])
 	return out

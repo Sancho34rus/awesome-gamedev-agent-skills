@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"tracker_pants_r6"
 display_name = "Божественные штаны"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 1
 slot = &"legs"
 base_stats = {

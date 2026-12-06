@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q40_sentinels"
+title = "Часовые хранилища"
+description = "Звёздные часовые охраняют Хранилище титанов и нападают на путников. Пробейтесь сквозь их строй."
+objective = "Сразить звёздных часовых"
+target = &"star_sentinel"
+count = 16
+giver = &"star_wanderer"
+requires = PackedStringArray("q39_stalkers")
+min_level = 205
+xp_reward = 1038224
+gold_reward = 61500
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Часовые повержены. Предел левиафана близко."

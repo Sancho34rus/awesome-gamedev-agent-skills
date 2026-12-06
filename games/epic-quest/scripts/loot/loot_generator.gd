@@ -48,7 +48,7 @@ static func create(base_id: StringName, level: int, rarity := -1, magic_find := 
 		rarity = roll_rarity(magic_find, 0.0, d.min_rarity, d.max_rarity)
 	it.rarity = clampi(rarity, d.min_rarity, d.max_rarity)
 	it.item_level = maxi(d.item_level, level)
-	var scale := maxf(0.6, 1.0 + 0.11 * float(it.item_level - d.item_level))
+	var scale := level_scale(d, it.item_level)
 	var mult: float = Rarity.STAT_MULT[it.rarity]
 	for k in d.base_stats:
 		var rng: Vector2 = d.base_stats[k]
@@ -84,6 +84,23 @@ static func _roll_affixes(it: ItemInstance, d: ItemData) -> void:
 
 ## Share of random equipment drops picked from what the hero can actually use.
 const SMART_LOOT := 0.55
+
+
+## Flat-stat multiplier of a template dropped at `item_level`. Ordinary
+## templates grow 11% per level above their own. Rank items (II–X) already
+## carry the growth from their base item's level up to the rank's level, so
+## they keep growing on the same straight line from the base item instead of
+## compounding — a fresh rank-VII item always beats a rank-VI one dropped at
+## the same level.
+static func level_scale(d: ItemData, item_level: int) -> float:
+	var src := d.item_level
+	if d.rank > 1:
+		var base := GameDB.get_item(StringName(String(d.id).trim_suffix("_r%d" % d.rank)))
+		if base and base != d:
+			src = base.item_level
+	var here := 1.0 + 0.11 * float(d.item_level - src)
+	var there := 1.0 + 0.11 * float(item_level - src)
+	return maxf(0.6, there / maxf(here, 0.01))
 
 
 ## Can the current hero's class wear this item at all (ignoring level)?

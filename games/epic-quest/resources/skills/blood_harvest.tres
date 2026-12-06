@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"blood_harvest"
+display_name = "Кровавая жатва"
+description = "Круговой удар секирой: {dmg} урона всем вокруг, враги отлетают, герой восстанавливает {pct}% здоровья."
+icon = &"blood"
+color = Color(1.0, 0.25, 0.2, 1)
+unlock_level = 12
+kind = 1
+cooldown = 10.0
+cost = 0.0
+damage_mult = 2.5
+radius = 5.0
+knockback = 2.5
+heal_percent = 0.08
+animation = &"2H_Melee_Attack_Spin"
+impact_delay = 0.35
+vfx = &"shockwave"
+sound = &"slam"
+camera_shake = 0.3

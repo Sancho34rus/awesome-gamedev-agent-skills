@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"assassin_shadow"
+display_name = "Тень убийцы"
+description = "Сливается с тенью на {dur} с: +50% крит. урона, +15% уклонения, +20% скорости бега."
+icon = &"shadow"
+color = Color(0.55, 0.4, 0.85, 1)
+unlock_level = 22
+kind = 7
+cooldown = 30.0
+cost = 20.0
+damage_mult = 0.0
+duration = 9.0
+buff_stats = {
+&"crit_damage": 0.5,
+&"dodge": 0.15,
+&"move_speed": 0.2
+}
+animation = &"Throw"
+impact_delay = 0.2
+vfx = &"shadow"
+sound = &"smoke"

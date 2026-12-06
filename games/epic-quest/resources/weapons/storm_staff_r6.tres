@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"storm_staff_r6"
 display_name = "Божественный посох"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 slot = &"main_hand"
 weapon_type = &"staff"
 two_handed = true

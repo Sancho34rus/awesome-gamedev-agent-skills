@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_cloak_r10"
+display_name = "Вечный плащ"
+description = "Ранг X. Оружие вне времени. Сильнее не бывает."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(224, 336),
+&"vitality": Vector2(56, 168)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.96, 0.96, 1.0, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 200
+source_text = "Престол Вечности, подземелье XX"
+item_level = 260
+required_level = 258
+tint_strength = 0.62
+rank = 10
+min_rarity = 1

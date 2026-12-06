@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"arcane_focus"
+display_name = "Чародейское сосредоточение"
+description = "Полная концентрация на {dur} с: −20% перезарядки, +12% шанса крита, +30% крит. урона."
+icon = &"essence"
+color = Color(0.55, 0.75, 1.0, 1)
+unlock_level = 22
+kind = 7
+cooldown = 34.0
+cost = 20.0
+damage_mult = 0.0
+duration = 10.0
+buff_stats = {
+&"cooldown_reduction": 0.2,
+&"crit_chance": 0.12,
+&"crit_damage": 0.3
+}
+animation = &"Spellcast_Raise"
+impact_delay = 0.25
+vfx = &"holy"
+sound = &"buff"

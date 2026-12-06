@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_7mxc2"]
+
+[resource]
+script = ExtResource("1_7mxc2")
+id = &"bone_ogre"
+display_name = "Костяной огр"
+family = &"orc"
+model_path = "res://assets/models/monsters/Orc_Skull.glb"
+model_scale = 1.05
+tint = Color(0.75, 0.72, 0.62, 1)
+tint_strength = 0.65
+hide_meshes = PackedStringArray()
+anims = {
+&"death": "Death",
+&"hit": "HitReact",
+&"idle": "Idle",
+&"run": "Run",
+&"spawn": "Yes",
+&"taunt": "Wave",
+&"walk": "Walk"
+}
+attacks = Array[Dictionary]([{
+"anim": "Weapon",
+"cooldown": 2.6,
+"kind": "melee",
+"mult": 1.6,
+"name": "Сокрушительный удар",
+"radius": 2.6,
+"range": 2.8,
+"telegraph": true,
+"windup": 0.7
+}, {
+"anim": "Jump",
+"cooldown": 8.0,
+"kind": "leap",
+"mult": 2.0,
+"name": "Прыжок вожака",
+"radius": 3.5,
+"range": 9.0,
+"status": "stun",
+"telegraph": true,
+"windup": 0.8
+}, {
+"anim": "Punch",
+"cooldown": 1.3,
+"kind": "melee",
+"mult": 1.0,
+"name": "Удар кулаком",
+"radius": 1.8,
+"range": 2.2,
+"windup": 0.3
+}])
+base_hp = 1115.2
+hp_per_level = 68.0
+base_damage = 46.0
+damage_per_level = 5.8
+armor = 64.0
+resistances = {
+&"poison": 0.6,
+&"holy": -0.4
+}
+move_speed = 2.1
+run_speed = 5.2
+aggro_range = 13.0
+collision_radius = 0.75
+collision_height = 2.5
+xp = 214
+gold = Vector2i(28, 54)
+loot_table = &"necropolis"
+health_bar_height = 3.4

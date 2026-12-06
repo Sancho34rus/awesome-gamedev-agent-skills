@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"battle_trance"
+display_name = "Боевой транс"
+description = "Транс на {dur} с: +30% скорости атаки, +8% вампиризма, +15% скорости бега."
+icon = &"rage"
+color = Color(1.0, 0.5, 0.15, 1)
+unlock_level = 22
+kind = 7
+cooldown = 30.0
+cost = 0.0
+damage_mult = 0.0
+duration = 10.0
+buff_stats = {
+&"attack_speed": 0.3,
+&"lifesteal": 0.08,
+&"move_speed": 0.15
+}
+animation = &"Taunt"
+impact_delay = 0.3
+vfx = &"rage"
+sound = &"roar"

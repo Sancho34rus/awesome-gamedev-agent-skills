@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"plate_greaves_r9"
+display_name = "Первородные поножи"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 1
+slot = &"legs"
+item_level = 200
+base_stats = {
+&"armor": Vector2(410, 533),
+&"max_hp": Vector2(410, 820)
+}
+visual_parts = PackedStringArray("Knight:Knight_LegLeft", "Knight:Knight_LegRight")
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+icon = &"legs"
+class_restriction = PackedStringArray()
+base_price = 213
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+rank = 9
+min_rarity = 1

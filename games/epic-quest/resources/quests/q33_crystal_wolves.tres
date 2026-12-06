@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q33_crystal_wolves"
+title = "Звенящая стая"
+description = "Провидец Кай слышит, как хрустальные волки окружают заставу. Проредите стаи, пока они не напали."
+objective = "Убить хрустальных волков"
+target = &"crystal_wolf"
+count = 20
+giver = &"crystal_seer"
+requires = PackedStringArray()
+min_level = 100
+xp_reward = 345556
+gold_reward = 30000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Стая поредела. Хрусталь снова поёт спокойно."

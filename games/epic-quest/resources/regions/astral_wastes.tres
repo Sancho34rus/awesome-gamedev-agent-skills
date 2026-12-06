@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_data.gd" id="1_rd"]
+
+[resource]
+script = ExtResource("1_rd")
+id = &"astral_wastes"
+display_name = "Астральные пустоши"
+description = "Осколки мира, плывущие среди звёзд: кометные кратеры, озеро туманности, хранилище титанов и Предел Звёздного левиафана."
+min_level = 190
+max_level = 240
+scene_path = "res://scenes/worlds/astral_wastes.tscn"
+color = Color(0.6, 0.6, 1.0, 1)
+boss_name = "Звёздный левиафан"
+order = 10

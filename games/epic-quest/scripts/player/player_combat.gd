@@ -1,6 +1,6 @@
 class_name PlayerCombat
 extends Node
-## Hero combat: basic combo, heavy attack, 4 skills + ultimate, cooldowns,
+## Hero combat: basic combo, heavy attack, 6 skills + ultimate, cooldowns,
 ## mana costs, targeting (auto + cycle) and potions. Skill effects are
 ## resolved by SkillExecutor at the animation's impact moment.
 
@@ -9,7 +9,10 @@ signal cooldowns_changed
 const COMBO_WINDOW := 0.75
 const TARGET_RANGE := 18.0
 const POTION_COOLDOWN := 1.5
-const SKILL_INPUTS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"ultimate"]
+## Slot order: skills 1-4, the ultimate (index 4, kept there for old code and
+## saves), then skills 5 and 6 (added in update 1.7).
+const SKILL_INPUTS: Array[StringName] = [&"skill_1", &"skill_2", &"skill_3", &"skill_4", &"ultimate", &"skill_5", &"skill_6"]
+const ULT_SLOT := 4
 
 var player: Player
 var target: Node3D
@@ -45,18 +48,20 @@ func _ready() -> void:
 	add_child(_ring)
 
 
-## Skills shown on the 5 skill buttons: 4 regular + ultimate (null = none).
+## Skills on the 7 skill buttons: regular skills in slots 0-3 and 5-6, the
+## ultimate in slot 4 (null = none).
 func skill_slots() -> Array[SkillData]:
-	var out: Array[SkillData] = [null, null, null, null, null]
+	var out: Array[SkillData] = [null, null, null, null, null, null, null]
 	var cd := GameState.class_data()
 	if cd == null:
 		return out
+	var open_slots: Array[int] = [0, 1, 2, 3, 5, 6]
 	var i := 0
 	for s in cd.skills:
 		if s.is_ultimate:
-			out[4] = s
-		elif i < 4:
-			out[i] = s
+			out[ULT_SLOT] = s
+		elif i < open_slots.size():
+			out[open_slots[i]] = s
 			i += 1
 	return out
 

@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/monster_data.gd" id="1_ss0j4"]
+
+[resource]
+script = ExtResource("1_ss0j4")
+id = &"death_knight"
+display_name = "Рыцарь смерти"
+family = &"skeleton"
+model_path = "res://assets/models/characters/Skeleton_Warrior.glb"
+model_scale = 0.85
+uses_rig_library = true
+tint = Color(0.2, 0.22, 0.26, 1)
+tint_strength = 0.65
+hide_meshes = PackedStringArray()
+weapon_model = "res://assets/models/weapons/Skeleton_Blade.glb"
+offhand_model = "res://assets/models/weapons/Skeleton_Shield_Small_A.glb"
+anims = {
+&"death": "Death_C_Skeletons",
+&"hit": "Hit_A",
+&"idle": "Idle_Combat",
+&"run": "Running_C",
+&"spawn": "Skeletons_Awaken_Floor",
+&"taunt": "Taunt",
+&"walk": "Walking_D_Skeletons"
+}
+attacks = Array[Dictionary]([{
+"anim": "1H_Melee_Attack_Chop",
+"cooldown": 1.6,
+"kind": "melee",
+"mult": 1.0,
+"name": "Рубящий удар",
+"radius": 1.6,
+"range": 2.0,
+"windup": 0.45
+}, {
+"anim": "1H_Melee_Attack_Stab",
+"cooldown": 3.5,
+"kind": "melee",
+"mult": 1.4,
+"name": "Выпад",
+"radius": 1.4,
+"range": 2.6,
+"windup": 0.5
+}, {
+"anim": "Blocking",
+"cooldown": 7.0,
+"duration": 1.6,
+"kind": "block",
+"mult": 0.0,
+"name": "Блок щитом",
+"radius": 0.0,
+"range": 3.0,
+"windup": 0.1
+}])
+base_hp = 1033.6
+hp_per_level = 64.0
+base_damage = 44.0
+damage_per_level = 5.6
+armor = 70.0
+resistances = {
+&"poison": 0.6,
+&"holy": -0.4
+}
+move_speed = 1.7
+run_speed = 4.4
+collision_height = 1.9
+xp = 196
+gold = Vector2i(24, 48)
+loot_table = &"necropolis"
+hit_sound = &"hit_bone"
+health_bar_height = 2.4

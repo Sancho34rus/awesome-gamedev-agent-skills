@@ -52,7 +52,22 @@ const TIERS: Array[Dictionary] = [
 		"color": Color(0.45, 0.95, 0.9), "desc": "Испытание для героев после Бездны."},
 	{"id": &"d15", "roman": "XV", "name": "Престол богов", "min_level": 85, "levels": Vector2i(86, 100),
 		"monsters": ["abyss_brute", "void_knight", "fallen_seraph", "chaos_warlock", "sky_guardian", "void_hound"], "count": 14, "respawn": 3.0,
-		"color": Color(1.0, 0.75, 0.25), "desc": "Сильнейшие враги всех миров. До 100 уровня."},
+		"color": Color(1.0, 0.75, 0.25), "desc": "Сильнейшие враги прежних миров."},
+	{"id": &"d16", "roman": "XVI", "name": "Гнилые затоны", "min_level": 100, "levels": Vector2i(101, 130),
+		"monsters": ["bog_wolf", "mire_slime", "drowned_knight", "swamp_troll", "bog_witch", "crystal_wolf"], "count": 14, "respawn": 3.0,
+		"color": Color(0.5, 0.9, 0.55), "desc": "Твари Сумрачных топей и первые хрустальные звери. Ранги VII."},
+	{"id": &"d17", "roman": "XVII", "name": "Хрустальные копи", "min_level": 130, "levels": Vector2i(131, 165),
+		"monsters": ["crystal_wolf", "shard_slime", "crystal_sentinel", "quartz_brute", "prism_mage"], "count": 14, "respawn": 3.0,
+		"color": Color(0.6, 0.9, 1.0), "desc": "Живой хрусталь и его стражи. Ранги VII–VIII."},
+	{"id": &"d18", "roman": "XVIII", "name": "Склепы Некрополя", "min_level": 165, "levels": Vector2i(166, 205),
+		"monsters": ["ghoul_hound", "plague_ooze", "death_knight", "bone_ogre", "lich_adept"], "count": 15, "respawn": 3.0,
+		"color": Color(0.55, 0.95, 0.6), "desc": "Нежить Великого Некрополя. Ранги VIII–IX."},
+	{"id": &"d19", "roman": "XIX", "name": "Звёздная бездна", "min_level": 205, "levels": Vector2i(206, 250),
+		"monsters": ["astral_stalker", "nebula_ooze", "star_sentinel", "comet_titan", "astromancer", "death_knight"], "count": 15, "respawn": 3.0,
+		"color": Color(0.6, 0.6, 1.0), "desc": "Порождения Астральных пустошей. Ранги IX."},
+	{"id": &"d20", "roman": "XX", "name": "Сердце Вечности", "min_level": 250, "levels": Vector2i(251, 300),
+		"monsters": ["eternal_hound", "time_slime", "eternal_guard", "titan_of_ages", "chronomancer", "comet_titan"], "count": 16, "respawn": 3.0,
+		"color": Color(1.0, 0.88, 0.5), "desc": "Последнее испытание: стражи Вечности. До 300 уровня, ранги X."},
 ]
 
 

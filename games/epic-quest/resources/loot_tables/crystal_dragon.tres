@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/loot_table.gd" id="1_lt"]
+
+[resource]
+script = ExtResource("1_lt")
+id = &"crystal_dragon"
+rolls = Vector2i(5, 6)
+entries = Array[Dictionary]([{
+"item": "@equipment",
+"weight": 4.0
+}, {
+"item": "dragon_scale",
+"max": 5,
+"min": 3,
+"weight": 2.0
+}, {
+"item": "elixir_power",
+"weight": 1.5
+}])
+guaranteed = Array[Dictionary]([{
+"item": "@equipment"
+}, {
+"item": "@equipment"
+}, {
+"item": "@equipment"
+}, {
+"item": "@equipment"
+}, {
+"item": "@equipment"
+}, {
+"item": "dragon_scale",
+"max": 6,
+"min": 4
+}])
+gold_mult = 14.0
+rarity_bonus = 4.2
+min_rarity = 3

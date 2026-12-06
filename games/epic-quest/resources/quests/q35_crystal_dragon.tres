@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q35_crystal_dragon"
+title = "Хрустальный дракон"
+description = "В Короне дракона просыпается Хрустальный дракон. Его дыхание превращает живое в стекло."
+objective = "Победить Хрустального дракона"
+kind = &"boss"
+target = &"crystal_dragon"
+giver = &"crystal_seer"
+requires = PackedStringArray("q34_sentinels")
+min_level = 128
+xp_reward = 1260440
+gold_reward = 115200
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 5
+completion_text = "Хрустальный дракон рассыпался звёздной пылью. Горы спасены."

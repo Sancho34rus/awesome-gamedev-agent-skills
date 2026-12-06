@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"wild_spirit"
+display_name = "Дух дикой природы"
+description = "Дух леса наполняет друида на {dur} с: +20% скорости атаки, −12% перезарядки, +15% скорости бега, +5% вампиризма и {pct}% здоровья сразу."
+icon = &"bloom"
+color = Color(0.4, 1.0, 0.65, 1)
+unlock_level = 22
+kind = 7
+cooldown = 32.0
+cost = 24.0
+damage_mult = 0.0
+duration = 12.0
+buff_stats = {
+&"attack_speed": 0.2,
+&"cooldown_reduction": 0.12,
+&"move_speed": 0.15,
+&"lifesteal": 0.05
+}
+heal_percent = 0.15
+animation = &"Spellcast_Summon"
+impact_delay = 0.3
+vfx = &"heal"
+sound = &"heal"

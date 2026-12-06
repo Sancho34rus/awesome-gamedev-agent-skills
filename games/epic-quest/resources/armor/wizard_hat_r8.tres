@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"wizard_hat_r8"
+display_name = "Астральная шляпа"
+description = "Ранг VIII. Звёздный металл, который помнит рождение мира."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(89, 148),
+&"intellect": Vector2(59, 89),
+&"max_mp": Vector2(296, 443)
+}
+visual_parts = PackedStringArray("Mage:Mage_Hat")
+icon = &"hat"
+class_restriction = PackedStringArray()
+base_price = 182
+source_text = "Хрустальные пики и Некрополь, подземелье XVIII"
+item_level = 150
+required_level = 148
+tint = Color(0.74, 0.46, 1.0, 1)
+tint_strength = 0.62
+rank = 8
+min_rarity = 1

@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"arcane_mantle_r6"
 display_name = "Божественное наплечье"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 1
 slot = &"shoulders"
 item_level = 80

@@ -40,6 +40,8 @@ func place_by_id(id: StringName) -> Dictionary:
 # =================================================================== terrain & environment
 func _configure_terrain() -> void:
 	cfg = _region_config()
+	grass_amount = float(cfg.get("grass", 0.0))
+	life_cfg = cfg.get("life", {})
 	terrain.size = float(cfg.get("size", 320.0))
 	terrain.border_start = terrain.size * 0.5 - 24.0
 	play_edge = terrain.border_start - 2.0
@@ -81,7 +83,10 @@ func _configure_terrain() -> void:
 	terrain.paths = paths
 	terrain.rock_zones = rocks
 	terrain.sand_zones = sands
-	terrain_colors = cfg.get("colors", {})
+	terrain_colors = (cfg.get("colors", {}) as Dictionary).duplicate()
+	var env_cfg: Dictionary = cfg.get("env", {})
+	terrain_colors["cloud_shadow"] = 0.28 * clampf(float(env_cfg.get("day", 1.0)), 0.3, 1.0) * float(env_cfg.get("clouds", 0.8))
+	terrain_colors["glitter"] = float(cfg.get("glitter", 0.0))
 	map_colors = cfg.get("map_colors", {})
 	water_colors = cfg.get("water_colors", {})
 	map_tint = cfg.get("map_tint", Color.WHITE)
@@ -427,8 +432,26 @@ func _build_gameplay() -> void:
 	map_pois = [{"pos": c, "name": String(camp.get("name", "Лагерь")), "kind": &"town"}]
 	for p: Dictionary in _places():
 		var pos: Vector2 = p["pos"]
-		add_area(StringName(p["id"]), String(p["name"]), pos.x, pos.y, float(p.get("radius", 16.0)) + 4.0, int(p.get("xp", 80)))
-		map_pois.append({"pos": pos, "name": String(p["name"]), "kind": StringName(p.get("kind", &"poi"))})
+		var area := add_area(StringName(p["id"]), String(p["name"]), pos.x, pos.y, float(p.get("radius", 16.0)) + 4.0, int(p.get("xp", 80)))
+		area.levels = place_levels(p)
+		map_pois.append({"pos": pos, "name": String(p["name"]) + area.level_text().replace("  ·  ", " · "), "kind": StringName(p.get("kind", &"poi"))})
+
+
+## Monster levels of a place: the "levels" key, the boss level for the boss
+## arena, otherwise the range of the monster packs inside it.
+func place_levels(p: Dictionary) -> Vector2i:
+	if p.has("levels"):
+		return p["levels"]
+	var boss_cfg: Dictionary = cfg.get("boss", {})
+	if not boss_cfg.is_empty() and StringName(boss_cfg["place"]) == StringName(p["id"]):
+		return Vector2i(int(boss_cfg["level"]), int(boss_cfg["level"]))
+	var pos: Vector2 = p["pos"]
+	var reach := float(p.get("radius", 16.0)) + 8.0
+	var out := Vector2i(9999, 0)
+	for sp: Array in cfg.get("spawns", []):
+		if Vector2(float(sp[1]), float(sp[2])).distance_to(pos) <= reach:
+			out = Vector2i(mini(out.x, int(sp[5])), maxi(out.y, int(sp[6])))
+	return out if out.y > 0 else Vector2i.ZERO
 
 
 ## Drifting particles over the whole playable area (sand, snow, embers).

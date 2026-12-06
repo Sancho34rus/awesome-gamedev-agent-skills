@@ -459,7 +459,7 @@ func take_damage(info: DamageInfo) -> void:
 		Vfx.damage_number(global_position + Vector3.UP * 2.0, "Уклонение", Color(0.8, 0.9, 1.0))
 		return
 	var stats := GameState.get_stats()
-	var amount := CombatMath.mitigate(info.amount * Settings.enemy_damage_mult(), info.type, float(stats.get(Stats.ARMOR, 0.0)), CombatMath.player_resist(info.type, stats))
+	var amount := CombatMath.mitigate(info.amount * Settings.enemy_damage_mult(), info.type, float(stats.get(Stats.ARMOR, 0.0)), CombatMath.player_resist(info.type, stats), GameState.level)
 	if combat.is_blocking():
 		amount *= 0.35
 	amount = maxf(1.0, round(amount))

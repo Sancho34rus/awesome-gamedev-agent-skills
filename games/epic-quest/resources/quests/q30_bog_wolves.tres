@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q30_bog_wolves"
+title = "Волки в тумане"
+description = "Смотрительница Ильва просит отогнать болотных волков от деревни на сваях — они уже таскают людей с мостков."
+objective = "Убить болотных волков"
+target = &"bog_wolf"
+count = 20
+giver = &"marsh_warden"
+requires = PackedStringArray()
+min_level = 70
+xp_reward = 200446
+gold_reward = 21000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Деревня снова спит спокойно. Но топи глубоки."

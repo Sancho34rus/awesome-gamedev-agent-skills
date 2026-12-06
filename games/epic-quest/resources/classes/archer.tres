@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://resources/skills/hunter_roll.tres" id="8_2xno6"]
 [ext_resource type="Resource" path="res://resources/skills/storm_arrow.tres" id="9_6wlw1"]
 [ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_bqakg"]
+[ext_resource type="Resource" path="res://resources/skills/piercing_shot.tres" id="sk3_piercing_shot"]
+[ext_resource type="Resource" path="res://resources/skills/eagle_eye.tres" id="sk3_eagle_eye"]
 
 [sub_resource type="Resource" id="Resource_5vwrp"]
 script = ExtResource("10_bqakg")
@@ -159,7 +161,7 @@ default_outfit = {
 "tint_strength": 0.45
 }
 branch_names = PackedStringArray("Меткость", "Ловушки", "Ветер")
-skills = Array[ExtResource("4_4gsdw")]([ExtResource("5_q3dg3"), ExtResource("6_gdv62"), ExtResource("7_8ck75"), ExtResource("8_2xno6"), ExtResource("9_6wlw1")])
+skills = Array[ExtResource("4_4gsdw")]([ExtResource("5_q3dg3"), ExtResource("6_gdv62"), ExtResource("7_8ck75"), ExtResource("8_2xno6"), ExtResource("9_6wlw1"), ExtResource("sk3_piercing_shot"), ExtResource("sk3_eagle_eye")])
 talents = Array[ExtResource("10_bqakg")]([SubResource("Resource_5vwrp"), SubResource("Resource_31st0"), SubResource("Resource_yjcq6"), SubResource("Resource_solno"), SubResource("Resource_yvtrl"), SubResource("Resource_v2e7i"), SubResource("Resource_kjt2b"), SubResource("Resource_7mhrd"), SubResource("Resource_1rlvg")])
 basic_attack = ExtResource("1_x0ymt")
 heavy_attack = ExtResource("2_dhjul")

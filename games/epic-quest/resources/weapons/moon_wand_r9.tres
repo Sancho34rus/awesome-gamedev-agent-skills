@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"moon_wand_r9"
+display_name = "Первородный жезл"
+description = "Ранг IX. Выкован из сердца первого дракона."
+slot = &"main_hand"
+weapon_type = &"wand"
+item_level = 200
+base_stats = {
+&"max_mp": Vector2(606, 1010),
+&"spell_power": Vector2(687, 889)
+}
+damage_type = &"arcane"
+visual_parts = PackedStringArray("Mage:1H_Wand")
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+icon = &"wand"
+class_restriction = PackedStringArray()
+base_price = 778
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+rank = 9
+min_rarity = 1

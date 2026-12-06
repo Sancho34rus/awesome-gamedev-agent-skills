@@ -300,5 +300,5 @@ func _intro() -> void:
 	if cd and not InputState.touch_mode:
 		await get_tree().create_timer(3.0).timeout
 		var k := func(a: StringName) -> String: return Settings.key_label(a)
-		EventBus.notify.emit(("%s%s%s%s или ЛКМ по земле — движение, ЛКМ по монстру — атака, зажатая ПКМ — камера, %s %s %s %s и %s — навыки, %s — говорить" if InputState.click_mode else "%s%s%s%s — движение, ЛКМ — атака, %s %s %s %s и %s — навыки, %s — говорить") % [k.call(&"move_forward"), k.call(&"move_left"), k.call(&"move_back"), k.call(&"move_right"),
-			k.call(&"skill_1"), k.call(&"skill_2"), k.call(&"skill_3"), k.call(&"skill_4"), k.call(&"ultimate"), k.call(&"interact")], Color(0.8, 0.85, 0.9))
+		EventBus.notify.emit(("%s%s%s%s или ЛКМ по земле — движение, ЛКМ по монстру — атака, зажатая ПКМ — камера, %s %s %s %s %s %s и %s — навыки, %s — говорить" if InputState.click_mode else "%s%s%s%s — движение, ЛКМ — атака, %s %s %s %s %s %s и %s — навыки, %s — говорить") % [k.call(&"move_forward"), k.call(&"move_left"), k.call(&"move_back"), k.call(&"move_right"),
+			k.call(&"skill_1"), k.call(&"skill_2"), k.call(&"skill_3"), k.call(&"skill_4"), k.call(&"skill_5"), k.call(&"skill_6"), k.call(&"ultimate"), k.call(&"interact")], Color(0.8, 0.85, 0.9))

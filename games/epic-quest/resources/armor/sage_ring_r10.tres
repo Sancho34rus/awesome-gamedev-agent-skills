@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"sage_ring_r10"
+display_name = "Вечное кольцо"
+description = "Ранг X. Оружие вне времени. Сильнее не бывает."
+category = 2
+slot = &"ring"
+item_level = 260
+base_stats = {
+&"cooldown_reduction": Vector2(0.047, 0.094),
+&"intellect": Vector2(167, 278),
+&"mp_regen": Vector2(28, 56)
+}
+visual_parts = PackedStringArray()
+icon = &"ring"
+class_restriction = PackedStringArray()
+base_price = 546
+source_text = "Престол Вечности, подземелье XX"
+required_level = 258
+tint = Color(0.96, 0.96, 1.0, 1)
+tint_strength = 0.62
+rank = 10
+min_rarity = 1

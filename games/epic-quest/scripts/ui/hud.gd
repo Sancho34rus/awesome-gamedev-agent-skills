@@ -455,6 +455,9 @@ func _build_bottom() -> void:
 const ATTACK_CENTER := Vector2(-125, -125)
 const SKILL_ARC_RADIUS := 170.0
 const SKILL_ANGLES: Array[float] = [190.0, 152.0, 114.0, 76.0]
+## Skills 5 and 6 (update 1.7) form an outer row above the skill arc, still
+## within thumb reach and clear of the utility ring.
+const SKILL_EXTRA_SPOTS: Array[Vector2] = [Vector2(-215, -300), Vector2(-75, -322)]
 const ACTION_SPOTS := {
 	&"ultimate": Vector2(-290, -78), &"heavy_attack": Vector2(-285, 55), &"dodge": Vector2(-415, 45),
 	&"jump": Vector2(-415, -60), &"target_next": Vector2(-435, -165), &"interact": Vector2(-295, -205),
@@ -485,7 +488,7 @@ func _build_actions() -> void:
 	_actions_anchor = anchor
 	var a0 := ATTACK_CENTER
 	_attack_btn = _action(anchor, &"attack", &"sword", 72.0, a0, "ЛКМ")
-	# on phones: tap = auto-battle on/off (all skills and buffs in turn), hold = manual attacks
+	# tap / click = auto-battle on/off (all skills and buffs in turn), hold = manual attacks
 	_attack_btn.tap_toggle = true
 	_attack_btn.quick_tapped.connect(func() -> void:
 		if player and is_instance_valid(player):
@@ -505,6 +508,9 @@ func _build_actions() -> void:
 	var ult := _action(anchor, &"ultimate", &"holy", 50.0, a0 + ACTION_SPOTS[&"ultimate"], "R")
 	ult.accent = Color(1.0, 0.55, 0.2)
 	_skill_buttons.append(ult)
+	for j in 2:   # slots 5 and 6 (keys 5, 6)
+		var b2 := _action(anchor, [&"skill_5", &"skill_6"][j], &"sword", 42.0, a0 + SKILL_EXTRA_SPOTS[j], str(5 + j))
+		_skill_buttons.append(b2)
 	var dodge := _action(anchor, &"dodge", &"roll", 38.0, a0 + ACTION_SPOTS[&"dodge"], "Shift")
 	dodge.accent = Color(0.7, 0.85, 1.0)
 	var jump := _action(anchor, &"jump", &"leap", 34.0, a0 + ACTION_SPOTS[&"jump"], "Пробел")
@@ -811,7 +817,8 @@ func _on_level_up(lvl: int) -> void:
 
 
 func _on_area(_id: StringName, area_name: String) -> void:
-	_show_banner(area_name, "Изумрудные луга", Color(0.95, 0.92, 0.8))
+	var rd := GameDB.get_region(GameState.current_region)
+	_show_banner(area_name, rd.display_name if rd else "", Color(0.95, 0.92, 0.8))
 
 
 func _show_banner(text: String, sub: String, col: Color) -> void:
@@ -1010,13 +1017,13 @@ func _update_touch_visibility() -> void:
 	if _auto_btn:   # on phones the big attack button toggles auto-battle instead
 		_auto_btn.visible = false
 	if _attack_btn:
-		_attack_btn.caption = "АВТО" if InputState.touch_mode and GameState.auto_hunt else ""
+		_attack_btn.caption = "АВТО" if GameState.auto_hunt else ""
 
 
 func _on_auto_hunt(on: bool) -> void:
 	_auto_btn.toggled_on = on
 	_attack_btn.toggled_on = on
-	_attack_btn.caption = "АВТО" if InputState.touch_mode and on else ""
+	_attack_btn.caption = "АВТО" if on else ""
 
 
 func _unhandled_input(event: InputEvent) -> void:

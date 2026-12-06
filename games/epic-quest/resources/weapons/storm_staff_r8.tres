@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"storm_staff_r8"
+display_name = "Астральный посох"
+description = "Ранг VIII. Звёздный металл, который помнит рождение мира."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 150
+base_stats = {
+&"crit_chance": Vector2(0.041, 0.082),
+&"spell_power": Vector2(687, 859)
+}
+damage_type = &"lightning"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(0.74, 0.46, 1.0, 1)
+tint_strength = 0.62
+icon = &"staff"
+class_restriction = PackedStringArray()
+base_price = 949
+source_text = "Хрустальные пики и Некрополь, подземелье XVIII"
+required_level = 148
+rank = 8
+min_rarity = 1

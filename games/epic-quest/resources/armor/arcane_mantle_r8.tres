@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"arcane_mantle_r8"
+display_name = "Астральное наплечье"
+description = "Ранг VIII. Звёздный металл, который помнит рождение мира."
+category = 1
+slot = &"shoulders"
+item_level = 150
+base_stats = {
+&"armor": Vector2(59, 88),
+&"intellect": Vector2(59, 88),
+&"max_mp": Vector2(294, 441)
+}
+visual_parts = PackedStringArray("Mage:Mage_Cape")
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 146
+source_text = "Хрустальные пики и Некрополь, подземелье XVIII"
+required_level = 148
+tint = Color(0.74, 0.46, 1.0, 1)
+tint_strength = 0.62
+rank = 8
+min_rarity = 1

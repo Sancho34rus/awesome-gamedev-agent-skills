@@ -13,7 +13,8 @@ func _init() -> void:
 
 func _region_config() -> Dictionary:
 	return {
-		"size": 320.0, "seed": 60617, "hill": 8.0, "border_height": 34.0,
+		"size": 320.0, "seed": 60617,
+		"life": {"fireflies": 26, "firefly_color": Color(0.8, 0.4, 1.0)}, "hill": 8.0, "border_height": 34.0,
 		"water": true, "water_level": -0.9,
 		"extra_flats": [{"pos": Vector2(-104, 92), "radius": 9.0, "height": -1.9, "blend": 5.0},
 			{"pos": Vector2(108, -4), "radius": 8.0, "height": -1.9, "blend": 5.0},

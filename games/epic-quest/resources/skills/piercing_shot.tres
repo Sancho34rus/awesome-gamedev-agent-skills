@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"piercing_shot"
+display_name = "Пронзающая стрела"
+description = "Тяжёлая стрела летит насквозь через {cnt} врагов: {dmg} урона каждому."
+icon = &"arrow"
+color = Color(0.6, 1.0, 0.75, 1)
+unlock_level = 12
+kind = 3
+cooldown = 7.0
+cost = 16.0
+damage_mult = 3.0
+reach = 32.0
+projectile_speed = 42.0
+count = 8
+animation = &"2H_Ranged_Shoot"
+impact_delay = 0.35
+vfx = &"arrow_pierce"
+sound = &"bow_heavy"

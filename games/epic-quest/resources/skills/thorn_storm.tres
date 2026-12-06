@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"thorn_storm"
+display_name = "Терновый вихрь"
+description = "Вихрь шипов кружит вокруг друида {dur} с: {dmg} урона природой каждые полсекунды."
+icon = &"leaf"
+color = Color(0.45, 0.95, 0.4, 1)
+unlock_level = 12
+kind = 1
+cooldown = 12.0
+cost = 26.0
+damage_mult = 0.55
+uses_spell_power = true
+damage_type = &"nature"
+radius = 4.8
+duration = 5.0
+tick_interval = 0.5
+status = &"slow"
+status_chance = 0.3
+status_duration = 1.5
+animation = &"Spellcast_Raise"
+impact_delay = 0.3
+vfx = &"bloom"
+sound = &"cast"

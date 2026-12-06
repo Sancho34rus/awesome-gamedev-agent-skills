@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"moon_wand_r10"
+display_name = "Вечный жезл"
+description = "Ранг X. Оружие вне времени. Сильнее не бывает."
+slot = &"main_hand"
+weapon_type = &"wand"
+item_level = 260
+base_stats = {
+&"max_mp": Vector2(828, 1380),
+&"spell_power": Vector2(938, 1214)
+}
+damage_type = &"arcane"
+visual_parts = PackedStringArray("Mage:1H_Wand")
+tint = Color(0.96, 0.96, 1.0, 1)
+tint_strength = 0.62
+icon = &"wand"
+class_restriction = PackedStringArray()
+base_price = 864
+source_text = "Престол Вечности, подземелье XX"
+required_level = 258
+rank = 10
+min_rarity = 1

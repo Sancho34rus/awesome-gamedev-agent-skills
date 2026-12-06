@@ -4,12 +4,16 @@ extends RefCounted
 ## - two more rows in each class branch: a "master" talent (row 4, 9 points in
 ##   the branch, up to 5 ranks) and the branch peak (row 5, 12 points, 3 ranks);
 ## - a fourth branch, "Мастерство", shared by all classes and open from level
-##   40: four talents of 15 ranks each, so points earned up to level 100 always
-##   have somewhere to go (class trees 57 + mastery 60 = 117 points, 99 earned).
+##   40: four talents of 15 ranks each, and next to each of them a legend
+##   talent of 50 ranks open from level 100, so points earned up to level 300
+##   always have somewhere to go (class trees 57 + mastery 60 + legend 200 =
+##   317 ranks, 299 points earned).
 
 const MASTERY_BRANCH := 3
 const MASTERY_LEVEL := 40
 const MASTERY_NAME := "Мастерство"
+const LEGEND_LEVEL := 100
+const LEGEND_RANKS := 50
 
 ## class -> [branch, tier, max_rank, id, name, icon, stats_per_rank, skill_bonus]
 const CLASS_ROWS := {
@@ -71,6 +75,14 @@ const MASTERY := [
 	["mastery_fortune", "Удача", &"crit", {&"crit_chance": 0.003, &"magic_find": 0.015, &"gold_find": 0.015}, "Шанс крита, редкая добыча и золото."],
 ]
 
+## Legend talents: second node of each mastery row, level 100, 50 ranks.
+const LEGEND := [
+	["legend_might", "Великая мощь", &"meteor", {&"attack": 8.0, &"spell_power": 8.0}, "Легенда: сила атаки и сила магии."],
+	["legend_guard", "Несокрушимость", &"holy", {&"armor": 18.0, &"fire_res": 0.002, &"ice_res": 0.002, &"lightning_res": 0.002, &"poison_res": 0.002}, "Легенда: броня и сопротивление стихиям."],
+	["legend_life", "Бессмертие", &"bloom", {&"max_hp": 80.0, &"hp_regen": 1.0, &"max_mp": 6.0}, "Легенда: здоровье, его восстановление и мана."],
+	["legend_fortune", "Фортуна", &"essence", {&"crit_damage": 0.01, &"magic_find": 0.01, &"gold_find": 0.01}, "Легенда: урон крита, редкая добыча и золото."],
+]
+
 
 static func apply() -> void:
 	for cid: StringName in GameDB.classes:
@@ -107,6 +119,21 @@ static func apply() -> void:
 			m.min_level = MASTERY_LEVEL
 			m.description = "%s Открывается на %d уровне, для всех классов." % [row[4], MASTERY_LEVEL]
 			cd.talents.append(m)
+		for li in LEGEND.size():
+			var lrow: Array = LEGEND[li]
+			if have.has(StringName(lrow[0])):
+				continue
+			var lg := TalentData.new()
+			lg.branch = MASTERY_BRANCH
+			lg.tier = li   # beside the mastery talent of the same row
+			lg.max_rank = LEGEND_RANKS
+			lg.id = StringName(lrow[0])
+			lg.display_name = lrow[1]
+			lg.icon = lrow[2]
+			lg.stats_per_rank = lrow[3]
+			lg.min_level = LEGEND_LEVEL
+			lg.description = "%s %s Открывается на %d уровне, для всех классов." % [lrow[4], _describe(lg, cd), LEGEND_LEVEL]
+			cd.talents.append(lg)
 		if cd.branch_names.size() < 4:
 			var names := cd.branch_names.duplicate()
 			names.append(MASTERY_NAME)

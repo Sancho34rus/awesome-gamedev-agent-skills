@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"heavy_crossbow_r9"
+display_name = "Первородный арбалет"
+description = "Ранг IX. Выкован из сердца первого дракона."
+slot = &"main_hand"
+weapon_type = &"crossbow"
+two_handed = true
+item_level = 200
+base_stats = {
+&"attack": Vector2(612, 775),
+&"crit_damage": Vector2(0.11, 0.22)
+}
+visual_parts = PackedStringArray("Rogue:2H_Crossbow")
+icon = &"crossbow"
+class_restriction = PackedStringArray()
+base_price = 491
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+rank = 9
+min_rarity = 1

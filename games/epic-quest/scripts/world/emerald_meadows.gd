@@ -30,6 +30,11 @@ func river_z(x: float) -> float:
 	return 50.0 + 6.0 * sin(x * 0.03 + 0.4)
 
 
+func _init() -> void:
+	grass_amount = 1.0
+	life_cfg = {"butterflies": 16, "motes": 26, "mote_color": Color(1.0, 0.96, 0.75)}
+
+
 func _configure_terrain() -> void:
 	region_id = &"emerald_meadows"
 	music = &"music_meadow"

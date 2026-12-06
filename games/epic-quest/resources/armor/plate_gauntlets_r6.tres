@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"plate_gauntlets_r6"
 display_name = "Божественные рукавицы"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 1
 slot = &"gloves"
 item_level = 80

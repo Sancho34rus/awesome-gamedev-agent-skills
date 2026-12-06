@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"spiked_shield_r10"
+display_name = "Вечный щит"
+description = "Ранг X. Оружие вне времени. Сильнее не бывает."
+category = 1
+slot = &"off_hand"
+weapon_type = &"shield"
+item_level = 260
+base_stats = {
+&"armor": Vector2(990, 1210),
+&"attack": Vector2(220, 385)
+}
+visual_parts = PackedStringArray("Knight:Spike_Shield")
+icon = &"shield"
+class_restriction = PackedStringArray()
+base_price = 1092
+source_text = "Престол Вечности, подземелье XX"
+required_level = 258
+tint = Color(0.96, 0.96, 1.0, 1)
+tint_strength = 0.62
+rank = 10
+min_rarity = 1

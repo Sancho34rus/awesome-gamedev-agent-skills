@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"eagle_eye"
+display_name = "Орлиный глаз"
+description = "Острое зрение на {dur} с: +15% шанса крита, +25% скорости атаки, +10% скорости бега."
+icon = &"crit"
+color = Color(0.95, 0.85, 0.4, 1)
+unlock_level = 22
+kind = 7
+cooldown = 30.0
+cost = 18.0
+damage_mult = 0.0
+duration = 10.0
+buff_stats = {
+&"crit_chance": 0.15,
+&"attack_speed": 0.25,
+&"move_speed": 0.1
+}
+animation = &"Cheer"
+impact_delay = 0.2
+vfx = &"holy"
+sound = &"buff"

@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"rogue_dagger_r6"
 display_name = "Божественный кинжал"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 slot = &"main_hand"
 weapon_type = &"dagger"
 base_stats = {

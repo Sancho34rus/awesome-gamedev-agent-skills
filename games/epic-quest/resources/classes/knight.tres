@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://resources/skills/knight_charge.tres" id="8_aa013"]
 [ext_resource type="Resource" path="res://resources/skills/heavenly_judgement.tres" id="9_0wpk2"]
 [ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_2aneb"]
+[ext_resource type="Resource" path="res://resources/skills/righteous_strike.tres" id="sk3_righteous_strike"]
+[ext_resource type="Resource" path="res://resources/skills/valor_aura.tres" id="sk3_valor_aura"]
 
 [sub_resource type="Resource" id="Resource_jbol5"]
 script = ExtResource("10_2aneb")
@@ -158,7 +160,7 @@ default_outfit = {
 "tint_strength": 0.55
 }
 branch_names = PackedStringArray("Защитник", "Мститель", "Паладин")
-skills = Array[ExtResource("4_1epv8")]([ExtResource("5_frvp0"), ExtResource("6_mgxwu"), ExtResource("7_s5oya"), ExtResource("8_aa013"), ExtResource("9_0wpk2")])
+skills = Array[ExtResource("4_1epv8")]([ExtResource("5_frvp0"), ExtResource("6_mgxwu"), ExtResource("7_s5oya"), ExtResource("8_aa013"), ExtResource("9_0wpk2"), ExtResource("sk3_righteous_strike"), ExtResource("sk3_valor_aura")])
 talents = Array[ExtResource("10_2aneb")]([SubResource("Resource_jbol5"), SubResource("Resource_bfkfn"), SubResource("Resource_usvqd"), SubResource("Resource_c68ad"), SubResource("Resource_i6e2j"), SubResource("Resource_ics0i"), SubResource("Resource_qengk"), SubResource("Resource_43g15"), SubResource("Resource_ug3pv")])
 basic_attack = ExtResource("1_r1b8o")
 heavy_attack = ExtResource("2_gxrle")

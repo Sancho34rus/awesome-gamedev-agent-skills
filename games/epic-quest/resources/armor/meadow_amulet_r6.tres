@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"meadow_amulet_r6"
 display_name = "Божественный амулет"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 2
 slot = &"necklace"
 base_stats = {

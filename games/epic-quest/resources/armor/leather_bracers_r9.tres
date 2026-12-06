@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"leather_bracers_r9"
+display_name = "Первородные наручи"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 1
+slot = &"gloves"
+base_stats = {
+&"agility": Vector2(41, 82),
+&"armor": Vector2(124, 206),
+&"attack_speed": Vector2(0.022, 0.066)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_ArmLeft", "Rogue:Rogue_ArmRight")
+icon = &"gloves"
+class_restriction = PackedStringArray()
+base_price = 147
+source_text = "Астральные пустоши, подземелье XIX"
+item_level = 200
+required_level = 198
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+rank = 9
+min_rarity = 1

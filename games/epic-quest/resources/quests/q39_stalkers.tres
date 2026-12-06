@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q39_stalkers"
+title = "Ловчие среди звёзд"
+description = "Странница Астра просит избавить приют от астральных ловчих — они охотятся на всё, что светится."
+objective = "Убить астральных ловчих"
+target = &"astral_stalker"
+count = 20
+giver = &"star_wanderer"
+requires = PackedStringArray()
+min_level = 190
+xp_reward = 923896
+gold_reward = 57000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Ловчие отступили в глубину пустошей."

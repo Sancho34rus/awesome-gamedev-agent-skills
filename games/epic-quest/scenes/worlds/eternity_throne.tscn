@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/eternity_throne.gd" id="1_world"]
+
+[node name="EternityThrone" type="Node3D"]
+script = ExtResource("1_world")

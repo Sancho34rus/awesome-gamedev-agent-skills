@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_helmet_r7"
+display_name = "Древний шлем"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+category = 1
+slot = &"helmet"
+base_stats = {
+&"armor": Vector2(166, 229),
+&"max_hp": Vector2(208, 416)
+}
+visual_parts = PackedStringArray("Knight:Knight_Helmet")
+icon = &"helmet"
+class_restriction = PackedStringArray()
+base_price = 160
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+item_level = 110
+required_level = 108
+tint = Color(0.35, 1.0, 0.72, 1)
+tint_strength = 0.62
+rank = 7
+min_rarity = 1

@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://resources/skills/blink.tres" id="8_hu2bx"]
 [ext_resource type="Resource" path="res://resources/skills/meteor_shower.tres" id="9_yy72l"]
 [ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_n5c7o"]
+[ext_resource type="Resource" path="res://resources/skills/arcane_orb_skill.tres" id="sk3_arcane_orb_skill"]
+[ext_resource type="Resource" path="res://resources/skills/arcane_focus.tres" id="sk3_arcane_focus"]
 
 [sub_resource type="Resource" id="Resource_7pv8v"]
 script = ExtResource("10_n5c7o")
@@ -161,7 +163,7 @@ default_outfit = {
 "tint_strength": 0.45
 }
 branch_names = PackedStringArray("Огонь", "Лёд", "Тайная магия")
-skills = Array[ExtResource("4_2w6oo")]([ExtResource("5_0eum0"), ExtResource("6_j4jko"), ExtResource("7_4c5sv"), ExtResource("8_hu2bx"), ExtResource("9_yy72l")])
+skills = Array[ExtResource("4_2w6oo")]([ExtResource("5_0eum0"), ExtResource("6_j4jko"), ExtResource("7_4c5sv"), ExtResource("8_hu2bx"), ExtResource("9_yy72l"), ExtResource("sk3_arcane_orb_skill"), ExtResource("sk3_arcane_focus")])
 talents = Array[ExtResource("10_n5c7o")]([SubResource("Resource_7pv8v"), SubResource("Resource_6igyi"), SubResource("Resource_fwuss"), SubResource("Resource_xmhxi"), SubResource("Resource_yd1ft"), SubResource("Resource_8v5a2"), SubResource("Resource_4w8l8"), SubResource("Resource_gf5ga"), SubResource("Resource_uiiia")])
 basic_attack = ExtResource("1_agbjj")
 heavy_attack = ExtResource("2_avor2")

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"iron_boots_r9"
+display_name = "Первородные сапоги"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 1
+slot = &"boots"
+item_level = 200
+base_stats = {
+&"armor": Vector2(286, 367),
+&"max_hp": Vector2(408, 612)
+}
+visual_parts = PackedStringArray()
+extra_visual = &"boot_cuffs"
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+icon = &"boots"
+class_restriction = PackedStringArray()
+base_price = 196
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+rank = 9
+min_rarity = 1

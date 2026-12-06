@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"leather_jerkin_r7"
+display_name = "Древняя куртка"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+category = 1
+slot = &"chest"
+base_stats = {
+&"agility": Vector2(21, 62),
+&"armor": Vector2(187, 249)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_Body")
+tint = Color(0.35, 1.0, 0.72, 1)
+tint_strength = 0.62
+icon = &"chest"
+class_restriction = PackedStringArray()
+base_price = 179
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+item_level = 110
+required_level = 108
+rank = 7
+min_rarity = 1

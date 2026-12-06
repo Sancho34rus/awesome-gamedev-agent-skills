@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"ravager_axe_r6"
 display_name = "Божественная секира"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 slot = &"main_hand"
 weapon_type = &"greataxe"
 two_handed = true

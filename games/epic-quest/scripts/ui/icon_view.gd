@@ -3,7 +3,7 @@ extends Control
 ## Draws an item / skill icon (painted textures from tools/gen/icons.py, or the
 ## vector IconPainter fallback) on a rarity backdrop: a soft radial glow in
 ## the rarity colour, a light vignette, corner sparks for legendary items and
-## a rank gem with its numeral (ranks II-VI) in the bottom-left corner.
+## a rank gem with its numeral (ranks II-X) in the bottom-left corner.
 
 var icon_id: StringName = &"":
 	set(v):
@@ -73,7 +73,7 @@ func _draw_backdrop(rect: Rect2, c: Color) -> void:
 			draw_colored_polygon(PackedVector2Array([q + Vector2(-s, 0), q + Vector2(0, s * 0.28), q + Vector2(s, 0), q + Vector2(0, -s * 0.28)]), Color(c.lightened(0.4), 0.8))
 
 
-## Rank II-VI: a faceted gem in the rank colour plus the numeral.
+## Rank II-X: a faceted gem in the rank colour plus the numeral.
 func _draw_rank(rect: Rect2) -> void:
 	var col := ItemData.rank_color(rank)
 	var g := rect.size.x * 0.12
@@ -89,7 +89,7 @@ func _draw_rank(rect: Rect2) -> void:
 	if f == null:
 		return
 	var fs := maxi(8, int(rect.size.x * 0.17))
-	var txt := ItemData.RANK_NUMERALS[clampi(rank, 0, 6)]
+	var txt := ItemData.RANK_NUMERALS[clampi(rank, 0, ItemData.MAX_RANK)]
 	var at := p + Vector2(g * 1.25, g * 0.45)
 	draw_string_outline(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(fs * 0.25)), Color(0, 0, 0, 0.9))
 	draw_string(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col.lightened(0.3))

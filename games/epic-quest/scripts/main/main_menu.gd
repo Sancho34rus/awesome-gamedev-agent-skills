@@ -137,7 +137,7 @@ func _build_ui(has_save: bool) -> void:
 	for c in col.get_children():
 		if c is Button:
 			(c as Button).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var ver := UiTheme.label("Версия %s · 7 регионов · герои до 100 уровня" % WhatsNew.VERSION, 15, UiTheme.TEXT_DIM)
+	var ver := UiTheme.label("Версия %s · 12 регионов · герои до 300 уровня" % WhatsNew.VERSION, 15, UiTheme.TEXT_DIM)
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN

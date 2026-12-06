@@ -78,10 +78,23 @@ func setup(p_data: MonsterData, p_level: int, p_tier: int, p_home: Vector3) -> v
 
 
 ## HP, damage and armor from data, level and tier (bosses add their own multipliers).
+## Past level 70 heroes grow faster than a straight line (rank gear,
+## legend talents, bestiary), so monsters get extra HP and damage. Damage
+## grows faster than HP: high-level fights stay short but dangerous
+## (HP ×1.12 / damage ×1.36 at 100, ×1.92 / ×3.76 at 300).
+static func high_level_mult(lvl: int) -> float:
+	return 1.0 + maxf(0.0, float(lvl - 70)) * 0.004
+
+
+static func high_level_dmg_mult(lvl: int) -> float:
+	return 1.0 + maxf(0.0, float(lvl - 70)) * 0.012
+
+
 func compute_stats() -> void:
-	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier] * Settings.enemy_hp_mult() * BASE_HP_MULT
+	var hl := high_level_mult(level)
+	max_hp = (data.base_hp + data.hp_per_level * (level - 1)) * TIER_HP[tier] * Settings.enemy_hp_mult() * BASE_HP_MULT * hl
 	hp = max_hp
-	damage = (data.base_damage + data.damage_per_level * (level - 1)) * TIER_DMG[tier] * BASE_DMG_MULT
+	damage = (data.base_damage + data.damage_per_level * (level - 1)) * TIER_DMG[tier] * BASE_DMG_MULT * high_level_dmg_mult(level)
 	armor = data.armor * (1.0 + level * 0.12)
 
 
@@ -705,7 +718,7 @@ func take_damage(info: DamageInfo) -> void:
 			Vfx.damage_number(global_position + Vector3.UP * (data.health_bar_height * TIER_SCALE[tier] * 0.85), "Уклонение", Color(0.8, 0.9, 1.0))
 		return
 	var resist := float(data.resistances.get(info.type, data.resistances.get(String(info.type), 0.0)))
-	var amount := CombatMath.mitigate(info.amount, info.type, armor, resist)
+	var amount := CombatMath.mitigate(info.amount, info.type, armor, resist, level)
 	if _now() < _blocking_until and not info.is_dot:
 		var to_src := (info.source.global_position - global_position) if is_instance_valid(info.source) else -_facing
 		if _facing.dot(to_src.normalized()) > 0.2:

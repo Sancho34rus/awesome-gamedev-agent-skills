@@ -32,6 +32,11 @@ var has_water := false                 ## water plane even without a river (pool
 var map_tint := Color.WHITE            ## multiplies the painted map colours
 var map_colors: Dictionary = {}        ## painted map overrides: low, high, flower, path, rock, sand, water, deep
 var water_colors: Dictionary = {}      ## water shader overrides (deep_color, shallow_color, foam_color, …)
+var grass_amount := 0.0                ## living grass density of the region (0 = none)
+var grass: GrassField
+var life_cfg: Dictionary = {}          ## butterflies / fireflies / motes (see AmbientLife)
+var life: AmbientLife
+var _vignette: CanvasLayer
 
 
 func _ready() -> void:
@@ -58,9 +63,60 @@ func _ready() -> void:
 	_build_layout()
 	_build_waystones()
 	_spawn_player()
+	_build_grass()
+	_build_vignette()
 	_build_ui()
 	Settings.changed.connect(_on_settings_changed)
 	Audio.play_music(music, 2.0)
+
+
+## Cinematic vignette under the HUD (only with post effects on).
+func _build_vignette() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "Vignette"
+	layer.layer = -1
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.name = "VignetteRect"
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://assets/shaders/vignette.gdshader")
+	rect.material = mat
+	layer.add_child(rect)
+	_vignette = layer
+	_sync_vignette()
+	Settings.changed.connect(_sync_vignette)
+
+
+func _sync_vignette() -> void:
+	if is_instance_valid(_vignette):
+		_vignette.visible = Settings.post_effects
+
+
+func _build_grass() -> void:
+	if not life_cfg.is_empty() and player:
+		life = AmbientLife.new()
+		add_child(life)
+		life.setup(player, life_cfg)
+	if grass_amount <= 0.0:
+		return
+	grass = GrassField.new()
+	add_child(grass)
+	grass.setup(self, grass_amount)
+
+
+## No grass inside hand-placed structures (camps, houses, gates) or flats.
+func grass_blocked(x: float, z: float) -> bool:
+	var blockers: Variant = get("_blockers")
+	if blockers is Array:
+		for b: Vector3 in blockers:
+			if Vector2(x - b.x, z - b.y).length() < b.z + 1.5:
+				return true
+	for f: Dictionary in terrain.flats:
+		if float(f.get("height", 0.0)) > 0.5 and (f["pos"] as Vector2).distance_to(Vector2(x, z)) < float(f.get("radius", 0.0)):
+			return true
+	return false
 
 
 # ------------------------------------------------------------------ overridables

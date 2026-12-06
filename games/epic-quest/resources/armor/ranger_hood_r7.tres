@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ranger_hood_r7"
+display_name = "Древний капюшон"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+category = 1
+slot = &"helmet"
+item_level = 110
+base_stats = {
+&"agility": Vector2(41, 62),
+&"armor": Vector2(82, 124),
+&"dodge": Vector2(0.019, 0.038)
+}
+visual_parts = PackedStringArray("Rogue_Hooded:Rogue_Head_Hooded")
+icon = &"hood"
+class_restriction = PackedStringArray()
+base_price = 192
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+required_level = 108
+tint = Color(0.35, 1.0, 0.72, 1)
+tint_strength = 0.62
+rank = 7
+min_rarity = 1

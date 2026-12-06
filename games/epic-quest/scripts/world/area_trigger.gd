@@ -5,6 +5,8 @@ extends Node3D
 
 @export var area_id: StringName = &""
 @export var area_name := ""
+## Monster levels of the zone (shown on entering and on the map), 0 = none.
+@export var levels := Vector2i.ZERO
 @export var radius := 14.0
 @export var xp_reward := 25
 @export var music: StringName = &""
@@ -30,10 +32,16 @@ func _physics_process(_delta: float) -> void:
 func _enter() -> void:
 	if not GameState.discovered_areas.has(area_id):
 		GameState.discovered_areas.append(area_id)
-		EventBus.area_discovered.emit(area_id, area_name)
+		EventBus.area_discovered.emit(area_id, area_name + level_text())
 		GameState.add_xp(xp_reward)
 		Audio.play(&"quest", 0.0, -4.0)
-	EventBus.notify.emit("◆ " + area_name, Color(1.0, 0.92, 0.7))
+	EventBus.notify.emit("◆ " + area_name + level_text(), Color(1.0, 0.92, 0.7))
+
+
+func level_text() -> String:
+	if levels.x <= 0:
+		return ""
+	return "  ·  ур. %d" % levels.x if levels.x == levels.y else "  ·  ур. %d–%d" % [levels.x, levels.y]
 
 
 func is_player_inside() -> bool:

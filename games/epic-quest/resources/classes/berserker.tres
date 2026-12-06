@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://resources/skills/earthshatter.tres" id="8_oaeok"]
 [ext_resource type="Resource" path="res://resources/skills/unbound_fury.tres" id="9_avg54"]
 [ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_i6jte"]
+[ext_resource type="Resource" path="res://resources/skills/blood_harvest.tres" id="sk3_blood_harvest"]
+[ext_resource type="Resource" path="res://resources/skills/battle_trance.tres" id="sk3_battle_trance"]
 
 [sub_resource type="Resource" id="Resource_f5e7w"]
 script = ExtResource("10_i6jte")
@@ -156,7 +158,7 @@ default_outfit = {
 "tint_strength": 0.3
 }
 branch_names = PackedStringArray("Ярость", "Кровь", "Буря")
-skills = Array[ExtResource("4_7ssse")]([ExtResource("5_8fgyl"), ExtResource("6_ks8pd"), ExtResource("7_xu53j"), ExtResource("8_oaeok"), ExtResource("9_avg54")])
+skills = Array[ExtResource("4_7ssse")]([ExtResource("5_8fgyl"), ExtResource("6_ks8pd"), ExtResource("7_xu53j"), ExtResource("8_oaeok"), ExtResource("9_avg54"), ExtResource("sk3_blood_harvest"), ExtResource("sk3_battle_trance")])
 talents = Array[ExtResource("10_i6jte")]([SubResource("Resource_f5e7w"), SubResource("Resource_oscdp"), SubResource("Resource_ic4hm"), SubResource("Resource_ptkl1"), SubResource("Resource_cdy83"), SubResource("Resource_ekuy0"), SubResource("Resource_euv51"), SubResource("Resource_qrreo"), SubResource("Resource_xi6he")])
 basic_attack = ExtResource("1_xf7ay")
 heavy_attack = ExtResource("2_hi4ne")

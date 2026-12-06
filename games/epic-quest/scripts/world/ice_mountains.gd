@@ -14,7 +14,7 @@ func _init() -> void:
 
 func _region_config() -> Dictionary:
 	return {
-		"size": 320.0, "seed": 50505, "hill": 9.5, "border_height": 36.0,
+		"size": 320.0, "seed": 50505, "glitter": 1.2, "hill": 9.5, "border_height": 36.0,
 		"water": true, "water_level": -0.9,
 		"colors": {
 			"grass_a": Color(0.84, 0.88, 0.95), "grass_b": Color(0.95, 0.97, 1.0), "dry_col": Color(0.80, 0.85, 0.92),

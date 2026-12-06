@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://resources/skills/fan_of_knives.tres" id="8_tsb3u"]
 [ext_resource type="Resource" path="res://resources/skills/death_dance.tres" id="9_2a8un"]
 [ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_ewsbi"]
+[ext_resource type="Resource" path="res://resources/skills/heart_strike.tres" id="sk3_heart_strike"]
+[ext_resource type="Resource" path="res://resources/skills/assassin_shadow.tres" id="sk3_assassin_shadow"]
 
 [sub_resource type="Resource" id="Resource_1urbs"]
 script = ExtResource("10_ewsbi")
@@ -165,7 +167,7 @@ default_outfit = {
 "tint_strength": 0.6
 }
 branch_names = PackedStringArray("Тени", "Яды", "Клинки")
-skills = Array[ExtResource("4_n66c6")]([ExtResource("5_hoxtt"), ExtResource("6_8m6d5"), ExtResource("7_yrn52"), ExtResource("8_tsb3u"), ExtResource("9_2a8un")])
+skills = Array[ExtResource("4_n66c6")]([ExtResource("5_hoxtt"), ExtResource("6_8m6d5"), ExtResource("7_yrn52"), ExtResource("8_tsb3u"), ExtResource("9_2a8un"), ExtResource("sk3_heart_strike"), ExtResource("sk3_assassin_shadow")])
 talents = Array[ExtResource("10_ewsbi")]([SubResource("Resource_1urbs"), SubResource("Resource_1ae0e"), SubResource("Resource_wml7c"), SubResource("Resource_bkd6x"), SubResource("Resource_q4bv3"), SubResource("Resource_06hlr"), SubResource("Resource_shcs4"), SubResource("Resource_ovaj0"), SubResource("Resource_qbqdc")])
 basic_attack = ExtResource("1_wk1ho")
 heavy_attack = ExtResource("2_alvjl")

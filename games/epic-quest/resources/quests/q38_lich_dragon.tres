@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q38_lich_dragon"
+title = "Дракон-лич"
+description = "На Троне костей восседает Дракон-лич — повелитель Некрополя. Пока он не уничтожен, мёртвые будут вставать."
+objective = "Победить Дракона-лича"
+kind = &"boss"
+target = &"lich_dragon"
+giver = &"grave_paladin"
+requires = PackedStringArray("q37_death_knights")
+min_level = 175
+xp_reward = 2035869
+gold_reward = 157500
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 5
+completion_text = "Дракон-лич повержен, и мёртвые наконец спят."

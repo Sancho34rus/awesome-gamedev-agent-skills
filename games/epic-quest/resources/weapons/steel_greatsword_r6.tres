@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"steel_greatsword_r6"
 display_name = "Божественный двуручник"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 slot = &"main_hand"
 weapon_type = &"greatsword"
 two_handed = true

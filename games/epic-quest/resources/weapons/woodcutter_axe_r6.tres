@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"woodcutter_axe_r6"
 display_name = "Божественный топор"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 slot = &"main_hand"
 weapon_type = &"axe"
 max_rarity = 2

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_cloak_r8"
+display_name = "Астральный плащ"
+description = "Ранг VIII. Звёздный металл, который помнит рождение мира."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(118, 177),
+&"vitality": Vector2(30, 89)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.74, 0.46, 1.0, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 160
+source_text = "Хрустальные пики и Некрополь, подземелье XVIII"
+item_level = 150
+required_level = 148
+tint_strength = 0.62
+rank = 8
+min_rarity = 1

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"valor_aura"
+display_name = "Аура доблести"
+description = "Золотая аура на {dur} с: +20% скорости атаки, +10% шанса крита, +8% уклонения и {pct}% здоровья сразу."
+icon = &"shield"
+color = Color(1.0, 0.8, 0.3, 1)
+unlock_level = 22
+kind = 7
+cooldown = 32.0
+cost = 25.0
+damage_mult = 0.0
+duration = 12.0
+buff_stats = {
+&"attack_speed": 0.2,
+&"crit_chance": 0.1,
+&"dodge": 0.08
+}
+heal_percent = 0.1
+animation = &"Cheer"
+impact_delay = 0.2
+vfx = &"holy"
+sound = &"buff"

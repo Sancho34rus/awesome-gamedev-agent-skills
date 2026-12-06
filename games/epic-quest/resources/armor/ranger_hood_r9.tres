@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ranger_hood_r9"
+display_name = "Первородный капюшон"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 1
+slot = &"helmet"
+item_level = 200
+base_stats = {
+&"agility": Vector2(82, 123),
+&"armor": Vector2(164, 246),
+&"dodge": Vector2(0.022, 0.044)
+}
+visual_parts = PackedStringArray("Rogue_Hooded:Rogue_Head_Hooded")
+icon = &"hood"
+class_restriction = PackedStringArray()
+base_price = 245
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+rank = 9
+min_rarity = 1

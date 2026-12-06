@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"knight_cloak_r7"
+display_name = "Древний плащ"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+category = 1
+slot = &"shoulders"
+base_stats = {
+&"armor": Vector2(83, 125),
+&"vitality": Vector2(21, 62)
+}
+visual_parts = PackedStringArray("Knight:Knight_Cape")
+extra_visual = &"pauldrons"
+tint = Color(0.35, 1.0, 0.72, 1)
+icon = &"cape"
+class_restriction = PackedStringArray()
+base_price = 140
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+item_level = 110
+required_level = 108
+tint_strength = 0.62
+rank = 7
+min_rarity = 1

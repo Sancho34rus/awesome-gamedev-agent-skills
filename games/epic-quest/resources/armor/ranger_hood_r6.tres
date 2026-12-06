@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"ranger_hood_r6"
 display_name = "Божественный капюшон"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 1
 slot = &"helmet"
 item_level = 80

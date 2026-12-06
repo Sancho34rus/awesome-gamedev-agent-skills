@@ -30,12 +30,26 @@ static func player_hit(skill: SkillData, stats: Dictionary, source: Node3D, extr
 
 
 ## Damage after armour and resistances (target side).
-static func mitigate(amount: float, type: StringName, armor: float, resist: float) -> float:
+## Armour constant: 100 up to level 70. Beyond it, monster armour and gear
+## armour keep growing with level, so the constant grows at the same pace;
+## a level-300 fight mitigates like a level-70 one instead of nearly to zero.
+static func armor_constant(level: int) -> float:
+	if level <= ARMOR_FLAT_LEVEL:
+		return 100.0
+	return 100.0 * (1.0 + 0.12 * level) / (1.0 + 0.12 * ARMOR_FLAT_LEVEL)
+
+
+const ARMOR_FLAT_LEVEL := 70
+
+
+## `level` is the defender's level (0 = classic constant).
+static func mitigate(amount: float, type: StringName, armor: float, resist: float, level := 0) -> float:
 	var a := amount
+	var k := armor_constant(level)
 	if type == &"physical":
-		a *= 100.0 / (100.0 + maxf(armor, 0.0))
+		a *= k / (k + maxf(armor, 0.0))
 	else:
-		a *= 100.0 / (100.0 + maxf(armor, 0.0) * 0.4)
+		a *= k / (k + maxf(armor, 0.0) * 0.4)
 	a *= clampf(1.0 - resist, 0.1, 2.0)
 	return maxf(1.0, a)
 

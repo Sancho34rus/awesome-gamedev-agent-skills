@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"leather_jerkin_r9"
+display_name = "Первородная куртка"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 1
+slot = &"chest"
+base_stats = {
+&"agility": Vector2(41, 124),
+&"armor": Vector2(371, 494)
+}
+visual_parts = PackedStringArray("Rogue:Rogue_Body")
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+icon = &"chest"
+class_restriction = PackedStringArray()
+base_price = 229
+source_text = "Астральные пустоши, подземелье XIX"
+item_level = 200
+required_level = 198
+rank = 9
+min_rarity = 1

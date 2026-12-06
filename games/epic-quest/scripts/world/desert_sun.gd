@@ -15,7 +15,7 @@ func _init() -> void:
 
 func _region_config() -> Dictionary:
 	return {
-		"size": 320.0, "seed": 31337, "hill": 7.5, "border_height": 30.0,
+		"size": 320.0, "seed": 31337, "glitter": 0.9, "hill": 7.5, "border_height": 30.0,
 		"water": true, "water_level": -0.9,
 		"extra_flats": [{"pos": Vector2(33, 66), "radius": 7.0, "height": -1.9, "blend": 4.0}],
 		"colors": {

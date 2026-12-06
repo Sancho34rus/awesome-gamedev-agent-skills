@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q43_eternal_guards"
+title = "Вечная стража"
+description = "Вечные стражи охраняют путь к Престолу уже десять тысяч лет. Пора смене караула."
+objective = "Сразить вечных стражей"
+target = &"eternal_guard"
+count = 16
+giver = &"eternal_herald"
+requires = PackedStringArray("q42_eternal_hounds")
+min_level = 258
+xp_reward = 1478213
+gold_reward = 77400
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Стража пала. Престол открыт."

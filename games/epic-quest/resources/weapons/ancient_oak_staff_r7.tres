@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ancient_oak_staff_r7"
+display_name = "Древний посох рощи"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 110
+base_stats = {
+&"spell_power": Vector2(442, 562),
+&"max_hp": Vector2(402, 703)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(0.35, 1.0, 0.72, 1)
+tint_strength = 0.62
+icon = &"staff"
+class_restriction = PackedStringArray("druid")
+base_price = 768
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+required_level = 108
+rank = 7
+min_rarity = 1

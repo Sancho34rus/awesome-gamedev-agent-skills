@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"offhand_dagger_r9"
+display_name = "Первородный парный кинжал"
+description = "Ранг IX. Выкован из сердца первого дракона."
+slot = &"off_hand"
+weapon_type = &"dagger"
+base_stats = {
+&"agility": Vector2(41, 82),
+&"attack": Vector2(124, 206)
+}
+visual_parts = PackedStringArray("Rogue:Knife_Offhand")
+icon = &"dagger"
+class_restriction = PackedStringArray()
+base_price = 131
+source_text = "Астральные пустоши, подземелье XIX"
+item_level = 200
+required_level = 198
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+rank = 9
+min_rarity = 1

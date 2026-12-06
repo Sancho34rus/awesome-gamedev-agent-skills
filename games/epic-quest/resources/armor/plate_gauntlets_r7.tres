@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"plate_gauntlets_r7"
+display_name = "Древние рукавицы"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+category = 1
+slot = &"gloves"
+item_level = 110
+base_stats = {
+&"armor": Vector2(124, 165),
+&"attack": Vector2(21, 62)
+}
+visual_parts = PackedStringArray("Knight:Knight_ArmLeft", "Knight:Knight_ArmRight")
+tint = Color(0.35, 1.0, 0.72, 1)
+tint_strength = 0.62
+icon = &"gloves"
+class_restriction = PackedStringArray()
+base_price = 140
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+required_level = 108
+rank = 7
+min_rarity = 1

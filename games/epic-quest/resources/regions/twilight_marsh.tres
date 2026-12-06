@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_data.gd" id="1_rd"]
+
+[resource]
+script = ExtResource("1_rd")
+id = &"twilight_marsh"
+display_name = "Сумрачные топи"
+description = "Бескрайние болота под вечными сумерками: гнилая трясина, затонувший храм, логово троллей и Сердце топей, где спит Праматерь гидр."
+min_level = 70
+max_level = 100
+scene_path = "res://scenes/worlds/twilight_marsh.tscn"
+color = Color(0.45, 0.8, 0.55, 1)
+boss_name = "Праматерь гидр"
+order = 7

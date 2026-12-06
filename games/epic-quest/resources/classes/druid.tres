@@ -10,6 +10,8 @@
 [ext_resource type="Resource" path="res://resources/skills/storm_wrath.tres" id="8_4vtcb"]
 [ext_resource type="Resource" path="res://resources/skills/eteria_bloom.tres" id="9_gxq4g"]
 [ext_resource type="Script" path="res://scripts/data/talent_data.gd" id="10_o1064"]
+[ext_resource type="Resource" path="res://resources/skills/thorn_storm.tres" id="sk3_thorn_storm"]
+[ext_resource type="Resource" path="res://resources/skills/wild_spirit.tres" id="sk3_wild_spirit"]
 
 [sub_resource type="Resource" id="Resource_r1lw6"]
 script = ExtResource("10_o1064")
@@ -161,7 +163,7 @@ default_outfit = {
 "tint_strength": 0.55
 }
 branch_names = PackedStringArray("Природа", "Звери", "Исцеление")
-skills = Array[ExtResource("4_4cp58")]([ExtResource("5_16fs1"), ExtResource("6_vsv6x"), ExtResource("7_frcwe"), ExtResource("8_4vtcb"), ExtResource("9_gxq4g")])
+skills = Array[ExtResource("4_4cp58")]([ExtResource("5_16fs1"), ExtResource("6_vsv6x"), ExtResource("7_frcwe"), ExtResource("8_4vtcb"), ExtResource("9_gxq4g"), ExtResource("sk3_thorn_storm"), ExtResource("sk3_wild_spirit")])
 talents = Array[ExtResource("10_o1064")]([SubResource("Resource_r1lw6"), SubResource("Resource_mo1u1"), SubResource("Resource_rikmk"), SubResource("Resource_4qe7p"), SubResource("Resource_abg4n"), SubResource("Resource_0rsxe"), SubResource("Resource_l6ctm"), SubResource("Resource_ooctu"), SubResource("Resource_miyaf")])
 basic_attack = ExtResource("1_5lwvj")
 heavy_attack = ExtResource("2_eeuiw")

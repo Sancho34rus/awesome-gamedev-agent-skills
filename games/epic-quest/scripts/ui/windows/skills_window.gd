@@ -4,7 +4,7 @@ extends UiWindow
 ## and talent trees in the centre, and the detail pane on the right (big
 ## icon, level n/m, description, damage / radius / cooldown, next rank and
 ## the gold "Изучить" button).
-## Активные = class skills (attacks, 4 skills, ultimate); Пассивные = the
+## Активные = class skills (attacks, 6 skills, ultimate); Пассивные = the
 ## 3-branch talent tree; Особые = auto-battle and its per-skill switches.
 
 var _tabs: TabBar
@@ -236,6 +236,7 @@ func _fill_skills() -> void:
 	var heavy: TreeNodeButton = null
 	var normal: Array[TreeNodeButton] = []
 	var ult: TreeNodeButton = null
+	var extra: Array[TreeNodeButton] = []
 	var regular: Array[SkillData] = []
 	for sk in cd.skills:
 		if not sk.is_ultimate:
@@ -267,9 +268,16 @@ func _fill_skills() -> void:
 			ult = n
 		else:
 			var i := regular.find(sk)
-			var cnt := maxi(1, regular.size())
+			if i >= 4:   # skills 5 and 6 flank the ultimate on the row below
+				_skill_tree.add_node(n, 0.17 if i == 4 else 0.83, 2, sk.display_name)
+				extra.append(n)
+				continue
+			var cnt := clampi(regular.size(), 1, 4)
 			_skill_tree.add_node(n, (float(i) + 0.5) / cnt, 1, sk.display_name)
 			normal.append(n)
+	for j in extra.size():
+		if not normal.is_empty():
+			_skill_tree.link(normal[0] if j == 0 else normal[normal.size() - 1], extra[j])
 	for i in normal.size():
 		var parent := basic if i < normal.size() / 2.0 else heavy
 		if parent == null:
@@ -564,7 +572,7 @@ func _fill_special() -> void:
 	hh.add_child(UiWindow.emblem_badge(&"crit", 64))
 	var info := UiTheme.rich()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.text = "[font_size=22][b]Автобой[/b][/font_size]  [color=#c4b8e6](клавиша %s, на телефоне — касание большой кнопки атаки)[/color]\nГерой сам ищет монстров рядом, атакует, пьёт зелья и по очереди применяет навыки и усиления с отметкой «Авто». В подземельях держит позицию. Движение стиком или клавишами сразу перехватывает управление." % Settings.key_label(&"auto_hunt")
+	info.text = "[font_size=22][b]Автобой[/b][/font_size]  [color=#c4b8e6](клавиша %s или касание / щелчок по большой кнопке атаки)[/color]\nГерой сам ищет монстров рядом, атакует, пьёт зелья и по очереди применяет навыки и усиления с отметкой «Авто». В подземельях держит позицию. Движение стиком или клавишами сразу перехватывает управление." % Settings.key_label(&"auto_hunt")
 	hh.add_child(info)
 	var ah := CheckButton.new()
 	ah.name = "AutoHuntToggle"

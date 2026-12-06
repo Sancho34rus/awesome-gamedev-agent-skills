@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q36_ghoul_hounds"
+title = "Трупные гончие"
+description = "Паладин Вигрид просит очистить подходы к часовне от трупных гончих. Они чуют живых за милю."
+objective = "Убить трупных гончих"
+target = &"ghoul_hound"
+count = 20
+giver = &"grave_paladin"
+requires = PackedStringArray()
+min_level = 140
+xp_reward = 578369
+gold_reward = 42000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Подходы чисты. Часовня выстоит ещё одну ночь."

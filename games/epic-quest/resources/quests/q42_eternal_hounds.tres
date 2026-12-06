@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q42_eternal_hounds"
+title = "Гончие вечности"
+description = "Вестник Элиан говорит: гончие вечности не стареют и не устают. Но их можно убить."
+objective = "Убить гончих вечности"
+target = &"eternal_hound"
+count = 20
+giver = &"eternal_herald"
+requires = PackedStringArray()
+min_level = 240
+xp_reward = 1322695
+gold_reward = 72000
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Гончие рассеяны. Время здесь снова течёт для тебя."

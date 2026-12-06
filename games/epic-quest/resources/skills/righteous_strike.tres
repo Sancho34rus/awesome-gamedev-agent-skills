@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"righteous_strike"
+display_name = "Карающий удар"
+description = "Святой удар мечом перед собой: {dmg} урона светом, оглушает и отбрасывает врагов."
+icon = &"holy"
+color = Color(1.0, 0.86, 0.45, 1)
+unlock_level = 12
+kind = 0
+cooldown = 9.0
+cost = 18.0
+damage_mult = 2.8
+damage_type = &"holy"
+reach = 3.6
+angle_deg = 110.0
+knockback = 3.0
+status = &"stun"
+status_chance = 0.6
+status_duration = 1.2
+animation = &"1H_Melee_Attack_Jump_Chop"
+impact_delay = 0.4
+vfx = &"slash_heavy"
+sound = &"swing_heavy"
+camera_shake = 0.25

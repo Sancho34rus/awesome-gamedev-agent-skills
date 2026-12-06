@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/region_data.gd" id="1_rd"]
+
+[resource]
+script = ExtResource("1_rd")
+id = &"crystal_peaks"
+display_name = "Хрустальные пики"
+description = "Горы из живого хрусталя, звенящие на ветру: поля осколков, призматические руины, кузня големов и Корона дракона."
+min_level = 100
+max_level = 140
+scene_path = "res://scenes/worlds/crystal_peaks.tscn"
+color = Color(0.55, 0.9, 1.0, 1)
+boss_name = "Хрустальный дракон"
+order = 8

@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"iron_sword_r6"
 display_name = "Божественный меч"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 slot = &"main_hand"
 weapon_type = &"sword"
 max_rarity = 2

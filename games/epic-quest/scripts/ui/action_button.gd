@@ -23,7 +23,7 @@ var unaffordable := false
 var accent := UiTheme.GOLD
 var caption := ""          ## small text under the icon (e.g. "АВТО")
 var toggled_on := false    ## toggle buttons glow green while on
-## Touch only: a short tap emits quick_tapped instead of pressing the action;
+## A short tap or click emits quick_tapped instead of pressing the action;
 ## holding longer than HOLD_TIME presses the action until released.
 var tap_toggle := false
 var _held := 0.0
@@ -73,7 +73,7 @@ func _press() -> void:
 	_down = true
 	_flash = 1.0
 	_held = 0.0
-	if action != &"" and not (tap_toggle and InputState.touch_mode):
+	if action != &"" and not tap_toggle:
 		Input.action_press(action)
 		_action_down = true
 	tapped.emit()
@@ -86,7 +86,7 @@ func _release() -> void:
 	_down = false
 	if _action_down:
 		Input.action_release(action)
-	elif tap_toggle and InputState.touch_mode and _held < HOLD_TIME:
+	elif tap_toggle and _held < HOLD_TIME:
 		quick_tapped.emit()
 	_action_down = false
 	queue_redraw()

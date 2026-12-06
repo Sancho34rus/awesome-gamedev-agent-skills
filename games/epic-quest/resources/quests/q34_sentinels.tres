@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q34_sentinels"
+title = "Стражи кузни"
+description = "Хрустальные стражи из Кузни големов вышли на тропы. Кто-то снова разжёг древний горн."
+objective = "Разбить хрустальных стражей"
+target = &"crystal_sentinel"
+count = 16
+giver = &"crystal_seer"
+requires = PackedStringArray("q33_crystal_wolves")
+min_level = 112
+xp_reward = 410962
+gold_reward = 33600
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Стражи разбиты. Путь к Короне дракона свободен."

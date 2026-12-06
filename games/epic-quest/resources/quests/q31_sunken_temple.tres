@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q31_sunken_temple"
+title = "Затонувший храм"
+description = "Из затонувшего храма выходят рыцари-утопленники. Их доспехи помнят старую присягу — и они не дают пройти к сердцу топей."
+objective = "Упокоить рыцарей-утопленников"
+target = &"drowned_knight"
+count = 16
+giver = &"marsh_warden"
+requires = PackedStringArray("q30_bog_wolves")
+min_level = 79
+xp_reward = 241062
+gold_reward = 23700
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 4
+completion_text = "Рыцари обрели покой. Путь к Сердцу топей открыт."

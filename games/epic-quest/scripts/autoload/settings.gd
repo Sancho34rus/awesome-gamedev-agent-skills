@@ -38,10 +38,10 @@ var vibration := true        ## short vibration on heavy hits (phones)
 ## hero keeps fighting (auto-battle, the attacked target) while you look around.
 var pause_in_menus := false
 var seen_update := ""         ## last update whose «Что нового» notes were opened
-## Auto-loot picks up equipment only from this rarity on (0 all, 1 green, 2 blue, 3 purple).
+## Auto-loot picks up equipment only from this rarity on (0 all, 1 green, 2 blue, 3 purple, 4 gold, 5 red).
 ## Gold, materials and potions are always picked up.
 var pickup_min_rarity := 0
-const PICKUP_NAMES := ["Всё (от серых)", "От зелёных", "От синих", "От фиолетовых"]
+const PICKUP_NAMES := ["Всё (от серых)", "От зелёных", "От синих", "От фиолетовых", "От золотых (легендарные)", "Только красные (мифические)"]
 ## PC controls: 0 = mouse like Lineage 2 (left click: walk / attack / talk,
 ## hold right button: turn the camera), 1 = action (captured mouse, LMB attack).
 var control_mode := 0:
@@ -59,7 +59,7 @@ const TEXT_SCALE_MAX := 1.4
 const REBINDABLE: Array = [
 	[&"move_forward", "Вперёд"], [&"move_back", "Назад"], [&"move_left", "Влево"], [&"move_right", "Вправо"],
 	[&"jump", "Прыжок"], [&"dodge", "Перекат"], [&"attack", "Атака (кроме ЛКМ)"], [&"heavy_attack", "Сильная атака (кроме ПКМ)"],
-	[&"skill_1", "Навык 1"], [&"skill_2", "Навык 2"], [&"skill_3", "Навык 3"], [&"skill_4", "Навык 4"],
+	[&"skill_1", "Навык 1"], [&"skill_2", "Навык 2"], [&"skill_3", "Навык 3"], [&"skill_4", "Навык 4"], [&"skill_5", "Навык 5"], [&"skill_6", "Навык 6"],
 	[&"ultimate", "Ультимейт"], [&"interact", "Взаимодействие"], [&"target_next", "Следующая цель"],
 	[&"potion_hp", "Зелье здоровья"], [&"potion_mp", "Зелье маны"],
 	[&"menu_inventory", "Сумка"], [&"menu_skills", "Навыки"], [&"menu_quests", "Задания"],
@@ -237,7 +237,7 @@ func load_settings() -> void:
 	difficulty = clampi(int(difficulty), 0, 2)
 	autosave = autosave == true
 	vibration = vibration == true
-	pickup_min_rarity = clampi(int(pickup_min_rarity), 0, 3)
+	pickup_min_rarity = clampi(int(pickup_min_rarity), 0, PICKUP_NAMES.size() - 1)
 	seen_update = str(seen_update)
 	control_mode = control_mode   # re-applies the mouse binds
 	# the HUD layout of version 2 follows the reference art: hero panel top-left

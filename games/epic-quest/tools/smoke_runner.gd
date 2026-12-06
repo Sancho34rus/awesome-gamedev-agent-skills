@@ -686,6 +686,7 @@ func _touch_and_settings(world: Node) -> void:
 		_check(InputState.touch_mode, "mobile stays in touch mode")
 	else:
 		_check(not InputState.touch_mode and not (joy[0] as Control).is_visible_in_tree(), "keyboard switches back to desktop HUD")
+		await _attack_click_toggle(hud)
 	var sun: DirectionalLight3D = null
 	for n in world.find_children("*", "DirectionalLight3D", true, false):
 		sun = n
@@ -695,6 +696,32 @@ func _touch_and_settings(world: Node) -> void:
 	_check(sun != null and sun.shadow_enabled == false, "shadows toggle applies live")
 	settings.shadows = true
 	settings.apply()
+
+
+## On PC a mouse click on the big attack button toggles auto-battle too.
+func _attack_click_toggle(hud: Node) -> void:
+	var b: ActionButton = hud.get("_attack_btn")
+	await _frames(2)
+	if b == null or not b.is_visible_in_tree():
+		_check(false, "the attack button is shown on PC")
+		return
+	var center := b.get_viewport().get_final_transform() * (b.get_global_transform_with_canvas() * (b.size * 0.5))
+	var was: bool = GameState.auto_hunt
+	for i in 2:
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_BUTTON_LEFT
+		mb.position = center
+		mb.global_position = center
+		mb.pressed = true
+		Input.parse_input_event(mb)
+		await _frames(2)
+		var up := mb.duplicate() as InputEventMouseButton
+		up.pressed = false
+		Input.parse_input_event(up)
+		await _frames(3)
+		if i == 0:
+			_check(GameState.auto_hunt != was and b.caption == "АВТО", "a mouse click on the big attack button switches auto-battle on (PC)")
+	_check(GameState.auto_hunt == was, "a second click switches it off")
 
 
 ## Touch buttons must never overlap each other or the menu buttons, and must

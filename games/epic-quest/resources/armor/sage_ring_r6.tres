@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"sage_ring_r6"
 display_name = "Божественное кольцо"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 category = 2
 slot = &"ring"
 item_level = 80

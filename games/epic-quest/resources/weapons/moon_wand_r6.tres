@@ -6,7 +6,7 @@
 script = ExtResource("1_rk")
 id = &"moon_wand_r6"
 display_name = "Божественный жезл"
-description = "Ранг VI. Оружие богов Этерии. Сильнее не бывает."
+description = "Ранг VI. Оружие богов Этерии."
 slot = &"main_hand"
 weapon_type = &"wand"
 item_level = 80

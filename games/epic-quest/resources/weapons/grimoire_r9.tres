@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"grimoire_r9"
+display_name = "Первородный гримуар"
+description = "Ранг IX. Выкован из сердца первого дракона."
+category = 1
+slot = &"off_hand"
+weapon_type = &"tome"
+item_level = 200
+base_stats = {
+&"max_mp": Vector2(615, 1025),
+&"spell_power": Vector2(205, 328)
+}
+visual_parts = PackedStringArray("Mage:Spellbook")
+icon = &"tome"
+class_restriction = PackedStringArray()
+base_price = 368
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+rank = 9
+min_rarity = 1

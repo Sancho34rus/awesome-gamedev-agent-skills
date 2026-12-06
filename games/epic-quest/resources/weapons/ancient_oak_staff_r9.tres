@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"ancient_oak_staff_r9"
+display_name = "Первородный посох рощи"
+description = "Ранг IX. Выкован из сердца первого дракона."
+slot = &"main_hand"
+weapon_type = &"staff"
+two_handed = true
+item_level = 200
+base_stats = {
+&"spell_power": Vector2(889, 1131),
+&"max_hp": Vector2(808, 1414)
+}
+damage_type = &"nature"
+visual_parts = PackedStringArray("Mage:2H_Staff")
+tint = Color(1.0, 0.28, 0.36, 1)
+tint_strength = 0.62
+icon = &"staff"
+class_restriction = PackedStringArray("druid")
+base_price = 983
+source_text = "Астральные пустоши, подземелье XIX"
+required_level = 198
+rank = 9
+min_rarity = 1

@@ -19,7 +19,7 @@ uniform float glow_strength = 0.0;
 
 uniform float realism = 1.0;       // 0 = flat toon colours, 1 = material shading below
 uniform float rim_amount = 0.22;
-uniform int rank = 1;              // gear rank I-VI: engraved, then glowing runes, sparks, divine filigree
+uniform int rank = 1;              // gear rank I-X: engraved, glowing runes, embers, sparks, filigree, flowing runes, nebula, heat aura, prism
 uniform vec4 rank_color : source_color = vec4(0.4, 0.85, 1.0, 1.0);
 uniform float ao_amount = 0.85;    // baked vertex-colour occlusion (see tools/import/ao_baker.gd)
 
@@ -121,7 +121,7 @@ void fragment() {
 	// gear rank finish on armour and weapons (never on skin, hair or eyes)
 	vec3 rank_emit = vec3(0.0);
 	if (rank >= 2 && m.r < 0.5 && m.g < 0.5 && m.b < 0.5) {
-		float rk = float(rank - 1);              // 1..5
+		float rk = min(float(rank - 1), 5.0);    // 1..5 (VII-X add their own layers below)
 		float field = vnoise(obj_pos * 9.0) * 0.6 + vnoise(obj_pos * 19.0) * 0.4;
 		float iso = abs(fract(field * 7.0) - 0.5);
 		float gate = smoothstep(0.42, 0.58, vnoise(obj_pos * 5.0 + vec3(3.1)));
@@ -143,12 +143,33 @@ void fragment() {
 			float star = step(0.985, hash3(cell)) * (0.5 + 0.5 * sin(TIME * 4.0 + hash3(cell + 7.0) * 40.0));
 			rank_emit += mix(rank_color.rgb, vec3(1.0), 0.6) * star * 2.0;
 		}
-		// VI: polished gold filigree and a slow divine sheen
+		// VI: polished gold filigree and a slow divine sheen (VII+: filigree in the rank metal)
 		if (rank >= 6) {
-			c = mix(c, vec3(1.0, 0.78, 0.32) * (0.8 + 0.3 * field), lines * 0.8);
+			vec3 fil = rank == 6 ? vec3(1.0, 0.78, 0.32) : mix(rank_color.rgb, vec3(1.0), 0.35);
+			c = mix(c, fil * (0.8 + 0.3 * field), lines * 0.8);
 			metal = max(metal, lines);
 			float sweep = pow(0.5 + 0.5 * sin(rel_h * 3.0 - TIME * 1.5), 12.0);
 			rank_emit += rank_color.rgb * sweep * 0.25;
+		}
+		// VII+: energy flows along the runes
+		if (rank >= 7) {
+			float flow = pow(0.5 + 0.5 * sin(field * 30.0 - TIME * 3.0), 6.0);
+			rank_emit += rank_color.rgb * lines * flow * 1.2;
+		}
+		// VIII+: a slow astral nebula drifts over the metal
+		if (rank >= 8) {
+			float neb = vnoise(obj_pos * 3.0 + vec3(0.0, TIME * 0.15, 0.0));
+			rank_emit += rank_color.rgb * smoothstep(0.55, 0.9, neb) * 0.35;
+		}
+		// IX+: a flickering heat aura on the silhouette
+		if (rank >= 9) {
+			float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+			rank_emit += rank_color.rgb * edge * (0.6 + 0.4 * sin(TIME * 5.0 + field * 6.0)) * 0.8;
+		}
+		// X: the runes shimmer through every colour
+		if (rank >= 10) {
+			vec3 prism = 0.5 + 0.5 * cos(6.2831 * (field * 2.0 + TIME * 0.25 + vec3(0.0, 0.33, 0.67)));
+			rank_emit += prism * lines * 1.4;
 		}
 		rough = mix(rough, rough * 0.7, min(rk * 0.2, 1.0));
 	}

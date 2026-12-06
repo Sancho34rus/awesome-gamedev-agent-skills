@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"offhand_dagger_r8"
+display_name = "Астральный парный кинжал"
+description = "Ранг VIII. Звёздный металл, который помнит рождение мира."
+slot = &"off_hand"
+weapon_type = &"dagger"
+base_stats = {
+&"agility": Vector2(30, 59),
+&"attack": Vector2(89, 148)
+}
+visual_parts = PackedStringArray("Rogue:Knife_Offhand")
+icon = &"dagger"
+class_restriction = PackedStringArray()
+base_price = 116
+source_text = "Хрустальные пики и Некрополь, подземелье XVIII"
+item_level = 150
+required_level = 148
+tint = Color(0.74, 0.46, 1.0, 1)
+tint_strength = 0.62
+rank = 8
+min_rarity = 1

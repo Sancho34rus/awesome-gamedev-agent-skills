@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q32_hydra_mother"
+title = "Праматерь гидр"
+description = "В Сердце топей проснулась Праматерь гидр. Пока она жива, болота будут расти и поглощать земли."
+objective = "Победить Праматерь гидр"
+kind = &"boss"
+target = &"hydra_mother"
+giver = &"marsh_warden"
+requires = PackedStringArray("q31_sunken_temple")
+min_level = 91
+xp_reward = 747917
+gold_reward = 81900
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 5
+completion_text = "Праматерь гидр повержена! Топи затихают впервые за тысячу лет."

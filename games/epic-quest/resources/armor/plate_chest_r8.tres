@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"plate_chest_r8"
+display_name = "Астральный нагрудник"
+description = "Ранг VIII. Звёздный металл, который помнит рождение мира."
+category = 1
+slot = &"chest"
+base_stats = {
+&"armor": Vector2(473, 591),
+&"max_hp": Vector2(591, 887)
+}
+visual_parts = PackedStringArray("Knight:Knight_Body")
+tint = Color(0.74, 0.46, 1.0, 1)
+tint_strength = 0.62
+icon = &"chest"
+class_restriction = PackedStringArray()
+base_price = 255
+source_text = "Хрустальные пики и Некрополь, подземелье XVIII"
+item_level = 150
+required_level = 148
+rank = 8
+min_rarity = 1

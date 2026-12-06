@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/quest_data.gd" id="1_q"]
+
+[resource]
+script = ExtResource("1_q")
+id = &"q44_eternity_dragon"
+title = "Дракон Вечности"
+description = "На Вершине Престола ждёт Дракон Вечности — сильнейшее существо всех миров. Победи его и стань легендой."
+objective = "Победить Дракона Вечности"
+kind = &"boss"
+target = &"eternity_dragon"
+giver = &"eternal_herald"
+requires = PackedStringArray("q43_eternal_guards")
+min_level = 282
+xp_reward = 4237156
+gold_reward = 253800
+item_rewards = PackedStringArray("@equipment")
+reward_rarity = 5
+completion_text = "Дракон Вечности повержен! Твоё имя теперь вписано в саму Вечность."

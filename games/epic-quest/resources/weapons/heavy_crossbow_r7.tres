@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_rk"]
+
+[resource]
+script = ExtResource("1_rk")
+id = &"heavy_crossbow_r7"
+display_name = "Древний арбалет"
+description = "Ранг VII. Сплав из затонувших кузниц первых королей."
+slot = &"main_hand"
+weapon_type = &"crossbow"
+two_handed = true
+item_level = 110
+base_stats = {
+&"attack": Vector2(306, 388),
+&"crit_damage": Vector2(0.095, 0.19)
+}
+visual_parts = PackedStringArray("Rogue:2H_Crossbow")
+icon = &"crossbow"
+class_restriction = PackedStringArray()
+base_price = 384
+source_text = "Сумрачные топи, подземелья XVI–XVII"
+required_level = 108
+tint = Color(0.35, 1.0, 0.72, 1)
+tint_strength = 0.62
+rank = 7
+min_rarity = 1

@@ -16,6 +16,8 @@ uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_e
 uniform float noise_scale = 0.045;
 uniform float bump_strength = 1.0;
 uniform float water_level = -0.9;
+uniform float cloud_shadow = 0.26;   // drifting cloud shadows (0 = off)
+uniform float glitter = 0.0;         // sparkling grains on sand / snow / crystal
 
 varying vec3 world_pos;
 varying vec3 world_nrm;
@@ -91,6 +93,16 @@ void fragment() {
 
 	// cavity darkening in the bump pits
 	col *= mix(1.0, 0.82 + 0.3 * h, near * 0.8);
+
+	// slow cloud shadows sliding over the land (two layers, soft edges)
+	vec2 cp = world_pos.xz * 0.0045 + TIME * vec2(0.0035, 0.0021);
+	float cl = texture(noise_tex, cp).r * 0.65 + texture(noise_tex, cp * 2.3 + vec2(0.4, 0.1)).r * 0.35;
+	col *= 1.0 - smoothstep(0.52, 0.68, cl) * cloud_shadow;
+
+	// grains that catch the light as the camera moves
+	float grain = texture(noise_tex, p * 1.9 + VIEW.xy * 0.035).r;
+	float glint = smoothstep(0.86, 0.95, grain) * near * max(sand_w, rock_w * 0.6);
+	EMISSION = vec3(1.0, 0.97, 0.9) * glint * glitter;
 
 	// derivative bump mapping (Mikkelsen) in view space — no tangents required
 	float hb = h * bump * bump_strength * near;

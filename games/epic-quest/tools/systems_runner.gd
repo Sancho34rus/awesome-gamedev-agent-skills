@@ -232,6 +232,8 @@ func _run() -> void:
 		await _gfx_round()
 	if _want(only, ["", "art"]):
 		await _art_round()
+	if _want(only, ["", "v17", "balance"]):
+		await _v17_round()
 	_finish()
 
 
@@ -752,7 +754,7 @@ func _fits_screen(win: Node) -> bool:
 ## "Мастерство" branch from level 40, and enough ranks for all points earned
 ## by level 100. The deep rows unlock by points in the branch.
 func _talent_depth() -> void:
-	_section("Talents up to level 100: deep rows and the mastery branch")
+	_section("Talents up to level 300: deep rows, mastery and legend branches")
 	# the next sections keep playing with the current hero: restore it after
 	var saved := GameState.to_dict()
 	var saved_q := Quests.to_dict()
@@ -764,7 +766,7 @@ func _talent_depth() -> void:
 
 
 func _talent_depth_body() -> void:
-	_check(Progression.MAX_LEVEL == 100, "the level cap is 100 (%d)" % Progression.MAX_LEVEL)
+	_check(Progression.MAX_LEVEL == 300, "the level cap is 300 (%d)" % Progression.MAX_LEVEL)
 	for cd: CharacterClassData in GameDB.classes.values():
 		var total := 0
 		var per_branch := {}
@@ -780,7 +782,7 @@ func _talent_depth_body() -> void:
 				bad.append("empty " + String(t.id))
 		var earned := (Progression.MAX_LEVEL - 1) * Progression.TALENT_POINTS_PER_LEVEL
 		_check(cd.branch_names.size() == 4 and per_branch.size() == 4, "%s: 4 talent branches (%s)" % [cd.id, ", ".join(cd.branch_names)])
-		_check(total >= earned, "%s: %d talent ranks for %d points earned by level 100" % [cd.id, total, earned])
+		_check(total >= earned, "%s: %d talent ranks for %d points earned by level 300" % [cd.id, total, earned])
 		_check(bad.is_empty(), "%s: talents have unique ids and texts %s" % [cd.id, ", ".join(bad)])
 	# rules: a peak talent needs 12 points in its branch, mastery needs level 40
 	_new_hero(&"mage", 30)
@@ -816,7 +818,7 @@ func _talent_depth_body() -> void:
 		if float(st1.get(k, 0.0)) > float(st0.get(k, 0.0)):
 			grew = true
 	_check(grew, "a mastery rank raises the hero's stats")
-	# a level-100 hero can spend every point
+	# a level-300 hero can spend every point
 	_new_hero(&"mage", 1)
 	while GameState.level < Progression.MAX_LEVEL:
 		GameState.add_xp(5000000)
@@ -829,7 +831,7 @@ func _talent_depth_body() -> void:
 			if GameState.can_rank_talent(t) and GameState.rank_talent(t):
 				spent += 1
 				progress = true
-	_check(GameState.level == 100 and pts == 99 and GameState.talent_points == 0 and spent == pts, "a level-100 hero spends all %d points (%d spent)" % [pts, spent])
+	_check(GameState.level == 300 and pts == 299 and GameState.talent_points == 0 and spent == pts, "a level-300 hero spends all %d points (%d spent)" % [pts, spent])
 
 
 # ------------------------------------------------------------------ regions 12–50
@@ -839,21 +841,25 @@ const HIGH_REGIONS := [
 	[&"burning_hell", &"last_bastion", &"hell_paladin", &"ash_lord", [&"q21_hellhounds", &"q22_citadel", &"q23_ash_lord"]],
 	[&"sky_kingdom", &"sky_harbour", &"sky_keeper", &"fallen_god", [&"q24_storm", &"q25_seraphs", &"q26_fallen_god"]],
 	[&"chaos_abyss", &"rift_camp", &"abyss_hunter", &"world_eater", [&"q27_void_hounds", &"q28_void_knights", &"q29_world_eater"]],
+	[&"twilight_marsh", &"stilt_village", &"marsh_warden", &"hydra_mother", [&"q30_bog_wolves", &"q31_sunken_temple", &"q32_hydra_mother"]],
+	[&"crystal_peaks", &"seekers_post", &"crystal_seer", &"crystal_dragon", [&"q33_crystal_wolves", &"q34_sentinels", &"q35_crystal_dragon"]],
+	[&"necropolis", &"last_chapel", &"grave_paladin", &"lich_dragon", [&"q36_ghoul_hounds", &"q37_death_knights", &"q38_lich_dragon"]],
+	[&"astral_wastes", &"star_haven", &"star_wanderer", &"star_leviathan", [&"q39_stalkers", &"q40_sentinels", &"q41_star_leviathan"]],
+	[&"eternity_throne", &"eternity_gate", &"eternal_herald", &"eternity_dragon", [&"q42_eternal_hounds", &"q43_eternal_guards", &"q44_eternity_dragon"]],
 ]
 
 
 func _high_regions() -> void:
-	_section("Regions up to level 70: desert, ice mountains, hell, sky kingdom, chaos abyss")
-	# data: every region up to 50 is playable, levels follow each other
+	_section("Regions up to level 300: desert, ice, hell, sky, chaos, marsh, crystal peaks, necropolis, astral wastes, eternity")
+	# data: every region is playable, levels follow each other up to the cap
 	var prev_max := 0
 	var playable := 0
 	for r: RegionData in GameDB.regions_sorted():
-		if r.max_level <= 70:
-			_check(r.scene_path != "" and ResourceLoader.exists(r.scene_path), "%s has a scene" % r.id)
-			_check(r.min_level <= prev_max + 1 or prev_max == 0, "%s starts where the previous region ends (%d → %d)" % [r.id, prev_max, r.min_level])
-			prev_max = r.max_level
-			playable += 1
-	_check(playable >= 7 and prev_max == 70, "seven playable regions up to level 70 (%d, max %d)" % [playable, prev_max])
+		_check(r.scene_path != "" and ResourceLoader.exists(r.scene_path), "%s has a scene" % r.id)
+		_check(r.min_level <= prev_max + 1 or prev_max == 0, "%s starts where the previous region ends (%d → %d)" % [r.id, prev_max, r.min_level])
+		prev_max = r.max_level
+		playable += 1
+	_check(playable >= 12 and prev_max == Progression.MAX_LEVEL, "twelve playable regions up to level %d (%d, max %d)" % [Progression.MAX_LEVEL, playable, prev_max])
 	for row: Array in HIGH_REGIONS:
 		var md := GameDB.get_monster(row[3])
 		_check(md != null and md.is_boss and md.display_name == GameDB.get_region(row[0]).boss_name, "%s boss %s is a real boss" % [row[0], row[3]])
@@ -867,7 +873,7 @@ func _high_regions() -> void:
 			if a.has("summon") and GameDB.get_monster(StringName(a["summon"])) == null:
 				missing.append("%s summon %s" % [m.id, a["summon"]])
 	_check(missing.is_empty(), "every monster has a model, a loot table and real summons%s" % ("" if missing.is_empty() else ": " + ", ".join(missing)))
-	_check(GameDB.monsters.size() >= 46, "the bestiary grew (%d monsters)" % GameDB.monsters.size())
+	_check(GameDB.monsters.size() >= 76, "the bestiary grew (%d monsters)" % GameDB.monsters.size())
 	# boss toughness: bosses get extra HP and damage, ordinary monsters do not
 	var bd := GameDB.get_monster(&"sand_colossus")
 	var b := Boss.new()
@@ -902,7 +908,7 @@ func _high_regions() -> void:
 		var rid: StringName = row[0]
 		var rd := GameDB.get_region(rid)
 		while GameState.level < rd.min_level:
-			GameState.add_xp(60000)
+			GameState.add_xp(maxi(60000, Progression.xp_to_next(GameState.level)))
 		GameState.refresh_region_unlocks()
 		_check(GameState.unlocked_regions.has(rid), "%s opens at level %d" % [rid, rd.min_level])
 		var err := Travel.go(rid, row[1])
@@ -935,7 +941,7 @@ func _high_regions() -> void:
 			return Vector2(p3.x, p3.z).distance_to(camp) - float(sp.get("radius")) < 26.0)
 		_check(in_camp.is_empty(), "%s: no monsters inside the camp" % rid)
 		await _secs(2.0)
-		var lo := 99
+		var lo := 9999
 		var hi := 0
 		var count := 0
 		for e in get_tree().get_nodes_in_group(&"enemies"):
@@ -949,6 +955,7 @@ func _high_regions() -> void:
 		_check(tex != null and tex.get_width() > 0, "%s: the map is painted" % rid)
 		var pois := (world.get("map_pois") as Array).filter(func(d: Dictionary) -> bool: return d.get("kind") != &"waystone")
 		_check(pois.size() >= 7, "%s: %d places on the map" % [rid, pois.size()])
+		_check(pois.filter(func(d: Dictionary) -> bool: return String(d["name"]).contains("ур.")).size() >= 6, "%s: map places show their monster levels" % rid)
 		ui.call("open_window", &"map")
 		await _frames(3)
 		_check(ui.get("current") != null, "%s: the map window opens" % rid)
@@ -1006,7 +1013,7 @@ func _feedback_round() -> void:
 			if ab.action == &"potion_hp" or ab.action == &"potion_mp":
 				potions.append(ab)
 	var gone := [&"auto_hunt", &"target_next", &"jump", &"dodge", &"ultimate", &"heavy_attack"].filter(func(a: StringName) -> bool: return shown.has(String(a)))
-	_check(gone.is_empty() and shown.has("attack") and shown.has("skill_1") and shown.has("skill_4"), "PC HUD: only attack, 4 skills and potions (%s)" % ", ".join(shown))
+	_check(gone.is_empty() and shown.has("attack") and shown.has("skill_1") and shown.has("skill_4") and shown.has("skill_5") and shown.has("skill_6"), "PC HUD: only attack, 6 skills and potions (%s)" % ", ".join(shown))
 	_check(potions.size() == 2 and absf(potions[0].get_global_rect().get_center().y - potions[1].get_global_rect().get_center().y) < 1.0, "PC HUD: potions sit in one row")
 	if potions.size() == 2:
 		_check(potions[0].get_global_rect().end.y > hud.size.y - 80.0, "PC HUD: the potion row is at the bottom")
@@ -1419,7 +1426,7 @@ func _auto_hunt_and_loot() -> void:
 		(win.get("_tabs") as TabBar).current_tab = 0   # spare talent points open the talents tab first
 		await _frames(3)
 		var toggles := win.find_children("Auto_*", "CheckButton", true, false)
-		_check(toggles.size() == 5, "%s: 5 per-skill auto switches in the skills window (%d)" % [cid, toggles.size()])
+		_check(toggles.size() == 7, "%s: 7 per-skill auto switches in the skills window (%d)" % [cid, toggles.size()])
 		for t in toggles:
 			(t as CheckButton).button_pressed = false
 		var ah := win.find_child("AutoHuntToggle", true, false) as CheckButton
@@ -1611,12 +1618,12 @@ func _items() -> void:
 # ------------------------------------------------------------------ classes
 func _class_combat(cid: StringName) -> void:
 	_section("Class %s" % cid)
-	_new_hero(cid, 20)
+	_new_hero(cid, 24)
 	var world := await _load_world()
 	var player: Player = world.get("player")
 	var combat: PlayerCombat = player.combat
 	var slots := combat.skill_slots()
-	_check(slots.filter(func(s: SkillData) -> bool: return s != null).size() == 5, "%s has 4 skills + ultimate" % cid)
+	_check(slots.filter(func(s: SkillData) -> bool: return s != null).size() == 7, "%s has 6 skills + ultimate" % cid)
 	var target := _nearest_enemy(player)
 	var casts := 0
 	var damage := 0.0
@@ -1650,7 +1657,7 @@ func _class_combat(cid: StringName) -> void:
 			await _frames(70)
 			if is_instance_valid(target):
 				damage += maxf(0.0, hp0 - target.hp) if not target.is_dead() else hp0
-	_check(casts == 10, "%s cast all skills twice (%d/10)" % [cid, casts])
+	_check(casts == 14, "%s cast all skills twice (%d/14)" % [cid, casts])
 	_check(damage > 0.0 or GameState.kills > killed0, "%s skills damaged monsters (%.0f dmg, %d kills)" % [cid, damage, GameState.kills - killed0])
 	# basic + heavy attack with real keys (after the last skill animation ends)
 	for i in 400:
@@ -1704,7 +1711,7 @@ func _do_quests(order: Array[StringName], ui: Node, player: Player) -> void:
 	for qid in order:
 		var q := GameDB.get_quest(qid)
 		while GameState.level < q.min_level:
-			GameState.add_xp(200)
+			GameState.add_xp(maxi(200, Progression.xp_to_next(GameState.level) / 4))
 		_check(Quests.state(qid) == "available", "%s available (state %s)" % [qid, Quests.state(qid)])
 		var giver := _npc(q.giver)
 		player.place_at(giver.global_position + Vector3(0, 0, 2.0), PI)
@@ -2593,11 +2600,25 @@ func _workshop_and_professions() -> void:
 	await _frames(3)
 	var sw: Node = ui.get("current")
 	var po := sw.find_child("PickupRarity", true, false) as OptionButton
-	_check(po != null and po.item_count == 4, "settings: pickup quality choice (grey / green / blue / purple)")
+	_check(po != null and po.item_count == 6, "settings: pickup quality choice (grey / green / blue / purple / gold / red)")
 	if po:
 		po.select(1)
 		po.item_selected.emit(1)
 		_check(Settings.pickup_min_rarity == 1, "choosing 'от зелёных' updates the setting")
+		po.select(4)
+		po.item_selected.emit(4)
+		var purple := ItemInstance.make(&"iron_sword", 1)
+		purple.rarity = Rarity.EPIC
+		var gold_it := ItemInstance.make(&"iron_sword", 1)
+		gold_it.rarity = Rarity.LEGENDARY
+		_check(Settings.pickup_min_rarity == 4 and not LootDrop.passes_pickup_filter(purple) and LootDrop.passes_pickup_filter(gold_it),
+			"'от золотых': purple gear stays, legendary gear is picked up")
+		po.select(5)
+		po.item_selected.emit(5)
+		var red_it := ItemInstance.make(&"iron_sword", 1)
+		red_it.rarity = Rarity.MYTHIC
+		_check(Settings.pickup_min_rarity == 5 and not LootDrop.passes_pickup_filter(gold_it) and LootDrop.passes_pickup_filter(red_it)
+			and LootDrop.passes_pickup_filter(ItemInstance.make(&"potion_health_small", 1)), "'только красные': only mythic gear, potions always")
 		po.select(old_pick)
 		po.item_selected.emit(old_pick)
 	_check(sw.find_child("ControlMode", true, false) is OptionButton, "settings: control mode choice")
@@ -2765,3 +2786,152 @@ func _finish() -> void:
 	await _frames(3)
 	OS.remove_logger(_log)
 	get_tree().quit(1 if _fails.size() > 0 else 0)
+
+
+# ------------------------------------------------------------------ update 1.7
+## Best usable gear for the current hero at its level: for every slot the
+## highest-level template it may wear, rolled epic at the hero's level.
+func _gear_up() -> void:
+	var best := {}
+	for d: ItemData in GameDB.items.values():
+		if not d.is_equipment() or d.required_level > GameState.level or not LootGenerator.usable_by_hero(d):
+			continue
+		var it := LootGenerator.create(d.id, GameState.level, 3)
+		if it == null or not GameState.can_equip(it)["ok"]:
+			continue
+		var slot := GameState.slot_for(it)
+		if slot == &"off_hand" and best.has(&"main_hand") and GameState.takes_both_hands((best[&"main_hand"] as ItemInstance).data()):
+			continue
+		var cur: ItemInstance = best.get(slot)
+		if cur == null or d.item_level > cur.data().item_level or (d.item_level == cur.data().item_level and d.rank > cur.data().rank):
+			best[slot] = it
+	GameState.equipment.clear()
+	for slot: StringName in best:
+		GameState.equipment[slot] = best[slot]
+	var progress := true
+	while progress:
+		progress = false
+		for t: TalentData in GameState.class_data().talents:
+			if GameState.can_rank_talent(t) and GameState.rank_talent(t):
+				progress = true
+
+
+func _region_monster(lvl: int, slot: int) -> MonsterData:
+	var region: RegionData = null
+	for r: RegionData in GameDB.regions_sorted():
+		if lvl >= r.min_level and lvl <= r.max_level:
+			region = r
+	var by_region := {
+		&"emerald_meadows": ["skeleton_warrior"], &"enchanted_forest": ["alpha_wolf"], &"desert_sun": ["sand_mummy"],
+		&"ice_mountains": ["frost_wolf"], &"burning_hell": ["hellhound"], &"sky_kingdom": ["sky_guardian"],
+		&"chaos_abyss": ["void_knight"], &"twilight_marsh": ["drowned_knight"], &"crystal_peaks": ["crystal_sentinel"],
+		&"necropolis": ["death_knight"], &"astral_wastes": ["star_sentinel"], &"eternity_throne": ["eternal_guard"]}
+	var ids: Array = by_region.get(region.id if region else &"", ["void_knight"])
+	var md := GameDB.get_monster(StringName(ids[mini(slot, ids.size() - 1)]))
+	return md if md else GameDB.get_monster(&"void_knight")
+
+
+func _v17_round() -> void:
+	_section("Update 1.7: balance to level 300, rank growth, new skills, grass and ambient life")
+	# rank items: a fresh rank always beats an older rank dropped at the same level
+	var r6 := GameDB.get_item(&"knight_longsword_r6")
+	var r7 := GameDB.get_item(&"knight_longsword_r7")
+	if r6 == null or r7 == null:
+		for d: ItemData in GameDB.items.values():
+			if d.rank == 7 and d.slot == &"main_hand":
+				r7 = d
+				r6 = GameDB.get_item(StringName(String(d.id).trim_suffix("_r7") + "_r6"))
+				if r6:
+					break
+	_check(r6 != null and r7 != null, "rank VI and VII versions of one weapon exist")
+	if r6 and r7:
+		var a6 := 0.0
+		var a7 := 0.0
+		for k in r6.base_stats:
+			if not (k in Stats.PERCENT):
+				a6 += ((r6.base_stats[k] as Vector2).x + (r6.base_stats[k] as Vector2).y) * 0.5 * LootGenerator.level_scale(r6, r7.item_level)
+				a7 += ((r7.base_stats[k] as Vector2).x + (r7.base_stats[k] as Vector2).y) * 0.5 * LootGenerator.level_scale(r7, r7.item_level)
+		_check(a7 > a6 and a6 > 0.0, "a rank VII %s beats rank VI dropped at level %d (%.0f > %.0f)" % [r7.display_name, r7.item_level, a7, a6])
+		_check(is_equal_approx(LootGenerator.level_scale(GameDB.get_item(StringName(String(r7.id).trim_suffix("_r7"))), 50), 1.0 + 0.11 * (50 - GameDB.get_item(StringName(String(r7.id).trim_suffix("_r7"))).item_level)) or GameDB.get_item(StringName(String(r7.id).trim_suffix("_r7"))).item_level > 50,
+			"ordinary items keep their 11%%-per-level growth")
+	_check(is_equal_approx(Enemy.high_level_mult(70), 1.0) and is_equal_approx(Enemy.high_level_dmg_mult(70), 1.0) and Enemy.high_level_mult(300) > 1.5 and Enemy.high_level_dmg_mult(300) > Enemy.high_level_mult(300) and Enemy.high_level_mult(100) < 1.4,
+		"monsters harden smoothly past level 70 (HP x%.2f / damage x%.2f at 300)" % [Enemy.high_level_mult(300), Enemy.high_level_dmg_mult(300)])
+	# balance: well-geared hero against a typical monster of its level
+	var rows: Array[String] = []
+	var bad: Array[String] = []
+	for cid: StringName in GameDB.class_order:
+		for lvl: int in [30, 70, 100, 150, 200, 250, 300]:
+			_new_hero(cid, 1)
+			while GameState.level < lvl:
+				GameState.add_xp(maxi(5000, Progression.xp_to_next(GameState.level)))
+			_gear_up()
+			var st := GameState.compute_stats(false)
+			var cd := GameState.class_data()
+			var md := _region_monster(lvl, 0)
+			var e := Enemy.new()
+			e.setup(md, lvl, 0, Vector3.ZERO)
+			e.compute_stats()
+			var power := float(st.get(&"spell_power" if cd.basic_attack.uses_spell_power else &"attack", 10.0))
+			var hit := power * cd.basic_attack.damage_mult * (1.0 + float(st.get(&"crit_chance", 0.05)) * (0.5 + float(st.get(&"crit_damage", 0.5))))
+			var res := float(md.resistances.get(cd.basic_attack.damage_type, 0.0))
+			var dealt := CombatMath.mitigate(hit, cd.basic_attack.damage_type, e.armor, res, lvl)
+			var taken := CombatMath.mitigate(e.damage * Settings.enemy_damage_mult(), md.damage_type, float(st.get(&"armor", 0.0)), CombatMath.player_resist(md.damage_type, st), lvl)
+			var to_kill := e.max_hp / maxf(dealt, 1.0)
+			var to_die := float(st.get(&"max_hp", 100.0)) / maxf(taken, 1.0)
+			rows.append("%s %d: %.1f hits to kill, %.1f hits to die" % [cid, lvl, to_kill, to_die])
+			if to_kill < 1.5 or to_kill > 45.0 or to_die < 4.0:
+				bad.append("%s %d (%.1f/%.1f)" % [cid, lvl, to_kill, to_die])
+			e.free()
+	for r in rows:
+		print("       " + r)
+	_check(bad.is_empty(), "every class stays in a fair fight from level 30 to 300 %s" % ", ".join(bad))
+	# new skills: seven per class, the druid's buff works in game
+	for cd2: CharacterClassData in GameDB.classes.values():
+		var buffs := cd2.skills.filter(func(sk: SkillData) -> bool: return sk.kind == SkillData.Kind.BUFF and not sk.is_ultimate)
+		_check(cd2.skills.size() == 7 and buffs.size() >= 1, "%s: 7 skills with a buff (%d)" % [cd2.id, cd2.skills.size()])
+	_new_hero(&"druid", 24)
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	var combat := player.combat
+	var slots := combat.skill_slots()
+	_check(slots.size() == 7 and slots[4] != null and slots[4].is_ultimate and slots[5] != null and slots[6] != null and slots[6].id == &"wild_spirit", "druid bar: ultimate in slot R, new skills on 5 and 6")
+	var as0 := GameState.get_stat(Stats.ATTACK_SPEED)
+	combat.cooldowns.clear()
+	player.restore_mana(99999.0)
+	await _tap_key(KEY_6)
+	await _frames(40)
+	_check(combat.cooldowns.has(&"wild_spirit") and (player.get("_buffs") as Dictionary).has(&"wild_spirit"), "key 6 casts «Дух дикой природы» and the buff is on")
+	_check(GameState.get_stat(Stats.ATTACK_SPEED) > as0 + 0.15, "the druid buff raises attack speed (%.2f -> %.2f)" % [as0, GameState.get_stat(Stats.ATTACK_SPEED)])
+	for i in 200:
+		if not combat.is_attacking():
+			break
+		await get_tree().process_frame
+	await _tap_key(KEY_5)
+	await _frames(40)
+	_check(combat.cooldowns.has(&"thorn_storm"), "key 5 casts «Терновый вихрь»")
+	var hud: Node = (world.get("ui") as Node).get("hud")
+	var shown := {}
+	for c in hud.find_children("*", "ActionButton", true, false):
+		if (c as Control).is_visible_in_tree():
+			shown[String((c as ActionButton).action)] = true
+	_check(shown.has("skill_5") and shown.has("skill_6"), "the HUD shows buttons for skills 5 and 6")
+	# graphics: grass patches and ambient life in the meadows
+	Settings.apply_preset(2)
+	await _frames(60)
+	var grass: GrassField = world.get("grass")
+	_check(grass != null and grass.patch_count() >= 3, "living grass grows around the hero (%d patches)" % (grass.patch_count() if grass else 0))
+	if grass:
+		var mm_total := 0
+		for mi in grass.get_children():
+			mm_total += (mi as MultiMeshInstance3D).multimesh.instance_count
+		_check(mm_total > 300, "grass tufts: %d" % mm_total)
+		_check(grass.meadow(0.0, 0.0) == 0.0 or world.call("grass_blocked", 0.0, 0.0), "no grass inside the village square")
+	var life: AmbientLife = world.get("life")
+	_check(life != null and life.emitter_count() >= 2, "butterflies and light motes fly in the meadows (%d emitters)" % (life.emitter_count() if life else 0))
+	_check(world.find_child("Vignette", false, false) != null, "the soft vignette layer is there")
+	Settings.apply_preset(0)
+	await _frames(10)
+	_check(grass == null or not grass.visible, "grass is off on the lowest preset")
+	_check(life == null or life.emitter_count() == 0, "ambient life is off on the lowest preset")
+	Settings.apply_preset(2)
+	_no_errors("update 1.7")

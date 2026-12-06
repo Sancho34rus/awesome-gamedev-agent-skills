@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_sk"]
+
+[resource]
+script = ExtResource("1_sk")
+id = &"arcane_orb_skill"
+display_name = "Чародейская сфера"
+description = "Медленная сфера пробивает до {cnt} врагов: {dmg} урона каждому и замедление."
+icon = &"arcane"
+color = Color(0.75, 0.5, 1.0, 1)
+unlock_level = 12
+kind = 3
+cooldown = 8.0
+cost = 24.0
+damage_mult = 2.4
+uses_spell_power = true
+damage_type = &"arcane"
+reach = 24.0
+projectile_speed = 13.0
+count = 8
+status = &"slow"
+status_chance = 0.5
+status_duration = 2.0
+animation = &"Spellcast_Long"
+impact_delay = 0.35
+vfx = &"arcane_orb"
+sound = &"cast_heavy"
