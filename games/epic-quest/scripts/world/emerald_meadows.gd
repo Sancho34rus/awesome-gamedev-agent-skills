@@ -589,19 +589,19 @@ func _force_foliage(mesh: Mesh, wind: float) -> Mesh:
 func _build_gameplay() -> void:
 	# townsfolk
 	add_npc(&"elder", "Староста Мирон", "Глава деревни", &"mage",
-		{"gender": "male", "hair_style": 3, "hair_color": "dcdce8", "skin_color": "eab394", "body": "sturdy", "beard": 3, "outfit": 3, "brows": 1},
+		{"ears": 0, "gender": "male", "hair_style": 3, "hair_color": "dcdce8", "skin_color": "eab394", "body": "sturdy", "beard": 3, "outfit": 3, "brows": 1},
 		-3, -13.5, 0, PackedStringArray(), "Добро пожаловать в Дубраву, путник. Нам очень нужна помощь.")
 	add_npc(&"alchemist", "Алхимик Лира", "Зелья и травы", &"druid",
-		{"gender": "female", "hair_style": 2, "hair_color": "b5652b", "skin_color": "fde0cf", "eye_color": "3f8f3a", "accessory": 1, "paint": 3, "outfit": 1},
+		{"ears": 0, "gender": "female", "hair_style": 2, "hair_color": "b5652b", "skin_color": "fde0cf", "eye_color": "3f8f3a", "accessory": 1, "paint": 3, "outfit": 1},
 		-21, 7, 90, PackedStringArray(["shop_potions", "alchemy"]), "Травы лугов творят чудеса. Нужны зелья?")
 	add_npc(&"blacksmith", "Кузнец Горан", "Кузница и улучшения", &"berserker",
-		{"gender": "male", "hair_style": 2, "hair_color": "2a1c14", "skin_color": "d69a72", "body": "sturdy", "beard": 1, "height": 2, "brows": 2},
+		{"ears": 0, "gender": "male", "hair_style": 2, "hair_color": "2a1c14", "skin_color": "d69a72", "body": "sturdy", "beard": 1, "height": 2, "brows": 2},
 		12, -7.5, -56, PackedStringArray(["forge"]), "Огонь горячий, молот тяжёлый. Что будем ковать?")
 	add_npc(&"merchant", "Торговка Марфа", "Оружие и доспехи", &"archer",
-		{"gender": "female", "hair_style": 1, "hair_color": "e8c27a", "skin_color": "f4c8b0", "accessory": 4, "face": 2, "outfit": 3},
+		{"ears": 0, "gender": "female", "hair_style": 1, "hair_color": "e8c27a", "skin_color": "f4c8b0", "accessory": 4, "face": 2, "outfit": 3},
 		10, 6.5, -123, PackedStringArray(["shop_gear"]), "Лучшие товары от Дубравы до самых гор!")
 	add_npc(&"captain", "Капитан Борис", "Стража Дубравы", &"knight",
-		{"gender": "male", "hair_style": 1, "hair_color": "6b3a1e", "skin_color": "f4c8b0", "body": "athletic", "beard": 2, "height": 2, "show_helmet": false},
+		{"ears": 0, "gender": "male", "hair_style": 1, "hair_color": "6b3a1e", "skin_color": "f4c8b0", "body": "athletic", "beard": 2, "height": 2, "show_helmet": false},
 		28, 6.5, -90, PackedStringArray(), "Стража всегда начеку. Но против орков нас слишком мало.")
 	add_npc(&"priestess", "Жрица Агния", "Благословения храма", &"mage",
 		{"gender": "female", "hair_style": 0, "hair_color": "f2e3b5", "skin_color": "fde0cf", "eye_color": "8fd0ff", "accessory": 2, "face": 1, "ears": 1, "outfit": 0},

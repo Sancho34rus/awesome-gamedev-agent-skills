@@ -85,6 +85,18 @@ func _configs(set_name: String) -> Array:
 				lf["hair_style"] = sp[2]
 				lf.merge(sp[3], true)
 				list.append({"name": "%s_%s" % [sp[0], sp[1]], "look": lf, "class": &"archer", "eq": {}, "anim": "Idle", "time": 0.4, "hide_helmet": true})
+		"npcs":
+			# townsfolk exactly as the world builds them (emerald meadows + forest)
+			GameState.create_character("T", &"knight", GameState.default_appearance())
+			for wp: String in ["res://scenes/worlds/emerald_meadows.tscn", "res://scenes/worlds/enchanted_forest.tscn"]:
+				var w: Node = load(wp).instantiate()
+				add_child(w)
+				for npc in get_tree().get_nodes_in_group(&"npcs"):
+					if list.size() < 12 and not list.any(func(x: Dictionary) -> bool: return x["name"] == String(npc.get("display_name"))):
+						list.append({"name": String(npc.get("display_name")), "look": npc.call("appearance_full"), "class": npc.get("class_look"),
+							"eq": {}, "anim": String(npc.get("idle_anim")), "time": 0.6})
+				remove_child(w)
+				w.free()
 		"helmets":
 			for g2: String in ["female", "male"]:
 				for c: StringName in CLASSES:

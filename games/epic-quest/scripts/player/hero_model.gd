@@ -116,7 +116,7 @@ static func npc_flavor(base: Dictionary, seed_value: int) -> Dictionary:
 	rng.seed = seed_value
 	var male := String(base.get("gender", "female")) == "male"
 	var f := {"brows": rng.randi() % BROWS.size(), "outfit": rng.randi() % OUTFITS.size(), "height": [0, 1, 1, 2][rng.randi() % 4],
-		"ears": [0, 0, 0, 1, 2][rng.randi() % 5], "show_helmet": rng.randf() < 0.3}
+		"ears": [0, 0, 0, 0, 0, 0, 1, 2][rng.randi() % 8], "show_helmet": rng.randf() < 0.3}
 	if male:
 		f["beard"] = [0, 1, 2, 3, 3][rng.randi() % 5]
 		f["face"] = 0
