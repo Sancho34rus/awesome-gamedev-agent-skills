@@ -1,52 +1,63 @@
-# Mage (female) — Lady Seraphine, original model + light rig
+# Mage (female) — Lady Seraphine, game-ready pose + rig (v7)
 
-**Since v6 the heroine is the original, unmodified "Lady Seraphine, elegant aristocrat"** — the art director
-preferred the untouched model to all of our edits (the v5 head graft was rejected).
+**v7: the original "Lady Seraphine, elegant aristocrat" turned into a normal game model** — head facing forward,
+arms straight down at her sides, a straight stance on both feet. **Face and bust are not modified** (same geometry
+and texture; the head is only rotated as a rigid piece).
 
 Model: **"Lady Seraphine, elegant aristocrat"** by **XRProfXR** (https://sketchfab.com/pinckneyb),
 https://sketchfab.com/3d-models/lady-seraphine-elegant-aristocrat-d168b630f4c2417d8b392ee37383cae3 ,
 licensed **CC-BY-4.0** (http://creativecommons.org/licenses/by/4.0/).
 
-**Changes made** (appearance untouched):
-- moved into the game character frame: rotated to face −Y, uniformly scaled ×0.948 to 1.80 m (in heels), feet on the floor;
+**Changes made**:
+- moved into the game character frame: rotated to face −Y, uniformly scaled ×0.948, feet on the floor;
 - the four identical TEXCOORD sets merged into one; the four 65k-vertex glTF primitives joined into one mesh;
-- added a 65-bone skeleton (same bone names / hierarchy as the shared UAL hero rig) fitted to her pose, with procedural skin weights;
-- added 13 animation clips (retargeted from the shared hero clips + 2 new);
+- 65-bone skeleton (bone names / hierarchy of the shared UAL hero rig) fitted to her scan pose, procedural skin weights
+  (dress-aware; hard weights for the head, arms, hands and bare legs because the legs cross at the knees in the scan);
+- **re-posed into a game rest pose** (`straighten()` in `seraphine_rig.py`, settings in `seraphine_joints.json → straighten`):
+  - head turned from her over-the-shoulder look to the front (yaw 58°, roll 5.5°, 40 % on the neck);
+  - arms brought from behind her back down to her sides; legs straightened, feet turned forward and both on the floor
+    (her left leg is 6.8 % longer in bone length so both soles touch the ground once straight);
+  - the scan was one fused surface, so the arms were glued to the back and dress: the skin "webs" between arms and back,
+    the stretched triangles and loose shards are removed (≈13.4k faces) and the 208 resulting holes are closed with
+    patches textured from the same material (skin on the arms, dress on the dress); the mesh is watertight again
+    (0 boundary edges);
+- 13 animation clips retargeted from the shared hero clips (arms now move);
 - LOD1 / LOD2: decimated copies with downscaled copies of the original textures.
-Mesh, UVs, material and the three original texture files (8K base colour JPEG, 4K metallic-roughness PNG, 4K normal JPEG) are unchanged; in LOD0 the texture bytes are copied 1:1 from the source file.
+UVs, material and the three original texture files (8K base colour JPEG, 4K metallic-roughness PNG, 4K normal JPEG)
+are unchanged; in LOD0 the texture bytes are copied 1:1 from the source file.
 
-Built by `tools/art/mage_ref/seraphine_rig.py` (Blender 5.0, ~3 min):
-`LD_LIBRARY_PATH=… SERAPHINE_GLB=<lady_seraphine_elegant_aristocrat.glb> python3 tools/art/mage_ref/seraphine_rig.py`.
-Joint positions: `seraphine_joints.json`; weights: `seraphine_weights.py` (numpy, testable outside Blender).
+Built by `tools/art/mage_ref/seraphine_rig.py` (Blender 5.0, ~4.5 min):
+`LD_LIBRARY_PATH=… SERAPHINE_GLB=<lady_seraphine_elegant_aristocrat.glb> python3 tools/art/mage_ref/seraphine_rig.py`
+(`STRAIGHT_ONLY=<out.blend>` stops after the re-pose for inspection).
+Joint positions and pose settings: `seraphine_joints.json`; weights: `seraphine_weights.py` (numpy, testable outside Blender).
 
 ## Rig
-- Skeleton: 65 bones (root → pelvis → spine_01..03 → neck_01 → Head, clavicles, arms, 5 fingers × 3, thighs, calves, feet, balls), rest pose = her original pose.
-- Weights: head + hair → Head (neck blend); torso → pelvis/spine by height; legs → thigh/calf/foot/ball (the stiletto heel is part of the foot);
-  the dress blends between the two thighs and the pelvis (the farther from the legs, the more pelvis);
-  **arms and hands are rigid to spine_03**, so they stay clasped behind her back in every clip.
-- Clips: **Idle** (her original pose + breathing/sway), **Walking_A**, **Running_A**, **Look_Around** (new: torso + head turn from her over-the-shoulder look to the front/left),
-  Jump_Full_Short, Dodge_Forward, Spellcasting, Spellcast_Raise, Spellcast_Shoot, 2H_Melee_Attack_Chop, Hit_A, Death_A, Cheer.
-  Retargeting: legs copy the shared clips' leg directions, feet keep her heel pitch, the torso takes 45–80 % of the shared torso motion (keeps her upright).
-- Known limits (accepted): the dress stretches on big leg motions (running, jumping, dodging); no cloth simulation; the arms never move, so
-  attack / cast clips show only body and leg motion; the staff (`mage_staff_*`) cannot be held.
+- Skeleton: 65 bones (root → pelvis → spine_01..03 → neck_01 → Head, clavicles, arms, 5 fingers × 3, thighs, calves, feet, balls),
+  rest pose = the straightened game pose.
+- Clips: Idle, Walking_A, Running_A, Jump_Full_Short, Dodge_Forward, Spellcasting, Spellcast_Raise, Spellcast_Shoot,
+  2H_Melee_Attack_Chop, Hit_A, Death_A, Cheer, Look_Around.
+- Known limits: the scan never showed the inner arms, armpits and the back behind her clasped hands, so those areas
+  are reconstructed patches — up close there are small texture seams in the armpits and a blurrier dress print on the
+  upper back (original scan texture); the dress stretches on big leg motions (no cloth simulation); fingers are
+  part of a fused fist (finger bones follow the hand).
 
 ## Files
-- `glb/mage_female_LOD0.glb` (72 MB — original mesh + original textures), `glb/mage_female_LOD1.glb` (26 MB), `glb/mage_female_LOD2.glb` (10 MB).
+- `glb/mage_female_LOD0.glb` (72 MB — original mesh + original textures), `glb/mage_female_LOD1.glb` (25 MB), `glb/mage_female_LOD2.glb` (10 MB).
 - `glb/mage_staff_LOD{0,1,2}.glb` — the procedural staff from the earlier mage (built by `build.py`), unchanged.
 - `textures/` — the staff/outfit textures of the procedural mage (`build.py`); not used by Seraphine.
 
 ## Counts
 | LOD | mesh | tris | verts | material / draw calls | textures |
 |---|---|---|---|---|---|
-| LOD0 | Seraphine | 379 972 | 211 480 | material_0, 1 | 8K / 4K / 4K (original) |
-| LOD1 | Seraphine_LOD1 | 75 994 | — | 1 | 4K |
-| LOD2 | Seraphine_LOD2 | 27 357 | — | 1 | 2K |
+| LOD0 | Seraphine | 385 823 | 210 007 | material_0, 1 | 8K / 4K / 4K (original) |
+| LOD1 | Seraphine_LOD1 | 77 159 | 48 793 | 1 | 4K |
+| LOD2 | Seraphine_LOD2 | 27 775 | 20 280 | 1 | 2K |
 
 Texture VRAM (Godot VRAM-compressed, with mips), approx.: LOD0 ≈ 77 MB, LOD1 ≈ 43 MB, LOD2 ≈ 11 MB. Material is opaque, double-sided (as in the source).
 
 ## Godot 4.7.2 import check
 All three LODs import without errors: `Skeleton3D` 65 bones, mesh skinned, `AnimationPlayer` with 13 clips, material `material_0` with albedo/normal/metal-roughness textures.
-50 animated instances: 0.55 / 0.49 / 0.51 ms CPU per frame (LOD0/1/2) (animation + scene, headless; GPU cost not measurable without a GPU).
+50 animated instances: 6.98 / 6.86 / 6.86 ms CPU per frame (LOD0/1/2) vs 6.85 ms for the empty scene in the same headless run, i.e. ≈0.1 ms for 50 skinned instances (GPU cost not measurable without a GPU).
 
 ## History (procedural mage v1–v5, replaced)
 `build.py` still builds the procedural mage (outfit, staff, v5 head graft with `graft_head.py`, or `MAGE_HEAD=procedural`), but its body GLBs are no longer the delivered character.

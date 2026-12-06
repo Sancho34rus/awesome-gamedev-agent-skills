@@ -57,6 +57,10 @@ for s in "lr":
     MODE["calf_" + s] = "abs"
     MODE["foot_" + s] = "local"
     MODE["ball_" + s] = "local"
+    MODE["clavicle_" + s] = "world"
+    for b in ("upperarm_", "lowerarm_", "hand_"):
+        MODE[b + s] = "arm"
+HREF = {}          # bone orientation equivalent to the UAL rest pose (from the fitted, un-straightened rig)
 
 
 # ------------------------------------------------------------------ helpers
@@ -110,6 +114,14 @@ def join_meshes(meshes, objs, F):
                 nd.uv_map = uvs[0]
     for nm in uvs[1:]:
         ob.data.uv_layers.remove(ob.data.uv_layers[nm])
+    # weld the copies glTF makes at UV seams / primitive splits (UVs stay per corner,
+    # so nothing visible changes - but the surface becomes one connected mesh)
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    nv = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    print("WELD", nv, "->", len(bm.verts))
+    bm.to_mesh(ob.data); bm.free()
     return ob
 
 
@@ -223,7 +235,35 @@ def skin(ob, arm, J_src, F, o, s):
     Psrc = P / s + np.array(o)              # back to the source-aligned frame of the joint file
     C = base_color_samples(ob)
     bones, W, info = sw.compute(Psrc, C, J_src)
+    W0 = W
     W = sw.smooth(W, Fi, Psrc, iters=4, factor=0.5)
+    # hard cut between arm and dress: arm cores and the dress keep their unsmoothed
+    # weights, so arm weight never bleeds into fabric the scan fused onto the arm
+    acols = [i for i, b in enumerate(bones) if b.split("_")[0] in ("upperarm", "lowerarm", "hand")]
+    bled = W[:, acols].sum(1) > 1e-3
+    hard = (info["arm"] > 0.99) | (info["dress"] & (info["arm"] < 0.01) & bled)
+    # bare legs: crisp left/right + thigh/calf split, no bleeding from the dress or the
+    # other leg (the scan's legs cross at the knees)
+    hard |= info["leg_skin"] & (info["arm"] < 0.01)
+    W[hard] = W0[hard]
+    # away from the shoulders the arm/body split must be binary: a half-weighted strip
+    # of fused skin would float between the straightened arm and the torso
+    for sd in ("l", "r"):
+        cols = [bones.index(b + sd) for b in ("upperarm_", "lowerarm_", "hand_")]
+        sh = np.asarray(J_src["upperarm_" + sd], float)
+        far_sh = np.linalg.norm(Psrc - sh, axis=1) > 0.09
+        aw = W[:, cols].sum(1)
+        mid = far_sh & (aw > 1e-3) & (aw < 0.999)
+        to_arm = mid & (aw >= 0.5)
+        to_body = mid & (aw < 0.5)
+        other = [i for i in range(len(bones)) if i not in cols]
+        W[np.ix_(to_arm, other)] = 0
+        W[np.ix_(to_body, cols)] = 0
+        print("SKIN binary arm split", sd, int(to_arm.sum()), int(to_body.sum()))
+    s_ = W.sum(1, keepdims=True)
+    emp = s_[:, 0] < 1e-6
+    W[emp] = W0[emp]
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
     W = sw.limit(W, 4)
     write_groups(ob, bones, W)
     m = ob.modifiers.new("Armature", "ARMATURE")
@@ -277,6 +317,8 @@ def solve_pose(arm, H0, U0, U, Uref, idle_mode, params):
         mode = MODE.get(n)
         if idle_mode and mode in ("abs", "local"):
             mode = "world"
+        if mode == "arm":
+            mode = "abs"
         R0 = Hb.to_3x3()
         if mode is None:
             # arms, clavicles, fingers: keep the rest relation to the parent
@@ -289,8 +331,7 @@ def solve_pose(arm, H0, U0, U, Uref, idle_mode, params):
             if mode == "world":
                 Rn = D @ R0
             elif mode == "abs":
-                q = Hb.col[1].xyz.normalized().rotation_difference(U0[n].col[1].xyz.normalized())
-                Rn = D @ q.to_matrix() @ R0
+                Rn = U[n].to_3x3() @ U0[n].to_3x3().inverted() @ HREF[n]
             else:  # local: UAL change relative to the parent, applied on top of her parent
                 Dp = U[p].to_3x3() @ Uref[p].to_3x3().inverted()
                 Dloc = Dp.inverted() @ D
@@ -336,6 +377,553 @@ def new_action(arm, name):
     act = bpy.data.actions.new(name)
     ad.action = act
     return act
+
+
+def compute_href(arm, ual):
+    U0 = rest_mats(ual)
+    for b in arm.data.bones:
+        H = b.matrix_local.to_3x3()
+        q = H.col[1].normalized().rotation_difference(U0[b.name].col[1].xyz.normalized())
+        HREF[b.name] = q.to_matrix() @ H
+
+
+def arm_membership(ob):
+    n = len(ob.data.vertices)
+    w = np.zeros(n)
+    ids = {g.index for g in ob.vertex_groups if g.name.split("_")[0] in ("upperarm", "lowerarm", "hand")}
+    for v in ob.data.vertices:
+        for g in v.groups:
+            if g.group in ids:
+                w[v.index] += g.weight
+    return w
+
+
+def _tex_small():
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    raw = read_glb_images(SER_GLB)[0]
+    return np.asarray(Image.open(io.BytesIO(raw)).convert("RGB").resize((1024, 1024)), np.float32) / 255.0
+
+
+def _sample(tex, uvs):
+    n = tex.shape[0]
+    u = np.clip((uvs[:, 0] % 1.0) * (n - 1), 0, n - 1).astype(int)
+    v = np.clip((uvs[:, 1] % 1.0) * (n - 1), 0, n - 1).astype(int)
+    return tex[n - 1 - v, u]
+
+
+def patch_hole(bm, loop_verts, uv, tex, axes=None, armv=None):
+    """Close one simple hole (ordered border vertices) with a smooth membrane and
+    give it a continuous piece of the texture: UVs from an affine fit (border plane
+    -> UV) over the longest seam-free stretch of the border, checked against the
+    border colour (fallback: nearest border UV)."""
+    import bmesh
+    border = list(loop_verts)
+    bset = set(border)
+    bco = np.array([v.co[:] for v in border])
+    buv = {}
+    for v in border:
+        for l in v.link_loops:
+            buv[v] = l[uv].uv.copy(); break
+    edges = []
+    for i in range(len(border)):
+        e = bm.edges.get((border[i], border[(i + 1) % len(border)]))
+        if e is None:
+            print("PATCH fail: no edge", len(border))
+            return False
+        edges.append(e)
+    res = bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+    faces = list(res["faces"])
+    if not faces:
+        try:
+            faces = [bm.faces.new(border)]
+            # take the material / smooth flag of a neighbour
+            nbf = next(f for v in border for f in v.link_faces if f is not faces[0])
+            faces[0].material_index = nbf.material_index
+        except Exception as ex:          # noqa: BLE001
+            print("PATCH fail:", ex, len(border), np.round(bco.mean(0), 3))
+            return False
+    faces = list(bmesh.ops.triangulate(bm, faces=faces, quad_method="BEAUTY", ngon_method="BEAUTY")["faces"])
+    ext = float(np.ptp(bco, axis=0).max())
+    if ext > 0.012:
+        for _ in range(4):
+            fs = set(faces)
+            inner_e = list({e for f in faces for e in f.edges if all(g in fs for g in e.link_faces)})
+            if inner_e:
+                r = bmesh.ops.beautify_fill(bm, faces=faces, edges=inner_e)
+                faces = [f for f in faces if f.is_valid] + [g for g in r["geom"] if isinstance(g, bmesh.types.BMFace)]
+                faces = list(set(faces))
+            big = [f for f in faces if f.calc_area() > 1.5e-5]
+            if not big:
+                break
+            r = bmesh.ops.poke(bm, faces=big)
+            faces = list({f for f in faces if f.is_valid} | set(r["faces"]))
+        inner = {v for f in faces for v in f.verts} - bset
+        for _ in range(60):
+            new = {}
+            for v in inner:
+                nb = [e.other_vert(v).co for e in v.link_edges]
+                new[v] = sum(nb, Vector()) / len(nb)
+            for v, c in new.items():
+                v.co = c
+        # holes on an arm: the membrane spans the open trough flat ("fin"); push it out
+        # onto the arm's cylinder (radius interpolated from the border)
+        if axes and armv is not None and inner and np.mean([armv.get(v, 0) for v in border]) > 0.5:
+            def axis_pt(co):
+                best = None
+                for a_, b_ in axes:
+                    ab = b_ - a_
+                    t = min(max((co - a_).dot(ab) / max(ab.dot(ab), 1e-9), 0.0), 1.0)
+                    q = a_ + ab * t
+                    d = (co - q).length
+                    if best is None or d < best[0]:
+                        best = (d, q)
+                return best
+            brad = [(v.co.copy(), axis_pt(v.co)[0]) for v in border]
+            for v in inner:
+                d, q = axis_pt(v.co)
+                ws = [(1.0 / max((v.co - bc).length, 1e-4) ** 2, r) for bc, r in brad]
+                r = sum(w * r for w, r in ws) / sum(w for w, _ in ws)
+                dv = v.co - q
+                if dv.length > 1e-6:
+                    v.co = q + dv.normalized() * r
+            for _ in range(5):
+                new = {}
+                for v in inner:
+                    nb = [e.other_vert(v).co for e in v.link_edges]
+                    new[v] = v.co * 0.5 + sum(nb, Vector()) / len(nb) * 0.5
+                for v, c in new.items():
+                    v.co = c
+    c0 = bco.mean(0)
+    _, _, vt = np.linalg.svd(bco - c0)
+    ax = vt[:2]
+
+    def proj(co):
+        return (np.asarray(co) - c0) @ ax.T
+    nb_ = len(border)
+    d3 = np.array([(border[i].co - border[(i + 1) % nb_].co).length for i in range(nb_)])
+    du = np.array([(buv[border[i]] - buv[border[(i + 1) % nb_]]).length for i in range(nb_)])
+    rat = du / np.maximum(d3, 1e-6)
+    seam = rat > max(4 * np.median(rat), 1e-3)
+    chains, curc = [], []
+    start = int(np.argmax(seam)) + 1 if seam.any() else 0
+    for k in range(nb_):
+        i = (start + k) % nb_
+        curc.append(border[i])
+        if seam[i]:
+            chains.append(curc); curc = []
+    if curc:
+        chains.append(curc)
+    chain = max(chains, key=len)
+    loops_all = [l for f in faces for l in f.loops]
+    Pp = np.array([proj(l.vert.co) for l in loops_all])
+    ok = False
+    # donor: the largest UV-continuous island of the surface around the hole; an
+    # affine map (hole plane -> UV) fitted over it continues its texture into the hole
+    fset = set(faces)
+    rad = max(0.03, 0.8 * ext)
+    ring = set()
+    front = {f for v in border for f in v.link_faces if f not in fset}
+    while front:
+        ring |= front
+        nxt = set()
+        for f in front:
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in ring and g not in fset and (g.calc_center_median() - Vector(c0)).length < rad:
+                        nxt.add(g)
+        front = nxt
+    def cont(e):
+        fa, fb = e.link_faces
+        ua = {l.vert: l[uv].uv for l in fa.loops}
+        ub = {l.vert: l[uv].uv for l in fb.loops}
+        return all((ua[v] - ub[v]).length < 1e-5 for v in e.verts)
+    islands, seen = [], set()
+    for f in ring:
+        if f in seen:
+            continue
+        isl, st = [], [f]; seen.add(f)
+        while st:
+            g = st.pop(); isl.append(g)
+            for e in g.edges:
+                if len(e.link_faces) != 2:
+                    continue
+                h = e.link_faces[0] if e.link_faces[1] is g else e.link_faces[1]
+                if h in ring and h not in seen and cont(e):
+                    seen.add(h); st.append(h)
+        islands.append(isl)
+    islands.sort(key=len, reverse=True)
+
+    def cls(uvs):
+        C = _sample(tex, np.asarray(uvs))
+        return np.where(sw.is_dress(C), 1, np.where(sw.is_skin(C), 2, 0))
+    bc = np.bincount(cls([buv[v][:] for v in border]), minlength=3)
+    want = int(np.argmax(bc))
+    arm_hole = bool(axes and armv is not None and np.mean([armv.get(v, 0) for v in border]) > 0.5)
+    if arm_hole:
+        want = 2   # holes on the arms are bare skin, never the dress / strap next to them
+    best = None
+    for isl in islands[:6]:
+        if len(isl) < 12:
+            break
+        Y = np.array([l[uv].uv[:] for g in isl for l in g.loops])
+        ic = np.bincount(cls(Y), minlength=3)
+        if np.argmax(ic) != want:
+            continue
+        X = np.array([proj(l.vert.co) for g in isl for l in g.loops])
+        Xa = np.c_[X, np.ones(len(X))]
+        Mf, *_ = np.linalg.lstsq(Xa, Y, rcond=None)
+        U0 = np.c_[Pp, np.ones(len(Pp))] @ Mf
+        # slide the patch over the donor island until it lands on the right material
+        cands = [np.zeros(2)] + [Y[k] - U0.mean(0) for k in np.linspace(0, len(Y) - 1, 40).astype(int)]
+        for off in cands:
+            U = U0 + off
+            frac = (cls(U) == want).mean()
+            if best is None or frac > best[0]:
+                best = (frac, U)
+            if frac > 0.97:
+                break
+        if best[0] > 0.97:
+            break
+    if best is not None and best[0] > 0.85:
+        U = best[1]; ok = True
+    if not ok:
+        # nearest border UV - only from border vertices of the hole's own material
+        bl = [v for v in border]
+        bcls = cls([buv[v][:] for v in bl])
+        src = [v for v, c in zip(bl, bcls) if c == want] or chain
+        cp = np.array([v.co[:] for v in src])
+        U = np.array([buv[src[int(np.argmin(((cp - np.asarray(l.vert.co)) ** 2).sum(1)))]][:] for l in loops_all])
+    if arm_hole:
+        # any corner that still lands off skin snaps to the nearest skin border texel
+        U = np.array(U, float)
+        bad_c = cls(U) != 2
+        sk = [v for v in border if cls([buv[v][:]])[0] == 2]
+        if bad_c.any() and sk:
+            sp = np.array([v.co[:] for v in sk])
+            for k in np.nonzero(bad_c)[0]:
+                co = np.asarray(loops_all[k].vert.co)
+                U[k] = buv[sk[int(np.argmin(((sp - co) ** 2).sum(1)))]][:]
+    for l, u in zip(loops_all, U):
+        l[uv].uv = (float(u[0]), float(u[1]))
+    pl = bm.faces.layers.int.get("patch")
+    for f in faces:
+        f.smooth = True
+        f[pl] = 1 if ok else 2
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    return True
+
+
+def _clean_borders(bm):
+    """make every hole border a simple loop: strip faces hanging on by one edge and
+    the fans around bow-tie vertices."""
+    import bmesh
+    for _ in range(20):
+        kill = set()
+        for f in bm.faces:
+            if sum(1 for e in f.edges if e.is_boundary) >= 2:
+                kill.add(f)
+        for v in bm.verts:
+            if not v.link_faces:
+                continue
+            nb = sum(1 for e in v.link_edges if e.is_boundary)
+            if nb > 2 or any(len(e.link_faces) > 2 for e in v.link_edges):
+                kill.update(v.link_faces)
+        if not kill:
+            break
+        bmesh.ops.delete(bm, geom=list(kill), context="FACES")
+        loose = [v for v in bm.verts if not v.link_faces]
+        bmesh.ops.delete(bm, geom=loose, context="VERTS")
+
+
+def _border_loops(bm):
+    seen = set()
+    loops = []
+    for e in bm.edges:
+        if not e.is_boundary or e in seen:
+            continue
+        v0 = e.verts[0]; cur = e.verts[1]; prev_e = e
+        seq = [v0]; seen.add(e)
+        okk = True
+        while cur is not v0:
+            seq.append(cur)
+            nxt = [x for x in cur.link_edges if x.is_boundary and x is not prev_e]
+            if len(nxt) != 1 or len(seq) > 20000:
+                okk = False; break
+            prev_e = nxt[0]; seen.add(prev_e)
+            cur = prev_e.other_vert(cur)
+        if okk and len(seq) >= 3:
+            loops.append(seq)
+    return loops
+
+
+def imprint_mask(bm, P0, armw, segs, tex):
+    """body vertices that carry the texture of the hands / forearms where the scan
+    fused them onto the skirt (anything non-dress coloured next to where the
+    forearms and fists were, below the elbows)."""
+    uv = bm.loops.layers.uv.active
+    n = len(P0)
+    uvs = np.zeros((n, 2))
+    for v in bm.verts:
+        for l in v.link_loops:
+            uvs[v.index] = l[uv].uv[:]; break
+    C = _sample(tex, uvs)
+    d = np.full(n, 9.0)
+    zmax = -9.0
+    for a, b in segs:
+        a = np.asarray(a); b = np.asarray(b)
+        ab = b - a
+        t = np.clip(((P0 - a) @ ab) / max(ab @ ab, 1e-9), 0, 1)
+        d = np.minimum(d, np.linalg.norm(P0 - (a + t[:, None] * ab), axis=1))
+        zmax = max(zmax, a[2], b[2])
+    return (d < 0.10) & (armw < 0.05) & (~sw.is_dress(C)) & (P0[:, 2] < zmax)
+
+
+def repair_mesh(me, P0, P1, armw, segs=(), axes=None, arm_groups=(), shoulders=None, web_dist=0.035):
+    """After separating the arms from the body: delete the triangles that bridged
+    arm and dress in the fused scan (they stretch), drop the loose shards and close
+    the holes the arms leave behind with flat patches (UVs from the hole border)."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me)
+    bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
+    tex = _tex_small()
+    imp_m = imprint_mask(bm, P0, armw, segs, tex) if segs else np.zeros(len(P0), bool)
+    # skin webs: the scan closed the gap between the arms and the back with skin;
+    # those body vertices hugged the arms in the source pose and would float now
+    if shoulders is not None:
+        from mathutils import kdtree
+        ai = np.nonzero(armw > 0.5)[0]
+        kd = kdtree.KDTree(len(ai))
+        for k, i in enumerate(ai):
+            kd.insert(P0[i], k)
+        kd.balance()
+        uvl = bm.loops.layers.uv.active
+        web = np.zeros(len(P0), bool)
+        cand = np.nonzero(armw < 0.5)[0]
+        dsh = np.min([np.linalg.norm(P0[cand] - np.asarray(sh), axis=1) for sh in shoulders], axis=0)
+        cand = cand[dsh > 0.09]
+        for i in cand:
+            if kd.find(P0[i])[2] < web_dist:
+                web[i] = True
+        uvs = np.zeros((len(P0), 2))
+        for v in bm.verts:
+            for l in v.link_loops:
+                uvs[v.index] = l[uvl].uv[:]; break
+        dres = sw.is_dress(_sample(tex, uvs))
+        web &= ~dres
+        print("REPAIR web verts", int(web.sum()))
+        imp_m |= web
+
+    imp_f = [f for f in bm.faces if all(imp_m[v.index] for v in f.verts)]
+    bad = []
+    for f in bm.faces:
+        idx = [v.index for v in f.verts]
+        r = 0.0
+        for k in range(len(idx)):
+            a, c = idx[k], idx[(k + 1) % len(idx)]
+            l1 = np.linalg.norm(P1[a] - P1[c])
+            if l1 > 0.004:
+                r = max(r, l1 / max(np.linalg.norm(P0[a] - P0[c]), 1e-5))
+        aw = armw[idx]
+        sp = aw.max() - aw.min()
+        if r > 2.2 or (r > 1.25 and sp > 0.25) or sp > 0.6:
+            bad.append(f)
+    bad = list(set(bad) | set(imp_f))
+    print("REPAIR imprint verts", int(imp_m.sum()), "faces", len(imp_f))
+    bmesh.ops.delete(bm, geom=bad, context="FACES")
+    # shards: every component except the big ones
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    comps = []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack = [f]; comp = []
+        seen.add(f.index)
+        while stack:
+            g = stack.pop(); comp.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index); stack.append(h)
+        comps.append(comp)
+    comps.sort(key=len, reverse=True)
+    shards = [g for c in comps[1:] if len(c) < 3000 for g in c]
+    bmesh.ops.delete(bm, geom=shards, context="FACES")
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    print("REPAIR components", [len(c) for c in comps[:6]], "shard faces", len(shards))
+    # holes created by the deletion (the welded source surface is closed, so every
+    # border is a hole)
+    uv = bm.loops.layers.uv.active
+    _clean_borders(bm)
+    bm.faces.layers.int.new("patch")
+    uv = bm.loops.layers.uv.active
+    filled = 0
+    dl = bm.verts.layers.deform.active
+    armv = {}
+    if dl is not None and arm_groups:
+        for v in bm.verts:
+            w = sum(v[dl].get(g, 0.0) for g in arm_groups)
+            if w > 0:
+                armv[v] = w
+    split = 0
+    for lp in (_border_loops(bm) if not os.environ.get("NOFILL") else []):
+        side = None
+        if axes:
+            xs = np.mean([v.co.x for v in lp])
+            side = "l" if xs > 0 else "r"
+        ax_ = axes.get(side) if axes else None
+        cl = [armv.get(v, 0) > 0.5 for v in lp]
+        if any(cl) and not all(cl):
+            # the hole runs around an arm/body contact: close the arm side and the body
+            # side separately instead of webbing across the gap
+            k = next(i for i in range(len(lp)) if cl[i] != cl[i - 1])
+            lp = lp[k:] + lp[:k]; cl = cl[k:] + cl[:k]
+            runs, cur = [], [lp[0]]
+            for i in range(1, len(lp)):
+                if cl[i] == cl[i - 1]:
+                    cur.append(lp[i])
+                else:
+                    runs.append(cur); cur = [lp[i]]
+            runs.append(cur)
+            ends = []
+            for r in runs:
+                ends += [r[0], r[-1]] if len(r) > 1 else [r[0]]
+                if len(r) < 3:
+                    continue
+                if bm.edges.get((r[0], r[-1])) is None:
+                    bm.edges.new((r[0], r[-1]))
+                    if patch_hole(bm, r, uv, tex, ax_, armv):
+                        filled += 1; split += 1
+            # the small connector between the two closed surfaces
+            ce = np.array([v.co[:] for v in ends])
+            if len(ends) >= 3 and (np.ptp(ce, axis=0).max() < 0.02 or len(ends) <= 8):
+                ok_e = all(bm.edges.get((ends[i], ends[(i + 1) % len(ends)])) is not None for i in range(len(ends)))
+                if ok_e and patch_hole(bm, ends, uv, tex):
+                    filled += 1
+            continue
+        if patch_hole(bm, lp, uv, tex, ax_, armv):
+            filled += 1
+    print("REPAIR split arm/body holes", split)
+    for lp in _border_loops(bm):
+        ce = np.array([v.co[:] for v in lp])
+        print("REPAIR open loop", np.round(ce.mean(0), 3), "n", len(lp), "ext %.3f" % np.ptp(ce, axis=0).max(),
+              "armfrac %.2f" % np.mean([armv.get(v, 0) > 0.5 for v in lp]))
+    print("REPAIR holes filled", filled, "boundary edges left", sum(1 for e in bm.edges if e.is_boundary))
+    # new membrane vertices inherit the skin weights of their nearest border vertex
+    dl = bm.verts.layers.deform.active
+    if dl is not None:
+        from mathutils import kdtree
+        have = [v for v in bm.verts if len(v[dl]) > 0]
+        miss = [v for v in bm.verts if len(v[dl]) == 0]
+        if miss:
+            kd = kdtree.KDTree(len(have))
+            for i, v in enumerate(have):
+                kd.insert(v.co, i)
+            kd.balance()
+            for v in miss:
+                _, i, _ = kd.find(v.co)
+                for g, w in have[i][dl].items():
+                    v[dl][g] = w
+        print("REPAIR weights copied to", len(miss), "new verts")
+    bm.to_mesh(me); bm.free()
+    return len(bad) + len(shards), filled
+
+
+def straighten(arm, ob, cfg):
+    """Neutral game pose: head to the front, arms down at the sides, legs straight,
+    feet forward.  The pose is baked into the mesh and becomes the rest pose."""
+    H0 = rest_mats(arm)
+    hy = math.radians(cfg["head_yaw"])
+    rot_head = {"neck_01": cfg["neck_share"], "Head": 1.0}
+    world = {}
+    for b in arm.data.bones:
+        n = b.name
+        p = b.parent.name if b.parent else None
+        if p is None:
+            world[n] = H0[n].copy()
+            continue
+        head = world[p] @ (H0[p].inverted() @ H0[n]).translation
+        R = world[p].to_3x3() @ H0[p].to_3x3().inverted() @ H0[n].to_3x3()
+        if n in rot_head:
+            f = rot_head[n]
+            # yaw first (turn the face to the front), then pitch / roll about the
+            # now-frontal head axes (X = ear-to-ear, Y = front-back)
+            Rw = Matrix.Rotation(math.radians(cfg["head_roll"]) * f, 3, "Y") @ \
+                Matrix.Rotation(math.radians(cfg["head_pitch"]) * f, 3, "X") @ Matrix.Rotation(hy * f, 3, "Z")
+            R = Rw @ H0[n].to_3x3()
+        if n in cfg["dir"]:
+            q = R.col[1].normalized().rotation_difference(Vector(cfg["dir"][n]).normalized())
+            R = q.to_matrix() @ R
+        if n in cfg["foot_heading"]:
+            d = R.col[1].copy(); d.z = 0
+            h = Vector(cfg["foot_heading"][n]); h.z = 0
+            ang = math.atan2(d.x * h.y - d.y * h.x, d.x * h.x + d.y * h.y)
+            R = Matrix.Rotation(ang, 3, "Z") @ R
+        R = R.to_quaternion().to_matrix()
+        # the scan's left leg is shorter than the right once both are straight: stretch
+        # it a little along the bone (children are counter-scaled through matrix_basis)
+        sc = cfg.get("stretch", {}).get(n, 1.0)
+        if sc != 1.0:
+            R = R @ Matrix.Diagonal((1.0, sc, 1.0))
+        M = R.to_4x4()
+        M.translation = head
+        world[n] = M
+    for b in arm.data.bones:
+        pb = arm.pose.bones[b.name]
+        pb.rotation_mode = "QUATERNION"
+        if b.parent:
+            p = b.parent.name
+            pb.matrix_basis = (H0[p].inverted() @ H0[b.name]).inverted() @ world[p].inverted() @ world[b.name]
+        else:
+            pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    # bake: deform the mesh, remove the triangles that bridged arms and dress in the scan
+    me = ob.data
+    n = len(me.vertices)
+    P0 = np.empty(n * 3); me.vertices.foreach_get("co", P0); P0 = P0.reshape(-1, 3)
+    activate(ob)
+    mod = next(m for m in ob.modifiers if m.type == "ARMATURE")
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    P1 = np.empty(n * 3); me.vertices.foreach_get("co", P1); P1 = P1.reshape(-1, 3)
+    armw = arm_membership(ob)
+    segs = [(arm.data.bones[b].head_local[:], arm.data.bones[b].tail_local[:])
+            for b in ("lowerarm_l", "hand_l", "lowerarm_r", "hand_r")]
+    axes = {}
+    for sd in ("l", "r"):
+        axes[sd] = []
+        for b in ("upperarm_", "lowerarm_", "hand_"):
+            M = world[b + sd]
+            L = arm.data.bones[b + sd].length
+            h = M.translation.copy()
+            axes[sd].append((h, h + M.to_3x3().col[1].normalized() * L))
+    arm_groups = [g.index for g in ob.vertex_groups if g.name.split("_")[0] in ("upperarm", "lowerarm", "hand")]
+    shoulders = [arm.data.bones["upperarm_" + sd].head_local[:] for sd in ("l", "r")]
+    removed, filled = repair_mesh(me, P0, P1, armw, segs, axes, arm_groups, shoulders,
+                                  float(cfg.get("web_dist", 0.035)))
+    print("STRAIGHTEN removed faces:", removed, "filled holes:", filled)
+    print("STRAIGHTEN mesh validate fixed:", me.validate(verbose=False, clean_customdata=False))
+    # the posed skeleton becomes the rest skeleton
+    activate(arm)
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.select_all(action="SELECT")
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    # feet back on the floor
+    Pz = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", Pz)
+    dz = -Pz.reshape(-1, 3)[:, 2].min()
+    me.transform(Matrix.Translation((0, 0, dz)))
+    activate(arm)
+    bpy.ops.object.mode_set(mode="EDIT")
+    for e in arm.data.edit_bones:
+        if e.name != "root":
+            e.head.z += dz
+            e.tail.z += dz
+    bpy.ops.object.mode_set(mode="OBJECT")
+    m = ob.modifiers.new("Armature", "ARMATURE")
+    m.object = arm
+    print("STRAIGHTEN floor dz %.3f" % dz)
 
 
 def retarget(arm, ual, acts, J):
@@ -533,6 +1121,7 @@ def lod_copy(ob, arm, ratio, lod):
     d.use_collapse_triangulate = True
     activate(c)
     bpy.ops.object.modifier_apply(modifier=d.name)
+    c.data.validate(verbose=False, clean_customdata=False)
     # renormalise + limit to 4 influences after the collapse interpolation
     names = [g.name for g in c.vertex_groups]
     W = np.zeros((len(c.data.vertices), len(names)))
@@ -574,11 +1163,19 @@ def main():
     # Seraphine
     meshes, objs, zmin, zmax = load_seraphine()
     F, s, o = frame_matrix(J_src, zmin, zmax)
-    J = {kk: list(F @ Vector(v)) for kk, v in J_src.items()}
+    J = {kk: list(F @ Vector(v)) for kk, v in J_src.items() if isinstance(v, list) and len(v) == 3}
     ob = join_meshes(meshes, objs, F)
     print("SERAPHINE verts", len(ob.data.vertices), "tris", tris(ob), "scale %.4f" % s)
     arm = build_armature(ual, J)
     skin(ob, arm, J_src, F, o, s)
+    compute_href(arm, ual)
+    straighten(arm, ob, J_src["straighten"])
+    if os.environ.get("STRAIGHT_ONLY"):
+        bpy.data.objects.remove(ual, do_unlink=True)
+        bpy.ops.wm.save_as_mainfile(filepath=os.environ["STRAIGHT_ONLY"], compress=False)
+        return
+    if ob.data.attributes.get("patch") is not None:   # debug layer, not for the game file
+        ob.data.attributes.remove(ob.data.attributes["patch"])
     clips = retarget(arm, ual, acts, J)
     nla_tracks(arm, clips)
     # keep only our actions for the exporter

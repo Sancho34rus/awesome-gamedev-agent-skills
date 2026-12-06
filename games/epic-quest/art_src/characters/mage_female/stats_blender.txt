@@ -1,3 +1,3 @@
-LOD0: 1 mesh, 379972 tris, 211480 verts, 1 material (material_0), 65 bones, 13 clips
-LOD1: 1 mesh, 75994 tris, 1 material, 65 bones, 13 clips
-LOD2: 1 mesh, 27357 tris, 1 material, 65 bones, 13 clips
+LOD0: 1 mesh, 385823 tris, 210007 verts, 1 material (material_0), 65 bones, 13 clips
+LOD1: 1 mesh, 77159 tris, 48793 verts, 1 material, 65 bones, 13 clips
+LOD2: 1 mesh, 27775 tris, 20280 verts, 1 material, 65 bones, 13 clips

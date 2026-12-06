@@ -20,7 +20,8 @@ ARM_CHAINS = {
     "l": ["upperarm_l", "lowerarm_l", "hand_l", "hand_tip_l"],
     "r": ["upperarm_r", "lowerarm_r", "hand_r", "hand_tip_r"],
 }
-ARM_RADIUS = [0.050, 0.045, 0.065]          # upper arm, forearm, hand
+ARM_RADIUS = [0.050, 0.045, 0.065]
+ARM_INNER = 0.032                         # upper arm radius towards the body          # upper arm, forearm, hand
 LEGS = {"l": ["thigh_l", "calf_l", "foot_l", "ball_l", "toe_l"],
         "r": ["thigh_r", "calf_r", "foot_r", "ball_r", "toe_r"]}
 SPINE = ["pelvis", "spine_01", "spine_02", "spine_03"]
@@ -45,12 +46,40 @@ def is_skin(C):
     return (r > 0.35) & (g / rr > 0.55) & (g / rr < 0.85) & (b / rr > 0.45) & (b / rr < 0.85)
 
 
+def is_hair(C):
+    mx = C.max(1)
+    return (mx < 0.33) & (C[:, 0] - C[:, 1] < 0.07) & (C[:, 0] - C[:, 2] < 0.10)
+
+
+def is_dress(C):
+    """red silk + its gold brocade (both never occur on the bare arms)."""
+    r, g, b = C[:, 0], C[:, 1], C[:, 2]
+    rr = np.maximum(r, 1e-4)
+    red = (r > 0.12) & (g / rr < 0.5)
+    gold = (r > 0.3) & (g / rr > 0.5) & (b / rr < 0.45)
+    return red | gold
+
+
+def head_mask(P, C, J):
+    z = P[:, 2]
+    a, b = J["neck_01"], J["Head"]
+    t = np.clip((z - a[2]) / (b[2] - a[2]), 0, 1)
+    ax = a[0] + t * (b[0] - a[0])
+    ay = a[1] + t * (b[1] - a[1])
+    rad = np.hypot(P[:, 0] - ax, P[:, 1] - ay)
+    above = smoothstep(b[2] + 0.025, b[2] + 0.045, z)
+    out_of_neck = smoothstep(0.052, 0.066, rad) * smoothstep(0.655, 0.675, z)
+    hair = is_hair(C) * smoothstep(0.575, 0.60, z)
+    return np.maximum.reduce([above, out_of_neck, hair])
+
+
 def compute(P, C, J):
     """P (n,3) positions, C (n,3) base colour 0..1, J joint dict -> (bones, W (n,len(bones)))."""
-    J = {k: np.asarray(v, float) for k, v in J.items()}
+    J = {k: np.asarray(v, float) for k, v in J.items() if isinstance(v, list)}
     n = len(P)
     z = P[:, 2]
-    bones = SPINE + ["neck_01", "Head"] + LEGS["l"][:4] + LEGS["r"][:4]
+    bones = SPINE + ["neck_01", "Head"] + LEGS["l"][:4] + LEGS["r"][:4] + \
+        ["clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r"]
     bi = {b: i for i, b in enumerate(bones)}
     W = np.zeros((n, len(bones)))
 
@@ -76,6 +105,11 @@ def compute(P, C, J):
     torso = np.zeros((n, len(bones)))
     for k, nm in enumerate(names):
         torso[:, bi[nm]] = T[:, k]
+    # whole head on the Head bone: hair (incl. loose curls), jaw, chin, ears, earrings -
+    # everything above the neck that sticks out of the neck column
+    hm = head_mask(P, C, J)
+    torso *= (1 - hm)[:, None]
+    torso[:, bi["Head"]] += hm
 
     # ---------------- legs
     legW = {}
@@ -123,22 +157,40 @@ def compute(P, C, J):
     mix = smoothstep(hipz + 0.01, hipz + 0.11, z)
     W = legs * (1 - mix)[:, None] + torso * mix[:, None]
 
-    # ---------------- arms: rigid to the chest
+    # ---------------- arms: their own bones (upperarm / lowerarm / hand)
     skin = is_skin(C)
-    arm = np.zeros(n)
+    dress = is_dress(C)
+    hair = is_hair(C)
+    arm_all = np.zeros(n)
     for side, ch in ARM_CHAINS.items():
+        segs = [(J[ch[i]], J[ch[i + 1]]) for i in range(3)]
+        D, Tt = zip(*[seg_dist(P, a, b) for a, b in segs])
+        D = np.stack(D, 1)
+        memb = np.zeros(n)
         for i in range(3):
-            d, _ = seg_dist(P, J[ch[i]], J[ch[i + 1]])
-            arm = np.maximum(arm, 1 - smoothstep(ARM_RADIUS[i], ARM_RADIUS[i] + 0.012, d))
-    # the upper arm capsule overlaps the chest near the shoulder - that is chest anyway
-    arm *= skin
-    # hands: rings / nails / whatever the colour test misses inside the fist
-    for side, ch in ARM_CHAINS.items():
-        d, _ = seg_dist(P, J[ch[2]], J[ch[3]])
-        arm = np.maximum(arm, 1 - smoothstep(0.045, 0.055, d))
-    W *= (1 - arm)[:, None]
-    W[:, bi["spine_03"]] += arm
-    return bones, W, {"arm": arm, "dmin": dmin, "skin": skin}
+            m = 1 - smoothstep(ARM_RADIUS[i], ARM_RADIUS[i] + 0.012, D[:, i])
+            if i == 0:
+                # upper arm: only the outer side of the bone line (keeps breast / ribs on the chest)
+                # and fade in from the shoulder joint (the deltoid top stays with the chest)
+                a, b = segs[0]
+                q = a + Tt[0][:, None] * (b - a)
+                lat = np.abs(P[:, 0]) - (np.abs(q[:, 0]) - ARM_INNER)
+                m *= smoothstep(-0.006, 0.006, lat) * smoothstep(0.02, 0.22, Tt[0])
+            memb = np.maximum(memb, m)
+        # arm = everything inside the capsules that is not dress (skin, plus the
+        # shadowed creases the plain skin test misses); dress fused to the arm stays on the body
+        memb *= np.maximum(skin, ~dress)
+        # hands: nails / rings inside the fist the colour test misses
+        memb = np.maximum(memb, (1 - smoothstep(0.03, 0.04, D[:, 2])) * (~dress))
+        memb = np.maximum(memb - arm_all, 0)          # never claim a vertex twice
+        E = np.exp(-(D - D.min(1, keepdims=True)) / 0.015)
+        E /= E.sum(1, keepdims=True)
+        W *= (1 - memb)[:, None]
+        for k, nm in enumerate(["upperarm_", "lowerarm_", "hand_"]):
+            W[:, bi[nm + side]] += memb * E[:, k]
+        arm_all += memb
+    leg_skin = skin & (dmin < 0.075) & (z < hipz - 0.08)
+    return bones, W, {"arm": arm_all, "dmin": dmin, "skin": skin, "dress": dress, "leg_skin": leg_skin}
 
 
 def smooth(W, F, P, iters=4, factor=0.5, weld=1e-5):
