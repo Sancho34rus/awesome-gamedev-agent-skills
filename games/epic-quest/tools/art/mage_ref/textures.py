@@ -36,7 +36,7 @@ SKIN = (0.93, 0.70, 0.60)
 HAIR = (0.72, 0.70, 0.83)        # moon-silver with a lavender cast
 EYE = (0.36, 0.66, 1.0)
 BOOT_LEATHER = (0.17, 0.10, 0.24)
-LIPS = (0.80, 0.34, 0.42, 0.95)
+LIPS = (0.74, 0.25, 0.36, 1.0)
 SHADOW = (0.50, 0.30, 0.68, 0.55)
 PRIMARY = (0.10, 0.12, 0.30)     # navy blouse / sleeves
 SECONDARY = (0.22, 0.08, 0.32)   # deep violet bodice
@@ -73,7 +73,10 @@ def load(path, size=None, mode="RGBA"):
 def save(arr, name, srgb=False):
     """arr in [0,1]; srgb=True converts from linear first."""
     os.makedirs(OUT, exist_ok=True)
-    a = l2s(arr) if srgb else np.clip(arr, 0, 1)
+    if srgb and arr.ndim == 3 and arr.shape[2] == 4:
+        a = np.concatenate([l2s(arr[..., :3]), np.clip(arr[..., 3:], 0, 1)], -1)
+    else:
+        a = l2s(arr) if srgb else np.clip(arr, 0, 1)
     if a.ndim == 2:
         a = a[..., None].repeat(3, 2)
     Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, name), optimize=True)
@@ -432,6 +435,18 @@ def build_head():
     k = mk[..., 0:1] * LIPS[3]
     c = c * (1 - k) + s2l(np.array(LIPS[:3])) * np.power(0.55 + d * 0.9, 2.2) * k
     rough = 0.52 - 0.2 * k[..., 0]
+    # v4 make-up from the sculpt-aware mask (face_mask.py): crease shadow,
+    # eyeliner with a small wing, lower lash line, blush
+    fp = os.path.join(OUT, "src", "face_paint.png")
+    if os.path.exists(fp):
+        pm = load(fp, (sn, sn))
+        k = pm[..., 1:2] * 0.75
+        c = c * (1 - k) + c * np.array([0.52, 0.34, 0.74]) * k
+        k = pm[..., 2:3] * 0.32
+        c = c * (1 - k) + c * np.array([1.10, 0.84, 0.88]) * k
+        k = np.maximum(pm[..., 0:1] * 0.92, pm[..., 3:4] * 0.45)
+        c = c * (1 - k) + np.array([0.022, 0.012, 0.028]) * k
+        rough = rough - 0.08 * pm[..., 0]
     # a tiny pore / micro detail layer in the normal map (face region only)
     out_c = np.zeros((n, n, 3), np.float32); out_n = np.zeros((n, n, 3), np.float32); out_n[...] = (0.5, 0.5, 1.0)
     out_r = np.full((n, n), 0.5, np.float32)
@@ -460,7 +475,7 @@ def build_head():
     em[...] = s2l(np.array(EYE)) * ea[..., None] * 0.35
     x0, y0, x1, y1 = (int(round(v * n)) for v in BROW_BOX)
     hc = s2l(np.array(HAIR))
-    brow = (hc * 0.35 + np.array([0.035, 0.022, 0.03]) * 0.65) * 0.75
+    brow = (hc * 0.12 + np.array([0.035, 0.022, 0.045]) * 0.88) * 0.7
     strands = noise(y1 - y0, x1 - x0, 2, 2, 29)
     out_c[y0:y1, x0:x1] = brow * (0.8 + 0.4 * strands[..., None])
     out_r[y0:y1, x0:x1] = 0.7
@@ -476,43 +491,121 @@ def build_head():
 
 
 # ------------------------------------------------------------------ hair atlas
+HAIR_LOW = (0.20, 0.17, 0.30)     # lavender-slate lowlights (roots, depth)
+HAIR_MID = (0.54, 0.51, 0.67)
+HAIR_HIGH = (0.84, 0.84, 0.92)    # moon-silver highlights
+
+
+def hair_ramp(t):
+    """t in [0,1] -> linear colour along low/mid/high (sRGB-authored)."""
+    t = np.clip(t, 0, 1)[..., None]
+    lo, mi, hi = (s2l(np.array(c)) for c in (HAIR_LOW, HAIR_MID, HAIR_HIGH))
+    a = np.clip(t * 2, 0, 1); b = np.clip(t * 2 - 1, 0, 1)
+    return lo * (1 - a) + mi * a + (hi - mi) * b
+
+
+def draw_strands(w, h, n, seed, clump, tip_spread, ss=2):
+    """Strand layer for a hair card / sheet (v: root at the top, tip at the
+    bottom). Returns (alpha, lum, height) in [0,1].
+    clump: how much the strands converge to the centre towards the tip
+    tip_spread: random length range (0 = all reach the bottom)."""
+    from PIL import ImageDraw
+    W, H = w * ss, h * ss
+    A = Image.new("L", (W, H), 0); L = Image.new("L", (W, H), 0)
+    da = ImageDraw.Draw(A); dl = ImageDraw.Draw(L)
+    r = np.random.default_rng(seed)
+    for k in range(n):
+        x0 = r.random()
+        fly = r.random() < 0.06
+        length = 1.0 - r.random() * tip_spread
+        if fly:
+            length *= r.uniform(0.5, 0.9)
+        width = r.uniform(0.8, 2.4) * ss * (w / 256) ** 0.25
+        lum = r.uniform(0.25, 1.0) ** 0.7
+        ph = r.random() * 6.3; fr = r.uniform(2, 6); amp = r.uniform(0.004, 0.02)
+        pts = []
+        for i in range(41):
+            t = i / 40 * length
+            cx = 0.5 + (x0 - 0.5) * (1 - clump * t ** 1.4)
+            if fly:
+                cx += (x0 - 0.5) * 0.5 * t ** 2
+            cx += amp * np.sin(t * fr + ph)
+            pts.append((cx * W, t * H))
+        da.line(pts, fill=255, width=max(1, int(width)))
+        # taper: re-draw the last 25 % thinner on a mask
+        dl.line(pts, fill=int(lum * 255), width=max(1, int(width)))
+    A = A.resize((w, h), Image.LANCZOS); L = L.resize((w, h), Image.LANCZOS)
+    a = np.asarray(A).astype(np.float32) / 255.0
+    l = np.asarray(L).astype(np.float32) / 255.0
+    l = np.where(a > 0.02, l / np.maximum(a, 0.02), 0.0)
+    return np.clip(a, 0, 1), np.clip(l, 0, 1)
+
+
 def build_hair():
+    """Hair atlas (RGBA, alpha = strand coverage for alpha-scissor cards).
+    Left half: the scalp shell (game hair texture re-coloured with a value
+    ramp). Right half: u .50-.75 opaque strand sheet with ragged tips (inner
+    curtain), u .75-1.0 four alpha clump cards (outer locks, crown cards)."""
     n = RES
     h, w = n // 2, n
     t = load(os.path.join(GAME_TEX, "hair2_albedo.jpg"), (h, h), "RGB")
     tn = load(os.path.join(GAME_TEX, "hair2_normal.jpg"), (h, h), "RGB")
-    d = t[..., 0:1]
-    hc = s2l(np.array(HAIR))
-    base = hc * np.power(np.clip(d * 1.35, 0.3, 1.45), 2.2)
-    col = np.zeros((h, w, 3), np.float32); nrm = np.zeros((h, w, 3), np.float32); rough = np.full((h, w), 0.42, np.float32)
-    col[:, :h] = base; nrm[:, :h] = tn
-    # strand locks (u across the lock, v root -> tip)
-    sw = w - h
-    x = np.arange(sw)[None, :] / sw; y = np.arange(h)[:, None] / h
-    strands = np.zeros((h, sw), np.float32)
-    r = np.random.default_rng(31)
-    for _ in range(260):
-        cx = r.random(); wd = r.uniform(0.002, 0.008); amp = r.uniform(0.6, 1.0)
-        wob = 0.004 * np.sin(y * r.uniform(6, 14) + r.random() * 6)
-        strands += amp * np.exp(-((x - cx - wob) ** 2) / wd ** 2)
-    strands = np.clip(strands / strands.max() * 1.6, 0, 1)
-    fine = noise(h, sw, 1.5, 1, 37)
-    fine = blur(np.repeat(fine[:1], h, 0) * 0.5 + fine * 0.5, 0.0)
-    lum = 0.42 + 0.5 * strands + 0.12 * fine
-    root = 0.62 + 0.38 * np.clip(y * 3, 0, 1)
-    tip = 1.0 + 0.12 * np.clip((y - 0.75) * 4, 0, 1)
-    band = 1.0 + 0.18 * np.exp(-((y - 0.35) ** 2) / 0.004)       # soft baked highlight
-    lc = hc * np.power(np.clip(lum * root * tip * band, 0.2, 1.5), 2.2)[..., None] if False else \
-        hc[None, None, :] * np.power(np.clip(lum * root * tip * band, 0.2, 1.5), 2.2)[..., None]
-    col[:, h:] = lc
-    nrm[:, h:] = height_to_normal(strands * 0.6 + fine * 0.2, 3.0)
-    rough[:, h:] = 0.38 - 0.08 * strands
-    save(col, "T_Mage_Hair_BaseColor.png", srgb=True)
+    col = np.zeros((h, w, 3), np.float32); nrm = np.zeros((h, w, 3), np.float32)
+    alpha = np.ones((h, w), np.float32); rough = np.full((h, w), 0.42, np.float32)
+    d = t[..., 0]
+    d = (d - np.percentile(d, 3)) / max(1e-3, np.percentile(d, 97) - np.percentile(d, 3))
+    col[:, :h] = hair_ramp(0.06 + 0.64 * d)
+    nrm[:, :h] = tn
+    # opaque strand sheet: dense strands over a darker base, ragged tips
+    sw = h // 2
+    a1, l1 = draw_strands(sw, h, int(900 * (sw / 1024) ** 0.5), 41, 0.0, 0.0)
+    a2, l2 = draw_strands(sw, h, int(500 * (sw / 1024) ** 0.5), 42, 0.05, 0.25)
+    y = np.arange(h)[:, None] / h
+    lum = np.maximum(l1 * a1 * 0.85, l2 * a2)
+    root = 0.45 + 0.55 * np.clip(y * 3, 0, 1)
+    band = 1.0 + 0.22 * np.exp(-((y - 0.3) ** 2) / 0.003)
+    sheet_col = hair_ramp((0.04 + 0.66 * lum) * root * band)
+    # ragged tips: column-wise random length (clustered), soft strand edges
+    rr = np.random.default_rng(43)
+    cl = np.convolve(rr.random(sw), np.ones(9) / 9, "same")
+    tipv = 0.86 + 0.13 * (cl - cl.min()) / max(1e-6, cl.max() - cl.min())
+    sheet_a = np.clip((tipv[None, :] - y) / 0.03, 0, 1)
+    sheet_a = np.maximum(sheet_a * np.clip(0.55 + a1 + a2, 0, 1), np.clip(a2 * 1.4, 0, 1) * (y < 0.995))
+    sheet_a = np.where(y < 0.8, 1.0, sheet_a)
+    col[:, h:h + sw] = sheet_col; alpha[:, h:h + sw] = sheet_a
+    nrm[:, h:h + sw] = height_to_normal(blur(lum, 0.6) * 0.7, 3.0)
+    rough[:, h:h + sw] = 0.40 - 0.10 * lum
+    # alpha clump cards
+    cw = (w - h - sw) // 4
+    for k in range(4):
+        x0 = h + sw + k * cw
+        ca, cl_ = draw_strands(cw, h, int(420 * (cw / 256) ** 0.5), 50 + k, 0.35 + 0.1 * k, 0.35)
+        cb, cl2 = draw_strands(cw, h, int(90 * (cw / 256) ** 0.5), 60 + k, 0.1, 0.55)
+        a = np.clip(ca + cb, 0, 1)
+        rootcut = np.convolve(np.random.default_rng(70 + k).random(cw), np.ones(5) / 5, "same") * 0.07
+        a = a * np.clip((y - rootcut[None, :]) / 0.03, 0, 1)        # ragged, faded roots
+        lum = np.maximum(cl_ * ca, cl2 * cb * 0.9)
+        root = 0.45 + 0.55 * np.clip(y * 3, 0, 1)
+        band = 1.0 + 0.22 * np.exp(-((y - 0.3) ** 2) / 0.003)
+        col[:, x0:x0 + cw] = hair_ramp((0.06 + 0.70 * lum / np.maximum(a, 0.05)) * root * band)
+        alpha[:, x0:x0 + cw] = a
+        nrm[:, x0:x0 + cw] = height_to_normal(blur(a, 0.6) * 0.6, 3.0)
+        rough[:, x0:x0 + cw] = 0.40 - 0.10 * a
+    # bleed colour under transparent texels (no dark fringes at the cut-off)
+    m = alpha > 0.3
+    if (~m).any():
+        avg = col[m].mean(0)
+        col = np.where(m[..., None], col, col * 0.4 + avg * 0.6)
+    save(np.concatenate([col, alpha[..., None]], -1), "T_Mage_Hair_BaseColor.png", srgb=True)
     save(nrm, "T_Mage_Hair_Normal.png")
     save(np.stack([np.ones((h, w)) * (0.8 + 0.2 * (np.arange(w)[None, :] < h)), rough, np.zeros((h, w))], -1), "T_Mage_Hair_ORM.png")
 
 
 if __name__ == "__main__":
-    build_outfit()
-    build_head()
-    build_hair()
+    only = sys.argv[2:] or ["outfit", "head", "hair"]
+    if "outfit" in only:
+        build_outfit()
+    if "head" in only:
+        build_head()
+    if "hair" in only:
+        build_hair()

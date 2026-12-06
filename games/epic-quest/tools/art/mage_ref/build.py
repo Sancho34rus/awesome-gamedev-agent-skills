@@ -678,7 +678,11 @@ class _MultiTree:
         return best
 
 
-def _hair_sheet(name, cols, clump, tree, gap, thick, u_span=(0.505, 0.995)):
+CARD_U = [(0.75 + 0.0625 * k + 0.002, 0.75 + 0.0625 * (k + 1) - 0.002) for k in range(4)]   # alpha clump strips
+SHEET_U = (0.505, 0.745)                                                                 # opaque strand sheet
+
+
+def _hair_sheet(name, cols, clump, tree, gap, thick, u_span=SHEET_U, cards=False, seed=0):
     """cols: list of (start point, outward dir, length). Builds ONE continuous
     draped hair curtain; locks of `clump` columns are suggested by volume
     ridges, grooves and V-shaped tips (no gaps, so it never looks like strips)."""
@@ -746,6 +750,36 @@ def _hair_sheet(name, cols, clump, tree, gap, thick, u_span=(0.505, 0.995)):
         for s_ in range(1, NV):
             sv = s_ / (NV - 1)
             paths[i][s_] = paths[i][s_] + radial * (0.007 * prof - 0.0025) * min(1.0, sv * 4)
+    if cards:
+        # alpha-scissor clump cards: overlapping lock-wide strips along the
+        # draped curtain, each with its own clump texture and a tiny lift
+        import random
+        rnd = random.Random(seed)
+        verts = []; faces = []; uvs = []
+        step = max(2, clump - 2)
+        for ci, st in enumerate(range(0, n - 2, step)):
+            idx = list(range(st, min(st + clump, n)))
+            if len(idx) < 3:
+                continue
+            su0, su1 = CARD_U[rnd.randrange(4)]
+            if rnd.random() < 0.5:
+                su0, su1 = su1, su0
+            lift = 0.0015 * (ci % 3)
+            base = len(verts)
+            for li, i in enumerate(idx):
+                radial = cols[i][1]
+                for s_ in range(NV):
+                    verts.append(paths[i][s_] + radial * lift * min(1.0, s_ / 4))
+            m = len(idx)
+            for li in range(m - 1):
+                for s_ in range(NV - 1):
+                    a = base + li * NV + s_; b = base + (li + 1) * NV + s_
+                    faces.append([a, a + 1, b + 1, b])
+                    f = lambda ii, ss: (su0 + (su1 - su0) * ii / (m - 1), 0.995 - 0.99 * ss / (NV - 1))
+                    uvs.append([f(li, s_), f(li, s_ + 1), f(li + 1, s_ + 1), f(li + 1, s_)])
+        ob = new_mesh(name, verts, faces, uvs)
+        _orient_outward(ob, lambda c: Vector((0, 0.0, c.z)))
+        return ob
     verts = []; faces = []; uvs = []
     for i in range(n):
         for s_ in range(NV):
@@ -802,15 +836,19 @@ def make_long_hair(arm, body, extras):
         return best
 
     sheets = []
-    # back curtain: 9 locks x 5 columns, two layers (the inner one shorter)
-    for layer, (inset, gap, lscale, nlocks) in enumerate(((0.014, 0.016, 1.0, 12), (0.024, 0.008, 0.88, 10))):
-        clump = 5
+    # back curtain (reference pass v4, card-based like production MMO hair):
+    #   layer 0: outer alpha clump cards, layer 1: opaque strand sheet with
+    #   ragged tips (the solid base), layer 2: middle cards, shifted half a lock
+    for layer, (inset, gap, lscale, nlocks, kind) in enumerate(((0.014, 0.018, 1.04, 12, "cards"),
+                                                                (0.024, 0.008, 0.90, 10, "sheet"),
+                                                                (0.018, 0.013, 0.98, 11, "cards"))):
+        clump = 5 if kind == "sheet" else 7
         cols = []
         ncol = nlocks * clump
         tip_len = [rnd.uniform(0.84, 1.1) for _ in range(nlocks)]
         for c in range(ncol):
             u = c / (ncol - 1)
-            th = math.radians(40 + 100 * u)
+            th = math.radians(40 + 100 * u) if kind == "sheet" else math.radians(50 + 80 * u)
             b = shell_bottom(th)
             radial = Vector((math.cos(th), math.sin(th), 0))
             zs = b.z + 0.125
@@ -819,7 +857,25 @@ def make_long_hair(arm, body, extras):
             k = (c % clump) / (clump - 1)
             length = (0.36 + 0.2 * math.sin(th) ** 1.5) * lscale * tip_len[c // clump] * (1.0 - 0.22 * (2 * k - 1) ** 2)
             cols.append((start, radial, length))
-        sheets.append(_hair_sheet("HairSheet_%d" % layer, cols, clump, tree, gap, 0.007))
+        if kind == "sheet":
+            sheets.append(_hair_sheet("HairSheet_%d" % layer, cols, clump, tree, gap, 0.007))
+        else:
+            sheets.append(_hair_sheet("HairCard_%d" % layer, cols, clump, tree, gap, 0.0, cards=True, seed=layer))
+    # crown cards: from the crown over the scalp shell, down the sides and the
+    # back into the curtain - break the solid "helmet" read of the shell
+    for layer, (gap, z0, ncol, th0, th1) in enumerate(((0.0035, 1.742, 76, -38, 218), (0.006, 1.732, 60, -10, 190))):
+        cols = []
+        for c in range(ncol):
+            th = math.radians(th0 + (th1 - th0) * c / (ncol - 1))
+            radial = Vector((math.cos(th), math.sin(th), 0))
+            hit = tree.ray_cast(Vector((0, 0.03, z0)) + radial * 0.6, -radial, 0.6)
+            if hit[0] is None:
+                continue
+            b = shell_bottom(th)
+            back = max(0.0, math.sin(th))
+            length = (z0 - b.z) * 1.05 + 0.05 + 0.52 * back ** 1.5 * rnd.uniform(0.85, 1.08) + rnd.uniform(-0.015, 0.025)
+            cols.append((hit[0] - radial * 0.002, radial, length))
+        sheets.append(_hair_sheet("HairCrown_%d" % layer, cols, 6, tree, gap, 0.0, cards=True, seed=10 + layer))
     # front locks over the shoulders (disabled: the base hair already frames the face)
     for side, th0 in ():
         cols = []
@@ -1468,8 +1524,52 @@ def sculpt_face(body):
         # cheekbones
         wk = g((z - 1.632) / 0.016) * g((ax - 0.062) / 0.018) * smoothstep(0.0, -0.06, y)
         p.x += math.copysign(0.0016 * wk, x)
+        # reference pass (v4): softer V-shaped lower face, slightly shorter chin
+        wj = smoothstep(1.615, 1.56, p.z) * smoothstep(1.50, 1.54, p.z) * smoothstep(0.04, -0.03, p.y)
+        p.x *= 1 - 0.06 * wj * smoothstep(0.015, 0.055, abs(p.x))
+        wch = smoothstep(1.60, 1.548, p.z) * smoothstep(1.505, 1.54, p.z) * smoothstep(0.02, -0.05, p.y)
+        p.z += 0.0035 * wch
+        # shorter lower face: nose tip, mouth and chin move up a little
+        wf2 = smoothstep(0.03, -0.04, p.y) * smoothstep(1.50, 1.535, p.z)
+        p.z += wf2 * (0.0012 * smoothstep(1.632, 1.612, p.z) + 0.0016 * smoothstep(1.60, 1.575, p.z))
+        # slimmer neck (hidden by the collar below 1.47)
+        wn2 = smoothstep(1.47, 1.505, p.z) * smoothstep(1.555, 1.53, p.z)
+        p.x *= 1 - 0.07 * wn2
+        p = _eye_scale(p)
         v.co = mwi @ p
     f.data.update()
+    e = body["Eyes"]; mw = e.matrix_world; mwi = mw.inverted()
+    for v in e.data.vertices:
+        v.co = mwi @ _eye_scale(mw @ v.co, eyeball=True)
+    e.data.update()
+    b = body["Brow_0"]; mw = b.matrix_world; mwi = mw.inverted()
+    for v in b.data.vertices:
+        p = mw @ v.co
+        p.z += 0.0012 * smoothstep(0.012, 0.04, abs(p.x))   # lift the brow tails a bit (arched look)
+        v.co = mwi @ p
+    b.data.update()
+
+
+EYE_C = Vector((0.0345, -0.0637, 1.6559))
+EYE_SCALE = 1.08        # bigger eyes (reference: large, expressive)
+EYE_OPEN = 1.06         # extra vertical opening of the lids
+
+
+def _eye_scale(p, eyeball=False):
+    c = Vector((math.copysign(EYE_C.x, p.x), EYE_C.y, EYE_C.z))
+    d = p - c
+    if eyeball:
+        w = 1.0; wo = 0.0
+    else:
+        if p.y > c.y + 0.03:
+            return p
+        r = Vector((d.x, d.z)).length
+        w = smoothstep(0.034, 0.016, r)
+        wo = smoothstep(0.022, 0.012, r)
+    k = 1 + (EYE_SCALE - 1) * w
+    q = c + d * k
+    q.z = c.z + (q.z - c.z) * (1 + (EYE_OPEN - 1) * wo)
+    return q
 
 
 def make_lashes(arm, body):
@@ -1564,7 +1664,9 @@ def lod_textures(size):
         w, h = im.size
         sc = size / max(w, h) if "Emissive" not in f else size / max(w, h) * 0.5
         if sc < 1.0:
-            im = im.resize((max(4, int(w * sc)), max(4, int(h * sc))), Image.LANCZOS)
+            sz = (max(4, int(w * sc)), max(4, int(h * sc)))
+            # per band: PIL premultiplies RGBA on resize (dark fringes on the hair cards)
+            im = Image.merge(im.mode, [b.resize(sz, Image.LANCZOS) for b in im.split()])
         im.save(os.path.join(d, f), optimize=True)
     return d
 
@@ -1582,6 +1684,19 @@ def materials(suffix="", tex_dir=None, simple=False):
                     nt.nodes.remove(n)
             b = nt.nodes["Principled BSDF"]
             b.inputs["Roughness"].default_value = 0.6 if key != "Hair" else 0.45
+        if key == "Hair":
+            # strand cards: alpha scissor (glTF alphaMode MASK, cutoff 0.5 ->
+            # Godot alpha scissor: no sorting, casts correct shadows), two-sided
+            nt = m.node_tree
+            base = next(n for n in nt.nodes if n.type == "TEX_IMAGE" and "_BaseColor" in n.image.name)
+            rnd_ = nt.nodes.new("ShaderNodeMath"); rnd_.operation = "ROUND"
+            nt.links.new(base.outputs["Alpha"], rnd_.inputs[0])
+            nt.links.new(rnd_.outputs[0], nt.nodes["Principled BSDF"].inputs["Alpha"])
+            m.use_backface_culling = False
+            if hasattr(m, "surface_render_method"):
+                m.surface_render_method = "DITHERED"
+            else:
+                m.blend_method = "CLIP"
         if key == "Head":
             b = m.node_tree.nodes["Principled BSDF"]
             b.inputs["Subsurface Weight"].default_value = 0.12
