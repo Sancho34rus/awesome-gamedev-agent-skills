@@ -1,7 +1,7 @@
 class_name Portraits
 extends RefCounted
-## Painted class portraits (assets/portraits/<class>_<gender>.jpg) and the
-## full-body anime hero art (assets/art/heroes/<class>_<gender>.jpg, a
+## Rendered class portraits (assets/portraits/<class>_<gender>.jpg, head and
+## shoulders) and the full-body hero art (assets/art/heroes/<class>_<gender>.jpg, a
 ## 1408x768 canvas with the hero in the middle). A missing portrait is cut
 ## from the full-body art (the head is near the top centre); a missing
 ## full-body picture falls back to the other gender. Callers must still
@@ -10,8 +10,8 @@ extends RefCounted
 const DIR := "res://assets/portraits/"
 const ART_DIR := "res://assets/art/heroes/"
 ## Part of the full-body canvas that holds the hero (relative coordinates).
-const BODY_REGION := Rect2(0.25, 0.0, 0.5, 1.0)
-const HEAD_REGION := Rect2(0.418, 0.035, 0.15, 0.275)
+const BODY_REGION := Rect2(0.3, 0.03, 0.4, 0.95)
+const HEAD_REGION := Rect2(0.44, 0.08, 0.12, 0.22)
 const ROUND_SHADER := preload("res://assets/shaders/ui_round_portrait.gdshader")
 
 

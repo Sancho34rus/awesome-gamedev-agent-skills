@@ -382,13 +382,13 @@ func _scatter_forest() -> void:
 # =================================================================== gameplay
 func _build_gameplay() -> void:
 	add_npc(&"ranger", "Лесничая Велена", "Хранительница леса", &"archer",
-		{"gender": "female", "hair_style": 1, "hair_color": "3b2a1a", "skin_color": "e8b48e", "eye_color": "3f8f3a", "accessory": 2},
+		{"gender": "female", "hair_style": 4, "hair_color": "3b2a1a", "skin_color": "eab394", "eye_color": "38c060", "ears": 2, "paint": 1, "outfit": 1},
 		-6, -7, 30, PackedStringArray(), "Тише, странник. Лес слышит каждый шаг — и не всегда добр к чужакам.")
 	add_npc(&"forest_trader", "Торговец Ждан", "Снаряжение и зелья", &"berserker",
-		{"gender": "male", "hair_style": 2, "hair_color": "7a4a22", "skin_color": "d99a6c", "body": "sturdy"},
+		{"gender": "male", "hair_style": 4, "hair_color": "7a4a22", "skin_color": "d69a72", "body": "sturdy", "beard": 3, "outfit": 1},
 		8, 7, -130, PackedStringArray(["shop_gear", "shop_potions"]), "Добрался? Тут каждая стрела на вес золота. Посмотри товар.")
 	add_npc(&"forest_druid", "Друид Ольха", "Благословения рощи", &"druid",
-		{"gender": "female", "hair_style": 3, "hair_color": "c9d6a3", "skin_color": "f1c7a4", "eye_color": "6aa84f", "accessory": 3},
+		{"gender": "female", "hair_style": 3, "hair_color": "c9d6a3", "skin_color": "fde0cf", "eye_color": "38c060", "accessory": 1, "ears": 1, "eye_glow": true, "paint": 2, "outfit": 1},
 		-10, 6, 120, PackedStringArray(["blessings"]), "Роща делится силой с теми, кто её бережёт. Прими благословение.")
 	var stash := StashChest.new()
 	add_child(stash)

@@ -4,7 +4,7 @@ extends Node
 ## Variables (not consts) so automated tests can use their own files.
 var save_path := "user://savegame.json"
 var backup_path := "user://savegame.bak.json"
-const VERSION := 1
+const VERSION := 2
 const AUTOSAVE_INTERVAL := 45.0
 
 var _timer := 0.0
@@ -105,4 +105,28 @@ func _migrate(data: Dictionary) -> Dictionary:
 	var v := int(data.get("version", 0))
 	if v < 1:
 		data["version"] = 1
+	if v < 2:
+		# 1.8: new hero models. Old hairstyles / face shapes / accessories are
+		# mapped to the closest new option so an old hero keeps their look.
+		var st: Variant = data.get("state")
+		if st is Dictionary and (st as Dictionary).get("appearance") is Dictionary:
+			migrate_appearance_v1((st as Dictionary)["appearance"])
+		data["version"] = 2
 	return data
+
+
+static func migrate_appearance_v1(look: Dictionary) -> void:
+	var male := str(look.get("gender", "female")) == "male"
+	var hs := int(SaveUtil.integer(look.get("hair_style"), 0))
+	if male:
+		# short / mage fringe / northern beard / warrior topknot
+		look["hair_style"] = [0, 3, 0, 4][clampi(hs, 0, 3)]
+		if hs == 2:
+			look["beard"] = 3
+	else:
+		# bob / ponytail / bun / two braids
+		look["hair_style"] = [1, 4, 2, 3][clampi(hs, 0, 3)]
+	# the face shape became a make-up style: keep everyone natural or soft
+	look["face"] = 1 if not male else 0
+	# headband / hoop earrings / flower -> golden circlet / earrings / wreath
+	look["accessory"] = [0, 3, 4, 1][clampi(int(SaveUtil.integer(look.get("accessory"), 0)), 0, 3)]

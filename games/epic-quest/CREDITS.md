@@ -12,12 +12,15 @@
 - Quaternius Ultimate Monsters — Quaternius (quaternius.com). Слаймы, орки, дракон.
 - Quaternius Stylized Nature MegaKit — Quaternius. Деревья, кусты, трава, цветы, камни.
 - Существа OpenGameArt (CC0) — авторы с OpenGameArt.org.
+- Quaternius Modular Character Outfits — Fantasy (CC0, выпуск до 28.08.2026; через Mesh2Motion/mesh2motion-assets). Тела героев, наряды «Следопыт» и «Крестьянин», головы, причёски, борода, уши, плащ.
+- Quaternius Universal Animation Library 1 и 2 — Standard (CC0). Основа 62 анимаций героев (перенесены на скелет героев с исправленной осанкой скриптом tools/art/build_heroes.py).
 
-## Портреты классов
+## Портреты и арт классов
 
-`assets/portraits/*.jpg` — портреты героев, созданные генератором изображений
-специально для этой игры (аниме-стиль, по мотивам референса). Распространяются
-вместе с игрой на тех же условиях, что и её код.
+`assets/portraits/*.jpg` и `assets/art/heroes/*.jpg` — рендеры самих игровых
+моделей героев (Blender Cycles, скрипты tools/art/hero_export.gd и
+tools/art/render_heroes.py). Текстуры кожи, лица, макияжа и нарядов нарисованы
+процедурно скриптом tools/art/hero_textures.py.
 
 ## Звуки
 - Kenney RPG Audio и Interface Sounds — Kenney (kenney.nl), CC0 1.0.

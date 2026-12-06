@@ -40,6 +40,27 @@ func configure(body: String, face: int) -> Vector3:
 	return root
 
 
+## Body types for the adult (Quaternius / UE-named) hero rig. Returns the
+## root scale; bone scales shape hips and chest and compensate children.
+func configure_adult(body: String) -> Vector3:
+	bone_scales.clear()
+	var root := Vector3.ONE
+	match body:
+		"slim":
+			root = Vector3(0.94, 1.01, 0.94)
+		"sturdy":
+			root = Vector3(1.07, 0.99, 1.07)
+			bone_scales["spine_03"] = Vector3(1.05, 1.0, 1.04)
+			bone_scales["neck_01"] = Vector3(1.0 / 1.05, 1.0, 1.0 / 1.04)
+		"curvy":
+			bone_scales["pelvis"] = Vector3(1.1, 1.0, 1.06)
+			bone_scales["spine_01"] = Vector3(1.0 / 1.1, 1.0, 1.0 / 1.06)
+			bone_scales["spine_03"] = Vector3(1.03, 1.0, 1.06)
+			bone_scales["neck_01"] = Vector3(1.0 / 1.03, 1.0, 1.0 / 1.06)
+	_indices.clear()
+	return root
+
+
 func _process_modification_with_delta(_delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null or bone_scales.is_empty():

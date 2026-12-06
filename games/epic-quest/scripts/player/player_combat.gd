@@ -209,14 +209,15 @@ func _perform(skill: SkillData, anim: StringName, mult: float) -> void:
 	var aim := aim_direction()
 	player.face_now(aim)
 	var speed := skill.anim_speed * (attack_speed_mult() if skill.cooldown <= 1.6 else 1.0)
-	var dur := player.model.play_action(anim, speed)
+	var rate := player.model.anim_rate(anim, skill.impact_delay)
+	var dur := player.model.play_action(anim, speed * rate)
 	if dur <= 0.0:
 		dur = 0.6 / speed
 	var impact := skill.impact_delay / maxf(speed, 0.1)
 	var lock := minf(dur, impact + 0.35 / speed) if skill.kind != SkillData.Kind.LEAP else impact + 0.15
 	if skill.kind == SkillData.Kind.AOE_SELF and skill.duration > 0.0 and skill.tick_interval > 0.0 and not skill.stealth:
 		lock = skill.duration
-		player.model.play_action(anim, speed)
+		player.model.play_action(anim, speed * rate)
 	_attack_until = _now() + lock
 	_current_skill = skill
 	_cast_fx(skill, lock, impact)

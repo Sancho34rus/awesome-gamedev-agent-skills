@@ -16,6 +16,27 @@ items in ten gear ranks, loot with rarities and sets, crafting, a stash, a
 four-branch talent tree, twenty farm dungeons (up to level 300), hour-long
 blessings, and saving.
 
+## Heroes (1.8)
+
+Heroes and townsfolk use the same skinned adult model per gender
+(`assets/models/heroes/hero_{female,male}.glb`, 62 clips in
+`hero_anims_*.glb`), drawn by `assets/shaders/hero_skin.gdshader` and
+assembled by `scripts/player/hero_model.gd`: outfit set and colours per class,
+equipped armour tints, KayKit helmets, hats and weapons fitted to the adult
+head and hands. The character creator has four tabs (look, face, hair, outfit),
+three race presets, 6 hairstyles per gender, eye / hair / skin / lip colours,
+glowing eyes, make-up, brows, ears, beards, face paint, height, body,
+accessories, a helmet toggle, undo (30 steps) and a close-up camera.
+
+The art pipeline lives in `tools/art/` (Blender `bpy` in Python, no GPU):
+
+| Script | Does |
+|---|---|
+| `hero_textures.py` | Paints skin, face, make-up, eye and outfit mask textures |
+| `build_heroes.py models\|anims` | Builds the hero GLBs from the CC0 Quaternius outfits and retargets UAL clips with a posture fix |
+| `hero_export.tscn -- --out=DIR --set=…` | Dumps posed heroes from the game (`lineup`, `lineup_f`, `lineup_m`, `faces`, `helmets`) |
+| `render_heroes.py DIR OUT VIEW [i]` | Cycles render: `lineup`, `portrait`, `bust` (UI portraits), `art` (class art), `game`, `single` |
+
 ## World
 
 - **Emerald Meadows**: the village, the orc camp, the crypt, the arena of the
@@ -323,7 +344,8 @@ gamepad covers combat, pause and closing windows.
 | `scripts/world/` | Procedural terrain, vegetation, the Emerald Meadows layout, NPCs, chests, spawners |
 | `scripts/ui/` | Theme, HUD, minimap, touch controls, all windows (`windows/`) |
 | `scripts/main/` | Main menu with a 3D backdrop, character creator |
-| `assets/` | CC0 models, sounds, OFL fonts, shaders, painted class portraits (see `CREDITS.md`) |
+| `assets/` | CC0 models, sounds, OFL fonts, shaders, rendered class portraits and art (see `CREDITS.md`) |
+| `tools/art/` | Hero texture, model, animation and render pipeline |
 
 ## Tests
 

@@ -1,7 +1,10 @@
 extends Node
-## Hero creation: gender, 6 classes, body type, hair style & colour, face,
-## eye colour, skin tone, accessory and name — with a live 3D preview that
-## wears the class starter gear. Outfits are modest (family adventure).
+## Hero creation: name, gender, 6 classes and a full appearance editor in four
+## tabs (look / face / hair / outfit): race presets, body and height, makeup,
+## brows, eye colour and glow, lips, face paint, elf ears, hairstyles, beards,
+## hair / skin colours, outfit palettes, jewellery and helmet visibility —
+## with a live 3D preview wearing the class starter gear. The camera moves in
+## to the face on the face / hair tabs.
 
 const WORLD_SCENE := "res://scenes/worlds/emerald_meadows.tscn"
 const NAMES := {"male": ["Ратибор", "Светозар", "Ярослав", "Добрыня", "Мирослав", "Велимир"], "female": ["Ведана", "Злата", "Милена", "Аглая", "Весна", "Любава"]}
@@ -19,6 +22,19 @@ var _option_labels: Dictionary = {}
 var _swatch_rows: Dictionary = {}
 var _rotating := false
 var _yaw := 0.4
+var _tab := "look"
+var _tab_buttons: Dictionary = {}
+var _tab_pages: Dictionary = {}
+var _rows: Dictionary = {}            ## key -> row container (to hide gender-specific rows)
+var _toggles: Dictionary = {}         ## key -> CheckButton
+var _close_up := false
+var _close_btn: Button
+var _cam_focus := Vector3(0, 1.0, 0)
+var _cam_dist := 5.2
+var _cam_height := 1.45
+
+const TABS := [["look", "Облик"], ["face", "Лицо"], ["hair", "Волосы"], ["outfit", "Наряд"]]
+const PRESETS := [["human", "Человек"], ["elf", "Лесной эльф"], ["dark_elf", "Тёмный эльф"]]
 
 
 func _ready() -> void:
@@ -149,18 +165,72 @@ func _build_ui() -> void:
 	_class_info = UiTheme.rich()
 	_class_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_child(_class_info)
-	# right: appearance
+	# right: appearance, in tabs
 	var right := _side_panel(false)
 	right.add_child(UiTheme.title("Внешность", 32))
-	_stepper(right, "body", "Телосложение")
-	_stepper(right, "hair_style", "Причёска")
-	_swatches(right, "hair_color", "Цвет волос", HeroModel.HAIR_COLORS)
-	_stepper(right, "face", "Лицо")
-	_swatches(right, "eye_color", "Цвет глаз", HeroModel.EYE_COLORS)
-	_swatches(right, "skin_color", "Тон кожи", HeroModel.SKIN_COLORS)
-	_stepper(right, "accessory", "Украшение")
+	var tabs := UiTheme.hbox(6)
+	right.add_child(tabs)
+	for t: Array in TABS:
+		var tid := String(t[0])
+		var tb := UiTheme.button(String(t[1]), func() -> void: _set_tab(tid), Vector2(0, 46), 17)
+		tb.toggle_mode = true
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(tb)
+		_tab_buttons[tid] = tb
+		var page := UiTheme.vbox(8)
+		page.name = "Page_" + tid
+		right.add_child(page)
+		_tab_pages[tid] = page
+	# look: race presets, skin, body, height
+	var look_page: VBoxContainer = _tab_pages["look"]
+	look_page.add_child(UiTheme.label("Облик", 19, UiTheme.GOLD, &"title"))
+	var ph := UiTheme.hbox(6)
+	look_page.add_child(ph)
+	for pr: Array in PRESETS:
+		var pid := String(pr[0])
+		var pb := UiTheme.button(String(pr[1]), func() -> void: _apply_preset(pid), Vector2(0, 46), 16)
+		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ph.add_child(pb)
+	_swatches(look_page, "skin_color", "Тон кожи", HeroModel.SKIN_COLORS)
+	_stepper(look_page, "body", "Телосложение")
+	_stepper(look_page, "height", "Рост")
+	_stepper(look_page, "ears", "Уши")
+	# face: makeup, brows, eyes, lips, paint
+	var face_page: VBoxContainer = _tab_pages["face"]
+	_stepper(face_page, "face", "Макияж")
+	_stepper(face_page, "brows", "Брови")
+	_swatches(face_page, "eye_color", "Цвет глаз", HeroModel.EYE_COLORS)
+	_toggle(face_page, "eye_glow", "Светящиеся глаза")
+	_swatches(face_page, "lip_color", "Цвет губ", HeroModel.LIP_COLORS)
+	_stepper(face_page, "paint", "Раскраска лица")
+	# hair
+	var hair_page: VBoxContainer = _tab_pages["hair"]
+	_stepper(hair_page, "hair_style", "Причёска")
+	_swatches(hair_page, "hair_color", "Цвет волос", HeroModel.HAIR_COLORS)
+	_stepper(hair_page, "beard", "Борода и усы")
+	# outfit
+	var outfit_page: VBoxContainer = _tab_pages["outfit"]
+	_stepper(outfit_page, "outfit", "Цвета снаряжения")
+	_stepper(outfit_page, "accessory", "Украшение")
+	_toggle(outfit_page, "show_helmet", "Показывать шлем")
+	var hint := UiTheme.label("Цвета снаряжения меняют палитру одежды класса; надетые предметы добавляют свой оттенок.", 15, UiTheme.TEXT_DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outfit_page.add_child(hint)
 	right.add_child(UiTheme.hsep())
-	right.add_child(UiTheme.button("Случайная внешность", _randomize, Vector2(0, 50), 19))
+	var rh := UiTheme.hbox(8)
+	right.add_child(rh)
+	var rnd := UiTheme.button("Случайная внешность", _randomize, Vector2(0, 50), 17)
+	rnd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rh.add_child(rnd)
+	_undo_btn = UiTheme.button("Отменить", _undo, Vector2(0, 50), 17)
+	_undo_btn.name = "UndoLook"
+	_undo_btn.tooltip_text = "Вернуть предыдущую внешность (до 30 шагов)"
+	_undo_btn.disabled = true
+	rh.add_child(_undo_btn)
+	_close_btn = UiTheme.button("Крупный план", func() -> void: _set_close_up(not _close_up), Vector2(0, 50), 17)
+	_close_btn.toggle_mode = true
+	_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rh.add_child(_close_btn)
 	var note := UiTheme.label("Вращайте героя, перетаскивая его по центру экрана.", 15, UiTheme.TEXT_DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(note)
@@ -181,12 +251,16 @@ func _build_ui() -> void:
 	bar.add_child(start)
 	_set_gender("female")
 	_set_class(&"knight")
+	_set_tab("look")
 
 
 func _stepper(parent: Control, key: String, title: String) -> void:
-	parent.add_child(UiTheme.label(title, 19, UiTheme.GOLD, &"title"))
+	var row := UiTheme.vbox(4)
+	parent.add_child(row)
+	_rows[key] = row
+	row.add_child(UiTheme.label(title, 19, UiTheme.GOLD, &"title"))
 	var h := UiTheme.hbox(8)
-	parent.add_child(h)
+	row.add_child(h)
 	h.add_child(UiTheme.button("◀", func() -> void: _step(key, -1), Vector2(56, 48)))
 	var l := UiTheme.label("", 20, UiTheme.TEXT, &"bold")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -196,16 +270,33 @@ func _stepper(parent: Control, key: String, title: String) -> void:
 	_option_labels[key] = l
 
 
+func _toggle(parent: Control, key: String, title: String) -> void:
+	var cb := CheckButton.new()
+	cb.text = title
+	cb.focus_mode = Control.FOCUS_NONE
+	cb.add_theme_font_size_override("font_size", UiTheme.fs(18))
+	cb.custom_minimum_size.y = 46
+	cb.toggled.connect(func(on: bool) -> void:
+		if bool(look.get(key, false)) == on:
+			return
+		look[key] = on
+		Audio.play(&"click", 0.05, -10.0)
+		_rebuild_hero())
+	parent.add_child(cb)
+	_toggles[key] = cb
+
+
 func _swatches(parent: Control, key: String, title: String, colors: Array) -> void:
 	parent.add_child(UiTheme.label(title, 19, UiTheme.GOLD, &"title"))
 	var h := HFlowContainer.new()
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_theme_constant_override("h_separation", 6)
 	h.add_theme_constant_override("v_separation", 6)
 	parent.add_child(h)
 	var buttons: Array[Button] = []
 	for hex: String in colors:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(46, 46)
+		b.custom_minimum_size = Vector2(44, 44)
 		b.focus_mode = Control.FOCUS_NONE
 		var c := Color(hex)
 		b.add_theme_stylebox_override("normal", UiTheme.box(c, Color(0, 0, 0, 0.6), 2, 23, 2, 0))
@@ -233,12 +324,24 @@ func _options_for(key: String) -> Array:
 			return range(HeroModel.FACES.size())
 		"accessory":
 			return range(HeroModel.ACCESSORIES.size())
+		"height":
+			return range(HeroModel.HEIGHTS.size())
+		"ears":
+			return range(HeroModel.EARS.size())
+		"brows":
+			return range(HeroModel.BROWS.size())
+		"paint":
+			return range(HeroModel.PAINTS.size())
+		"beard":
+			return range(HeroModel.BEARDS.size())
+		"outfit":
+			return range(HeroModel.OUTFITS.size())
 	return []
 
 
 func _step(key: String, dir: int) -> void:
 	var opts := _options_for(key)
-	var idx := opts.find(look[key])
+	var idx := opts.find(look.get(key, opts[0]))
 	idx = wrapi(idx + dir, 0, opts.size())
 	look[key] = opts[idx]
 	Audio.play(&"click", 0.05, -10.0)
@@ -252,14 +355,22 @@ func _refresh_options() -> void:
 	var styles: Array = HeroModel.HAIR_STYLES[gender]
 	look["hair_style"] = clampi(int(look["hair_style"]), 0, styles.size() - 1)
 	(_option_labels["hair_style"] as Label).text = String(styles[int(look["hair_style"])]["name"])
-	(_option_labels["face"] as Label).text = HeroModel.FACES[int(look["face"])]
-	(_option_labels["accessory"] as Label).text = HeroModel.ACCESSORIES[int(look["accessory"])]
+	var names := {"face": HeroModel.face_names(gender), "accessory": HeroModel.ACCESSORIES, "height": HeroModel.HEIGHTS,
+		"ears": HeroModel.EARS, "brows": HeroModel.BROWS, "paint": HeroModel.PAINTS, "beard": HeroModel.BEARDS,
+		"outfit": HeroModel.OUTFITS}
+	for k: String in names:
+		var arr: Array = names[k]
+		look[k] = clampi(int(look.get(k, 0)), 0, arr.size() - 1)
+		(_option_labels[k] as Label).text = String(arr[int(look[k])])
+	(_rows["beard"] as Control).visible = gender == "male"
+	for tk: String in _toggles:
+		(_toggles[tk] as CheckButton).set_pressed_no_signal(bool(look.get(tk, tk == "show_helmet")))
 	for key: String in _swatch_rows:
 		var row: Dictionary = _swatch_rows[key]
 		var colors: Array = row["colors"]
 		var btns: Array[Button] = row["buttons"]
 		for i in btns.size():
-			btns[i].button_pressed = String(colors[i]) == String(look[key])
+			btns[i].button_pressed = String(colors[i]) == String(look.get(key, ""))
 	for g: String in _gender_buttons:
 		(_gender_buttons[g] as Button).button_pressed = g == gender
 	for c: StringName in _class_buttons:
@@ -314,7 +425,82 @@ func _set_class(cid: StringName) -> void:
 
 
 func _rebuild_hero() -> void:
-	hero.build(look, class_id, preload("res://scripts/main/main_menu.gd")._starter_equipment(class_id))
+	# remember every change, so a lucky random look is never lost
+	if _snapshot.is_empty():
+		_snapshot = look.duplicate()
+	elif _snapshot != look:
+		_history.append(_snapshot)
+		if _history.size() > 30:
+			_history.pop_front()
+		_snapshot = look.duplicate()
+	if _undo_btn:
+		_undo_btn.disabled = _history.is_empty()
+	var preview := look.duplicate()
+	if _tab in ["face", "hair"]:
+		preview["show_helmet"] = false     # let the player see what they are changing
+	hero.build(preview, class_id, preload("res://scripts/main/main_menu.gd")._starter_equipment(class_id))
+
+
+func _set_tab(tid: String) -> void:
+	var changed := tid != _tab
+	_tab = tid
+	for t: String in _tab_pages:
+		(_tab_pages[t] as Control).visible = t == tid
+		(_tab_buttons[t] as Button).set_pressed_no_signal(t == tid)
+	_set_close_up(tid in ["face", "hair"])
+	if changed:
+		_rebuild_hero()
+
+
+func _set_close_up(on: bool) -> void:
+	_close_up = on
+	if _close_btn:
+		_close_btn.set_pressed_no_signal(on)
+	var gy := backdrop.ground(0, 0) if backdrop else 0.0
+	if on:
+		var head := 1.53 if String(look.get("gender", "female")) == "female" else 1.58
+		head *= HeroModel.MODEL_SCALE * 0.82 * float(HeroModel.HEIGHT_SCALE[clampi(int(look.get("height", 1)), 0, 2)])
+		_cam_focus = Vector3(0, gy + head, 0)
+		_cam_dist = 1.35
+		_cam_height = gy + head + 0.04
+	else:
+		_cam_focus = Vector3(0, 1.0, 0)
+		_cam_dist = 5.2
+		_cam_height = 1.45
+
+
+func _apply_preset(pid: String) -> void:
+	var preset: Dictionary = HeroModel.RACES.get(pid, {})
+	for k: String in preset:
+		look[k] = preset[k]
+	for k2: String in ["ears", "paint", "accessory"]:
+		if not preset.has(k2):
+			look[k2] = 0
+	if not preset.has("eye_glow"):
+		look["eye_glow"] = false
+	Audio.play(&"click", 0.05, -10.0)
+	_refresh_options()
+	_rebuild_hero()
+	hero.play_action(&"Cheer", 1.0)
+
+
+var _history: Array[Dictionary] = []
+var _snapshot := {}
+var _undo_btn: Button
+
+
+func _undo() -> void:
+	if _history.is_empty():
+		return
+	var prev: Dictionary = _history.pop_back()
+	var gender_changed := String(prev.get("gender", "")) != String(look.get("gender", ""))
+	look = prev.duplicate()
+	_snapshot = look.duplicate()
+	Audio.play(&"click", 0.05, -10.0)
+	_refresh_options()
+	if gender_changed:
+		_refresh_class_art()
+	_rebuild_hero()
 
 
 func _random_name() -> void:
@@ -329,6 +515,14 @@ func _randomize() -> void:
 	look["eye_color"] = HeroModel.EYE_COLORS[randi() % HeroModel.EYE_COLORS.size()]
 	look["skin_color"] = HeroModel.SKIN_COLORS[randi() % HeroModel.SKIN_COLORS.size()]
 	look["accessory"] = randi() % HeroModel.ACCESSORIES.size()
+	look["brows"] = randi() % HeroModel.BROWS.size()
+	look["ears"] = [0, 0, 1, 2][randi() % 4]
+	look["paint"] = [0, 0, 0, 1, 2, 3][randi() % 6]
+	look["beard"] = randi() % HeroModel.BEARDS.size()
+	look["lip_color"] = HeroModel.LIP_COLORS[randi() % HeroModel.LIP_COLORS.size()]
+	look["eye_glow"] = randf() < 0.15
+	look["height"] = randi() % HeroModel.HEIGHTS.size()
+	look["outfit"] = randi() % HeroModel.OUTFITS.size()
 	_refresh_options()
 	_rebuild_hero()
 
@@ -337,12 +531,35 @@ func _show_off() -> void:
 	var cd := GameDB.get_class_data(class_id)
 	if cd == null:
 		return
-	var pool: Array[StringName] = []
+	var pool: Array[SkillData] = []
 	for sk in cd.skills:
 		if hero.has_anim(sk.animation):
-			pool.append(sk.animation)
-	if not pool.is_empty():
-		hero.play_action(pool[randi() % pool.size()], 1.0)
+			pool.append(sk)
+	if pool.is_empty():
+		return
+	# go through the class skills one by one, naming each
+	_show_i = (_show_i + 1) % pool.size()
+	var sk2: SkillData = pool[_show_i]
+	hero.play_action(sk2.animation, 1.0)
+	if _show_label == null:
+		_show_label = UiTheme.label("", 24, UiTheme.GOLD, &"title")
+		_show_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_show_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_show_label.offset_left = -300
+		_show_label.offset_right = 300
+		_show_label.offset_top = -150
+		_show_label.offset_bottom = -110
+		_show_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ui.add_child(_show_label)
+	_show_label.text = "%s  (%d / %d)" % [sk2.display_name, _show_i + 1, pool.size()]
+	_show_label.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(2.0)
+	tw.tween_property(_show_label, "modulate:a", 0.0, 0.6)
+
+
+var _show_i := -1
+var _show_label: Label
 
 
 var _starting := false
@@ -389,3 +606,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if hero:
 		hero.rotation.y = lerp_angle(hero.rotation.y, _yaw, minf(1.0, delta * 10.0))
+	if backdrop:
+		var k := minf(1.0, delta * 4.0)
+		backdrop.focus = backdrop.focus.lerp(_cam_focus, k)
+		backdrop.distance = lerpf(backdrop.distance, _cam_dist, k)
+		backdrop.height = lerpf(backdrop.height, _cam_height, k)

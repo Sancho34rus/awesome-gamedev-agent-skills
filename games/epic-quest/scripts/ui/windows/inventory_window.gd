@@ -18,6 +18,7 @@ var start_tab := 0                 ## 1 = opened as the character sheet ("Пер
 var _preview: CharacterPreview
 var _art: TextureRect
 var _art_stack: Control
+var _helmet_btn: Button
 var _view_btn: Button
 var _equip_slots: Dictionary = {}
 var _grid: GridContainer
@@ -209,6 +210,17 @@ func _build_doll(slot: float, art_w: float) -> Control:
 	_view_btn.offset_bottom = 48
 	_view_btn.toggle_mode = true
 	_art_stack.add_child(_view_btn)
+	_helmet_btn = UiTheme.icon_button(&"helmet", "Шлем", _toggle_helmet, Vector2(96, 40), 15, false, 20.0)
+	_helmet_btn.name = "HelmetToggle"
+	_helmet_btn.tooltip_text = "Показывать или скрывать надетый шлем (причёска остаётся видна)"
+	_helmet_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_helmet_btn.offset_left = 8
+	_helmet_btn.offset_top = 8
+	_helmet_btn.offset_right = 104
+	_helmet_btn.offset_bottom = 48
+	_helmet_btn.toggle_mode = true
+	_helmet_btn.set_pressed_no_signal(bool(GameState.appearance.get("show_helmet", true)))
+	_art_stack.add_child(_helmet_btn)
 	if _art == null:
 		_toggle_3d.call_deferred()
 	var rcol := UiTheme.vbox(6)
@@ -217,6 +229,16 @@ func _build_doll(slot: float, art_w: float) -> Control:
 	for s in RIGHT_SLOTS:
 		rcol.add_child(_make_equip_slot(s, slot))
 	return eq
+
+
+func _toggle_helmet() -> void:
+	var on := not bool(GameState.appearance.get("show_helmet", true))
+	GameState.appearance["show_helmet"] = on
+	_helmet_btn.set_pressed_no_signal(on)
+	Audio.play(&"click", 0.05, -8.0)
+	EventBus.equipment_changed.emit()
+	if _preview:
+		_preview.show_hero(GameState.appearance, GameState.class_id, GameState.equipment)
 
 
 ## Painted art <-> live 3D model (created on first use: it costs a viewport).

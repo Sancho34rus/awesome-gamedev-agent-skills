@@ -90,9 +90,10 @@ func _init() -> void:
 func _place_camera() -> void:
 	if camera == null:
 		return
-	var dist := 6.2 / zoom
-	var look_y := 1.0 + (zoom - 1.0) * 0.5
-	var pos := Vector3(0, look_y + 0.25, dist)
+	# the 1.8 heroes are ~1.65 m: frame them with room for raised staves
+	var dist := 4.9 / zoom
+	var look_y := 0.92 + (zoom - 1.0) * 0.5
+	var pos := Vector3(0, look_y + 0.2, dist)
 	camera.transform = Transform3D(Basis.looking_at(Vector3(0, look_y, 0) - pos, Vector3.UP), pos)
 
 

@@ -265,12 +265,21 @@ func start_dodge() -> void:
 	invulnerable_until = _now() + DODGE_TIME * 0.85
 	# pick the roll animation matching the dodge direction relative to facing
 	var local := dir.rotated(Vector3.UP, -atan2(_facing.x, _facing.z))
+	# the roll is a forward roll: forward and sideways dodges turn the body
+	# into the roll (only visually, the hero keeps facing the target);
+	# straight back is a hop back
 	var anim := &"Dodge_Forward"
-	if absf(local.x) > absf(local.z):
-		anim = &"Dodge_Left" if local.x > 0.0 else &"Dodge_Right"
-	elif local.z < 0.0:
+	if local.z < 0.0 and absf(local.z) >= absf(local.x):
 		anim = &"Dodge_Backward"
-	model.play_action(anim, 1.5)
+	else:
+		model.rotation.y = atan2(dir.x, dir.z)
+		if absf(local.x) > absf(local.z):
+			anim = &"Dodge_Left" if local.x > 0.0 else &"Dodge_Right"
+	# fit the whole clip into the dodge (slightly longer, it ends in a stand)
+	var rate := 1.5
+	if model.has_anim(anim):
+		rate = clampf(model.anim.get_animation(anim).length / (DODGE_TIME + 0.12), 1.0, 3.0)
+	model.play_action(anim, rate)
 	Audio.play_at(&"dash", global_position, 0.1, -6.0)
 	Vfx.burst(global_position + Vector3.UP * 0.2, Color(0.85, 0.8, 0.7), 10, 2.0, 0.3, 0.5, -1.0)
 
@@ -283,6 +292,7 @@ func _process_dodge(delta: float) -> void:
 	if _state_time >= DODGE_TIME:
 		state = State.NORMAL
 		model.cancel_action()
+		model.rotation.y = atan2(_facing.x, _facing.z)
 
 
 ## Moves the hero quickly along `dir`. time = 0 teleports (blink). Returns the end position.
@@ -656,6 +666,7 @@ func facing() -> Vector3:
 
 
 func _on_equipment_changed() -> void:
+	model.appearance["show_helmet"] = bool(GameState.appearance.get("show_helmet", true))
 	model.refresh_equipment(GameState.equipment)
 	Vfx.burst(global_position + Vector3.UP, Color(1, 0.9, 0.6), 12, 2.0, 0.2, 0.5, 0.0)
 

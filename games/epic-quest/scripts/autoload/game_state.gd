@@ -57,8 +57,10 @@ func _process(delta: float) -> void:
 
 
 static func default_appearance() -> Dictionary:
-	return {"gender": "female", "body": "athletic", "face": 0, "hair_style": 0,
-		"hair_color": "6b3a1e", "eye_color": "2b7bd6", "skin_color": "f6c09c", "accessory": 0}
+	return {"gender": "female", "body": "athletic", "face": 1, "hair_style": 0,
+		"hair_color": "6b3a1e", "eye_color": "2b7bd6", "skin_color": "f4c8b0", "accessory": 0,
+		"brows": 0, "ears": 0, "beard": 0, "paint": 0, "lip_color": "c76a6a", "eye_glow": false,
+		"height": 1, "outfit": 0, "show_helmet": true}
 
 
 ## Bumped whenever a different journey starts or loads, so per-session caches
@@ -535,8 +537,23 @@ func from_dict(d: Dictionary) -> void:
 	appearance = default_appearance()
 	var look := SaveUtil.dict(d.get("appearance"))
 	for k in look:
-		if appearance.has(k) and typeof(look[k]) in [TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_BOOL]:
-			appearance[k] = look[k]
+		if not appearance.has(k):
+			continue
+		var want := typeof(appearance[k])
+		var v: Variant = look[k]
+		if want == TYPE_INT and typeof(v) in [TYPE_INT, TYPE_FLOAT]:
+			appearance[k] = clampi(int(v), 0, 99)
+		elif want == TYPE_BOOL and typeof(v) == TYPE_BOOL:
+			appearance[k] = v
+		elif want == TYPE_STRING and typeof(v) == TYPE_STRING:
+			var sv := String(v)
+			if String(k).ends_with("_color") and not Color.html_is_valid(sv):
+				continue
+			appearance[k] = sv
+	if not appearance["gender"] in ["female", "male"]:
+		appearance["gender"] = "female"
+	if not appearance["body"] in HeroModel.BODY_TYPES:
+		appearance["body"] = "athletic"
 	level = clampi(SaveUtil.integer(d.get("level"), 1), 1, Progression.MAX_LEVEL)
 	xp = maxi(0, SaveUtil.integer(d.get("xp")))
 	gold = maxi(0, SaveUtil.integer(d.get("gold")))

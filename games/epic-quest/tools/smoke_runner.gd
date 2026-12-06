@@ -133,6 +133,16 @@ func _dump_widths(n: Node, depth: int) -> void:
 		_dump_widths(ch, depth + 1)
 
 
+## Names of the visible hero parts (independent of material instances).
+func _visible_parts(n: Node) -> String:
+	var parts: Array[String] = []
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).is_visible_in_tree():
+			parts.append(String(mi.name))
+	parts.sort()
+	return "|".join(parts)
+
+
 func _mesh_signature(n: Node) -> String:
 	var parts: Array[String] = []
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -310,7 +320,37 @@ func _creator() -> void:
 			(b as Button).pressed.emit()
 	await _frames(2)
 	_check(cr.get("look") != look0, "appearance steppers change the look")
+	# appearance editor tabs, presets, hairstyles, close-up camera
+	var tabs: Dictionary = cr.get("_tab_buttons")
+	_check(tabs.size() == 4, "4 appearance tabs")
+	(tabs["face"] as Button).pressed.emit()
+	await _frames(2)
+	_check(bool(cr.get("_close_up")), "face tab moves the camera in")
+	(cr.get("_gender_buttons")["male"] as Button).pressed.emit()
+	(tabs["hair"] as Button).pressed.emit()
+	await _frames(2)
+	_check((cr.get("_rows")["beard"] as Control).is_visible_in_tree(), "beard option for men")
+	var hair0 := _visible_parts(cr.get("hero"))
+	cr.call("_step", "hair_style", 1)
+	await _frames(2)
+	_check(_visible_parts(cr.get("hero")) != hair0, "hairstyle changes the hair mesh")
+	cr.call("_step", "beard", 1)
+	await _frames(2)
+	_check(_visible_parts(cr.get("hero")).contains("Hair_Beard") or _visible_parts(cr.get("hero")).contains("Hair_Moustache"), "beard / moustache visible")
+	(tabs["look"] as Button).pressed.emit()
+	await _frames(2)
+	_check(not bool(cr.get("_close_up")), "look tab shows the full figure")
+	_check(_press("Тёмный эльф"), "dark elf preset")
+	await _frames(2)
+	_check(int(cr.get("look")["ears"]) == 2 and _visible_parts(cr.get("hero")).contains("Ear_2"), "elf ears visible")
+	(cr.get("_gender_buttons")["female"] as Button).pressed.emit()
+	await _frames(1)
+	_check(not (cr.get("_rows")["beard"] as Control).is_visible_in_tree(), "no beard option for women")
+	var look_before: Dictionary = (cr.get("look") as Dictionary).duplicate()
 	_check(_press("Случайная внешность"), "randomize appearance")
+	await _frames(2)
+	_check(_press("Отменить") and cr.get("look") == look_before, "undo brings the previous look back")
+	_check(_press("Случайная внешность"), "randomize again")
 	_check(_press("Случайное"), "random name")
 	_check(_press("Показать приёмы"), "show-off animation")
 	await _frames(20)

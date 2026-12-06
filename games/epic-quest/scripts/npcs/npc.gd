@@ -44,9 +44,7 @@ func _ready() -> void:
 	model = HeroModel.new()
 	add_child(model)
 	model.scale = Vector3.ONE * 0.82
-	var look := GameState.default_appearance()
-	look.merge(appearance, true)
-	model.build(look, class_look, {})
+	model.build(appearance_full(), class_look, {})
 	model.play_loop(idle_anim)
 	_facing_target = model.rotation.y
 	_name_label = Label3D.new()
@@ -115,6 +113,7 @@ func interact(_player: Node3D) -> void:
 
 func appearance_full() -> Dictionary:
 	var look := GameState.default_appearance()
+	look.merge(HeroModel.npc_flavor(appearance, hash(String(npc_id) + display_name)), true)
 	look.merge(appearance, true)
 	return look
 

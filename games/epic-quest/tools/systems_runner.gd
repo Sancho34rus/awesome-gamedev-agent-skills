@@ -234,6 +234,8 @@ func _run() -> void:
 		await _art_round()
 	if _want(only, ["", "v17", "balance"]):
 		await _v17_round()
+	if _want(only, ["", "heroes"]):
+		await _heroes_round()
 	_finish()
 
 
@@ -3030,3 +3032,167 @@ func _loot_readability(world: Node, player: Player) -> void:
 	await _frames(2)
 	var rows := box.get_children().filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
 	_check(rows.size() == 1 and (rows[0].get_meta(&"feed_label") as Label).text.ends_with("×3"), "three identical pickups show as one feed row «×3» (%d rows)" % rows.size())
+
+
+# ------------------------------------------------------------------ 1.8 heroes
+func _parts(n: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).is_visible_in_tree() and (mi as MeshInstance3D).mesh:
+			out.append(String(mi.name))
+	out.sort()
+	return out
+
+
+func _hero(look: Dictionary, cid: StringName, eq: Dictionary) -> HeroModel:
+	var h := HeroModel.new()
+	add_child(h)
+	h.build(look, cid, eq)
+	return h
+
+
+func _heroes_round() -> void:
+	_section("1.8 heroes: every class and gender, creator options, NPC looks, helmet toggle, old saves")
+	var menu_script: Script = load("res://scripts/main/main_menu.gd")
+	# --- every class x gender builds with its weapons and all its skill animations
+	for cid: StringName in GameDB.class_order:
+		var cd := GameDB.get_class_data(cid)
+		var eq: Dictionary = menu_script.call("_starter_equipment", cid)
+		for g: String in ["female", "male"]:
+			var look := GameState.default_appearance()
+			look["gender"] = g
+			var h := _hero(look, cid, eq)
+			var parts := _parts(h)
+			var tris := 0
+			for mi in h.find_children("*", "MeshInstance3D", true, false):
+				if (mi as MeshInstance3D).is_visible_in_tree() and (mi as MeshInstance3D).mesh:
+					for si in (mi as MeshInstance3D).mesh.get_surface_count():
+						tris += (mi as MeshInstance3D).mesh.surface_get_array_index_len(si) / 3
+			_check(parts.size() >= 6 and tris > 8000, "%s %s: smooth model (%d parts, %d tris)" % [cid, g, parts.size(), tris])
+			var in_hand := 0
+			for slot_node in h.find_children("kslot_*", "", true, false):
+				if String(slot_node.name) == "kslot_head":
+					continue
+				in_hand += slot_node.find_children("*", "MeshInstance3D", true, false).size()
+			_check(in_hand > 0 or cid == &"archer", "%s %s: weapon in hand (%d meshes)" % [cid, g, in_hand])
+			var missing: Array[String] = []
+			for sk in cd.skills:
+				var an: StringName = sk.get("animation") if sk.get("animation") != null else &""
+				if an != &"" and not h.has_anim(an):
+					missing.append(String(an))
+			for an2: StringName in [&"Idle", &"Running_A", &"Walking_A", &"Death_A", &"Hit_A", &"Dodge_Forward", &"Interact", &"Cheer"]:
+				if not h.has_anim(an2):
+					missing.append(String(an2))
+			_check(missing.is_empty(), "%s %s: every skill / move animation exists%s" % [cid, g, "" if missing.is_empty() else " (missing " + ", ".join(missing) + ")"])
+			h.free()
+	_no_errors("all classes and genders")
+	# --- each creator option changes the model
+	for g: String in ["female", "male"]:
+		var seen := {}
+		for i in (HeroModel.HAIR_STYLES[g] as Array).size():
+			var look := GameState.default_appearance()
+			look["gender"] = g
+			look["hair_style"] = i
+			var h := _hero(look, &"mage", {})
+			seen["|".join(_parts(h)) + str(h.find_children("Braid*", "", true, false).size())] = true
+			h.free()
+		_check(seen.size() == (HeroModel.HAIR_STYLES[g] as Array).size(), "%s: all %d hairstyles look different" % [g, seen.size()])
+	var beards := {}
+	for b in HeroModel.BEARDS.size():
+		var look := GameState.default_appearance()
+		look["gender"] = "male"
+		look["beard"] = b
+		var h := _hero(look, &"mage", {})
+		beards["|".join(_parts(h))] = true
+		h.free()
+	_check(beards.size() == HeroModel.BEARDS.size(), "4 beard options look different")
+	for e in 3:
+		var look := GameState.default_appearance()
+		look["ears"] = e
+		var h := _hero(look, &"mage", {})
+		var p := _parts(h)
+		_check((e == 0 and not p.has("Ear_1") and not p.has("Ear_2")) or (e > 0 and p.has("Ear_%d" % e)), "ears option %d shows the right ears" % e)
+		h.free()
+	var acc_counts := {}
+	for a in HeroModel.ACCESSORIES.size():
+		var look := GameState.default_appearance()
+		look["accessory"] = a
+		var h := _hero(look, &"mage", {})
+		acc_counts[a] = h.find_children("*", "MeshInstance3D", true, false).size()
+		h.free()
+	_check(acc_counts.values().max() > acc_counts[0], "accessories add jewellery meshes")
+	for ht in 3:
+		var look := GameState.default_appearance()
+		look["height"] = ht
+		var h := _hero(look, &"mage", {})
+		acc_counts["h%d" % ht] = (h.get("_rig_root") as Node3D).scale.y
+		h.free()
+	_check(float(acc_counts["h0"]) < float(acc_counts["h1"]) and float(acc_counts["h1"]) < float(acc_counts["h2"]), "height option scales the hero")
+	_no_errors("creator options")
+	# --- helmet toggle hides the helmet and shows the hair
+	var klook := GameState.default_appearance()
+	var keq: Dictionary = menu_script.call("_starter_equipment", &"knight")
+	var kh := _hero(klook, &"knight", keq)
+	var with_helmet := _parts(kh)
+	klook["show_helmet"] = false
+	kh.free()
+	kh = _hero(klook, &"knight", keq)
+	var bare := _parts(kh)
+	_check(with_helmet != bare and bare.has("Hair_Long") and not with_helmet.has("Hair_Long"), "hiding the helmet shows the hair")
+	kh.free()
+	# --- NPCs: varied people with the new models
+	_new_hero(&"knight", 5)
+	GameState.equipment = menu_script.call("_starter_equipment", &"knight")
+	GameState.compute_stats(false)
+	var world := await _load_world()
+	var npcs := get_tree().get_nodes_in_group(&"npcs")
+	if npcs.is_empty():
+		npcs = world.find_children("*", "NPC", true, false)
+	var looks := {}
+	var men := 0
+	for n in npcs:
+		var m: Variant = n.get("model")
+		if m is HeroModel:
+			var full: Dictionary = n.call("appearance_full")
+			looks[str(full)] = true
+			if String(full.get("gender", "")) == "male":
+				men += 1
+	_check(npcs.size() >= 5 and looks.size() == npcs.size(), "%d NPCs, every one looks different" % npcs.size())
+	_check(men > 0 and men < npcs.size(), "NPCs are men and women (%d men)" % men)
+	_no_errors("NPC looks")
+	# --- helmet toggle in the character window (knight wears a helmet)
+	GameState.appearance["show_helmet"] = true
+	var wui: Node = world.get("ui")
+	wui.call("open_window", &"character")
+	await _frames(5)
+	var hb := (wui.get("current") as Node).find_child("HelmetToggle", true, false) as Button
+	_check(hb != null, "character window has the helmet toggle")
+	var pl_model: Node = (world.get("player") as Node).get("model")
+	if hb:
+		var before_parts := _parts(pl_model)
+		hb.pressed.emit()
+		await _frames(3)
+		_check(not bool(GameState.appearance["show_helmet"]), "helmet toggle hides the helmet")
+		_check(_parts(pl_model) != before_parts or false, "the hero in the world changes too")
+		hb.pressed.emit()
+		await _frames(3)
+		_check(bool(GameState.appearance["show_helmet"]), "helmet toggle shows it again")
+	wui.call("close_window")
+	await _frames(3)
+	_no_errors("helmet toggle")
+	# --- saves: appearance round trip, v1 saves migrate, garbage is cleaned
+	_new_hero(&"assassin", 3)
+	GameState.appearance.merge({"gender": "male", "hair_style": 4, "beard": 3, "ears": 2, "eye_glow": true, "paint": 2, "eye_color": "c040ff"}, true)
+	_check(SaveManager.save_game(), "save with a custom look")
+	GameState.reset_new_game()
+	_check(SaveManager.load_game() and int(GameState.appearance["hair_style"]) == 4 and int(GameState.appearance["beard"]) == 3 and bool(GameState.appearance["eye_glow"]) and String(GameState.appearance["eye_color"]) == "c040ff", "custom look survives save / load")
+	_write(SaveManager.save_path, JSON.stringify({"version": 1, "state": {"has_character": true, "class": "berserker", "appearance": {"gender": "male", "hair_style": 2, "face": 2, "accessory": 3}}}))
+	GameState.reset_new_game()
+	_check(SaveManager.load_game() and int(GameState.appearance["beard"]) == 3 and int(GameState.appearance["hair_style"]) == 0 and int(GameState.appearance["accessory"]) == 1, "v1 save: northern beard and flower carried over")
+	_write(SaveManager.save_path, JSON.stringify({"version": 2, "state": {"has_character": true, "class": "mage", "appearance": {"gender": "robot", "hair_color": "zzz", "eye_glow": "yes", "hair_style": -5, "body": 7}}}))
+	GameState.reset_new_game()
+	_check(SaveManager.load_game() and GameState.appearance["gender"] == "female" and GameState.appearance["hair_color"] == "6b3a1e" and GameState.appearance["eye_glow"] == false and int(GameState.appearance["hair_style"]) == 0 and GameState.appearance["body"] == "athletic", "broken look values fall back to defaults")
+	var gh := _hero(GameState.appearance, GameState.class_id, {})
+	gh.free()
+	_no_errors("hero saves")
+	SaveManager.delete_save()
