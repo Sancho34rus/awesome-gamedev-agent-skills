@@ -698,13 +698,14 @@ def _hair_sheet(name, cols, clump, tree, gap, thick, u_span=(0.505, 0.995)):
         # gravity drape in cylindrical coordinates: the lock rests on the
         # outermost surface (shell, collar, mantle, pauldrons) and, below it,
         # can only fall back towards the body slowly.
-        z = start.z
+        z = start.z; z_root = z
         r = (Vector((start.x, start.y, 0)) - Vector((AX.x, AX.y, 0))).length
         raw = [Vector((AX.x, AX.y, z)) + radial * r]
         acc = 0.0; dz = 0.006
         while acc < length and z > 0.6:
             z -= dz
-            r = max(r_hit(radial, z) + gap, r - 0.22 * dz)
+            g_eff = 0.003 + (gap - 0.003) * smoothstep(z_root, z_root - 0.11, z)   # hug the cap at the roots
+            r = max(r_hit(radial, z) + g_eff, r - 0.22 * dz)
             p = Vector((AX.x, AX.y, z)) + radial * r
             acc += (p - raw[-1]).length
             raw.append(p)
@@ -733,7 +734,8 @@ def _hair_sheet(name, cols, clump, tree, gap, thick, u_span=(0.505, 0.995)):
             for s_ in range(1, NV):
                 q = paths[i][s_]
                 rr = (Vector((q.x, q.y, 0)) - Vector((AX.x, AX.y, 0))).length
-                need = r_hit(radial, q.z) + gap * 0.9
+                zr = cols[i][0].z
+                need = r_hit(radial, q.z) + 0.9 * (0.003 + (gap - 0.003) * smoothstep(zr, zr - 0.11, q.z))
                 if rr < need:
                     paths[i][s_] = Vector((AX.x, AX.y, q.z)) + radial * need
     # volume: each lock bulges, grooves between locks deepen towards the tips
@@ -945,6 +947,7 @@ HEAD_MOVES = {
 }
 EYE_BOX = (0.62, 0.745, 0.87, 0.995)
 BROW_BOX = (0.885, 0.745, 0.985, 0.845)
+LASH_BOX = (0.89, 0.87, 0.98, 0.97)
 
 
 def _islands(me, uvl):
@@ -1397,7 +1400,7 @@ def make_boot_cuffs(arm, body):
 
 
 MODULES = {
-    "Head": ["Face", "Eyes", "Brow_0"],
+    "Head": ["Face", "Eyes", "Brow_0", "Lashes"],
     "Hair": ["Hair_Long", "Hair_Locks"],
     "Torso": ["P_Body"],
     "Arms": ["P_Arms"],
@@ -1412,13 +1415,26 @@ MODULES = {
     "Chest": ["Bodice"],
     "Jewelry": ["Circlet", "Necklace"],
 }
-LOD_RATIO = {   # (LOD1 mobile, LOD2 far); 0 = dropped
-    "Face": (0.6, 0.3), "Eyes": (0.5, 0.25), "Brow_0": (1.0, 1.0), "Hair_Long": (0.4, 0.15), "Hair_Locks": (0.3, 0.12),
-    "P_Body": (0.5, 0.2), "P_Arms": (0.3, 0.12), "P_Legs": (0.4, 0.15), "R_Feet": (0.2, 0.06),
-    "Robe_Skirt": (0.3, 0.1), "Mantle": (0.3, 0.1), "Collar": (0.5, 0.25), "Belt": (0.35, 0.15),
-    "Belt_Ornaments": (0.3, 0.0), "Belt_Pouches": (0.35, 0.12), "Bracers": (0.35, 0.12), "Circlet": (0.4, 0.0), "Necklace": (0.4, 0.0),
-    "Gloves": (0.3, 0.1), "Boot_Cuffs": (0.35, 0.12), "Pauldrons": (0.35, 0.12), "Bodice": (0.3, 0.1),
+LOD_RATIO = {   # PC: (LOD1 medium distance, LOD2 far) relative to the base mesh; 0 = dropped
+    "Face": (1.0, 0.45), "Eyes": (1.0, 0.5), "Brow_0": (1.0, 1.0), "Lashes": (1.0, 0.0), "Hair_Long": (0.8, 0.3), "Hair_Locks": (0.7, 0.25),
+    "P_Body": (0.8, 0.35), "P_Arms": (0.6, 0.25), "P_Legs": (0.7, 0.3), "R_Feet": (0.5, 0.15),
+    "Robe_Skirt": (0.7, 0.25), "Mantle": (0.7, 0.25), "Collar": (1.0, 0.4), "Belt": (0.7, 0.3),
+    "Belt_Ornaments": (0.7, 0.25), "Belt_Pouches": (0.7, 0.25), "Bracers": (0.7, 0.3), "Circlet": (0.8, 0.3), "Necklace": (0.8, 0.3),
+    "Gloves": (0.7, 0.25), "Boot_Cuffs": (0.7, 0.3), "Pauldrons": (0.7, 0.3), "Bodice": (0.7, 0.25),
 }
+# LOD0 (PC close-up) gets one Catmull-Clark level on the organic / cloth parts
+SUBDIV = {"Face", "Hair_Long", "Hair_Locks", "P_Arms", "R_Feet", "Robe_Skirt", "Mantle", "Collar",
+          "Gloves", "Bodice", "Boot_Cuffs", "Bracers"}
+
+
+def subdivide(ob, levels=1):
+    m = ob.modifiers.new("Sub", "SUBSURF")
+    m.levels = levels; m.render_levels = levels; m.quality = 3
+    m.uv_smooth = "PRESERVE_BOUNDARIES"; m.boundary_smooth = "ALL"
+    activate(ob)
+    while ob.modifiers.find(m.name) > 0:
+        bpy.ops.object.modifier_move_up(modifier=m.name)
+    bpy.ops.object.modifier_apply(modifier=m.name)
 MAT_OF = {"Head": "Head", "Hair": "Hair"}
 
 
@@ -1456,9 +1472,65 @@ def sculpt_face(body):
     f.data.update()
 
 
+def make_lashes(arm, body):
+    """Upper eyelashes: a fan of tapered, curled strands rooted on the upper
+    lid margin. The margin is found by ray casting from the front: the lowest
+    point above the eye centre where the face covers the eyeball."""
+    tf = bvh_of([body["Face"]]); te = bvh_of([body["Eyes"]])
+    ep = world_points(body["Eyes"])
+    x0, y0, x1, y1 = LASH_BOX
+    uvc = ((x0 + x1) * 0.5, 1 - (y0 + y1) * 0.5)
+    fwd = Vector((0, 1, 0))
+    def eye_visible(x, z, cy):
+        o = Vector((x, cy - 0.3, z))
+        hf = tf.ray_cast(o, fwd, 0.6); he = te.ray_cast(o, fwd, 0.6)
+        return he[0] is not None and (hf[0] is None or he[3] < hf[3] - 0.0002), hf
+    parts = []
+    for side in (1, -1):
+        e = [p for p in ep if p.x * side > 0]
+        c = sum(e, Vector()) / len(e)
+        r = max((p - c).length for p in e)
+        xs = [c.x + r * (-1 + 2 * k / 80) for k in range(81)]
+        vis = [x for x in xs if eye_visible(x, c.z + 0.001, c.y)[0]]
+        if len(vis) < 4:
+            continue
+        xa, xb = min(vis), max(vis)
+        N = 44
+        for k in range(N):
+            t = k / (N - 1)
+            x = xa + (xb - xa) * (0.04 + 0.92 * t)
+            z = c.z
+            root = None
+            while z < c.z + r:
+                ok, hf = eye_visible(x, z, c.y)
+                if not ok:
+                    if hf[0] is not None:
+                        root = hf[0]
+                    break
+                z += 0.00025
+            if root is None:
+                continue
+            outer = t if side > 0 else 1 - t          # 1 = temple side
+            out = Vector((root.x - c.x, root.y - c.y, 0)).normalized() * 0.35 + Vector((0, -1, 0))
+            out = out.normalized()
+            length = 0.0055 + 0.005 * smoothstep(0.15, 0.9, outer)
+            sweep = (out * 0.7 + Vector((0, 0, 1)) * 0.3 + Vector((math.copysign(1, root.x - c.x), 0, 0)) * 0.25 * (outer - 0.4)).normalized()
+            path = []
+            for j in range(6):
+                f = j / 5
+                path.append(root + sweep * length * f + Vector((0, 0, 1)) * (0.0022 * f * f) + Vector((0, -1, 0)) * 0.0003)
+            parts.append(tube("Lash_%d_%d" % (side, k), path, 0.00034, 4, lambda u, v: uvc,
+                              taper=lambda f: 1.0 - 0.85 * f))
+    ob = join(parts, "Lashes")
+    rigid(ob, "Head")
+    bind(ob, arm)
+    return ob
+
+
 def build_all():
     arm, body = load_base()
     sculpt_face(body)
+    make_lashes(arm, body)
     skirt = make_skirt(arm, body)
     mantle, collar = make_mantle(arm, body)
     belt, rows = make_belt(arm, body, skirt)
@@ -1571,12 +1643,15 @@ def move_to(ob, col):
 def make_lods(arm, parts):
     out = {0: [], 1: [], 2: []}
     m0 = materials()
-    m1 = materials("_LOD1", lod_textures(1024))
-    m2 = materials("_LOD2", lod_textures(512), simple=True)
+    m1 = materials("_LOD1", lod_textures(2048))
+    m2 = materials("_LOD2", lod_textures(1024))
     cols = {k: collection("LOD%d" % k) for k in range(3)}
     # LOD0: modular, one mesh per equipment slot
     for mod, names in MODULES.items():
         objs = [copy_obj(parts[n], n + "_c0") for n in names]
+        for o, n in zip(objs, names):
+            if n in SUBDIV:
+                subdivide(o)
         mat = m0[MAT_OF.get(mod, "Outfit")]
         for o in objs:
             assign(o, mat)
@@ -1627,10 +1702,10 @@ def staff_lods(staff, mats):
 def gltf_export(path, objs, anims):
     props = bpy.ops.export_scene.gltf.get_rna_type().properties.keys()
     kw = dict(filepath=path, export_format="GLB", use_selection=True, export_yup=True, export_skins=True,
-              export_animations=anims, export_image_format="JPEG", export_materials="EXPORT",
+              export_animations=anims, export_image_format="AUTO", export_materials="EXPORT",
               export_extras=False, export_tangents=True)
     if "export_image_quality" in props:
-        kw["export_image_quality"] = 92
+        kw["export_image_quality"] = 100
     if anims and "export_animation_mode" in props:
         kw["export_animation_mode"] = "NLA_TRACKS"
     if "export_def_bones" in props:
@@ -1697,7 +1772,6 @@ if __name__ == "__main__":
         gltf_export(os.path.join(gx, "mage_female_LOD%d.glb" % lod), [arm] + lods[lod], True)
         # staff at the origin (grip), Z-up in Blender -> Y-up in glTF
         gltf_export(os.path.join(gx, "mage_staff_LOD%d.glb" % lod), [staffs[lod]], False)
-    gltf_export(os.path.join(gx, "mage_female.glb"), [arm] + lods[0] + lods[1] + lods[2], True)
     for t in tracks:
         t.mute = True       # keep the clips in the .blend, but do not blend them in the viewport
     # presentation: staff in the right hand, LOD1/2 hidden from renders

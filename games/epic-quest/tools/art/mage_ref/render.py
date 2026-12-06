@@ -152,6 +152,8 @@ for view in VIEWS:
         aim((-0.35, -0.85, 1.05), (0, 0, 0.98), 70)
     elif view == "detail_top":
         aim((0.3, -0.9, 1.4), (0, 0, 1.36), 60)
+    elif view == "eyes":
+        aim((-0.07, -0.55, 1.67), (0, 0, 1.645), 110)
     elif view == "detail_back":
         aim((0.35, 1.15, 1.5), (0, 0.06, 1.33), 60)
     elif view == "detail_shoulder":

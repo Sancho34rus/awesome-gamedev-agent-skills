@@ -64,7 +64,9 @@ def l2s(c):
 def load(path, size=None, mode="RGBA"):
     im = Image.open(path).convert(mode)
     if size and im.size != size:
-        im = im.resize(size, Image.LANCZOS)
+        # per band: PIL premultiplies RGBA when resizing, which would wipe
+        # the data stored in the colour channels of masks with low alpha
+        im = Image.merge(mode, [b.resize(size, Image.LANCZOS) for b in im.split()])
     return np.asarray(im).astype(np.float32) / 255.0
 
 
@@ -372,6 +374,7 @@ HEAD_MOVES = {
 }
 EYE_BOX = (0.62, 0.745, 0.87, 0.995)
 BROW_BOX = (0.885, 0.745, 0.985, 0.845)
+LASH_BOX = (0.89, 0.87, 0.98, 0.97)
 
 
 def detail(a):
@@ -461,6 +464,9 @@ def build_head():
     strands = noise(y1 - y0, x1 - x0, 2, 2, 29)
     out_c[y0:y1, x0:x1] = brow * (0.8 + 0.4 * strands[..., None])
     out_r[y0:y1, x0:x1] = 0.7
+    x0, y0, x1, y1 = (int(round(v * n)) for v in LASH_BOX)
+    out_c[y0:y1, x0:x1] = np.array([0.018, 0.012, 0.022])
+    out_r[y0:y1, x0:x1] = 0.45
     save(out_c, "T_Mage_Head_BaseColor.png", srgb=True)
     out_n[..., :2] = np.clip(out_n[..., :2], 0, 1)
     save(out_n, "T_Mage_Head_Normal.png")
