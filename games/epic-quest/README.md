@@ -46,6 +46,10 @@ re-retargeted onto her own skeleton (`lisa_anims.glb`, `tools/art/mage_ref/lisa_
 then `lisa_mage.py GAME_OUT=…`). Hand / head slots use `HeroModel.LISA_REST_EQ` (T-pose equivalent
 rest bases, measured constant over every clip) so props sit exactly like on the T-posed rig. Staves,
 wand and grimoire come from `assets/models/weapons/mage/` (element = item damage type, else her outfit).
+Her overskirt is cloth-like: each of the two tails carries 4 spring-bone chains (`lisa_mage.py SKIRT_BONES=1`)
+simulated by `scripts/player/skirt_physics.gd` (`SpringBoneSimulator3D`, inertia relative to the skeleton,
+capsules on thighs / shins and a hip sphere), so the tails swing, trail and are pushed aside by the legs.
+`tools/skirt_probe.tscn` reports leg clearance / swing per clip and dumps CPU-skinned OBJ frames.
 
 ## World
 

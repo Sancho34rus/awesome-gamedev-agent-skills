@@ -157,6 +157,7 @@ var body_mod: BodyShapeModifier
 var _rig_root: Node3D
 var _gender := "female"
 var _model_key := ""
+var skirt: SkirtPhysics = null         ## Lisa's spring-bone overskirt (null for the modular hero)
 var _lisa := ""                       ## Lisa element ("fire", ...) or "" for the modular hero
 var _meshes: Dictionary = {}          ## part name -> MeshInstance3D from the model
 var _parts: Array[Node] = []          ## added nodes (weapons, helmets, accessories)
@@ -203,6 +204,7 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 		body_mod = BodyShapeModifier.new()
 		body_mod.name = "BodyShape"
 		skeleton.add_child(body_mod)
+		skirt = SkirtPhysics.attach(skeleton) if lisa != "" else null
 		_current_loop = &""
 	var h := float(HEIGHT_SCALE[clampi(int(appearance.get("height", 1)), 0, 2)])
 	_rig_root.scale = body_mod.configure_adult(String(appearance.get("body", "athletic"))) * MODEL_SCALE * h

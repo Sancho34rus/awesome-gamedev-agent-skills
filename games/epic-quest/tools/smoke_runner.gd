@@ -647,6 +647,9 @@ func _lisa_and_rift(world: Node) -> void:
 				missing.append(String(a))
 		_check(missing.is_empty(), "Lisa %s has the hero clips %s" % [el, missing])
 		_check(hm.get("_parts").size() > 0, "Lisa %s holds her staff" % el)
+		var sp: SkirtPhysics = hm.skirt
+		_check(sp != null and sp.chains.size() == 8 and sp.get_children().filter(func(c: Node) -> bool: return c is SpringBoneCollision3D).size() == 5,
+			"Lisa %s overskirt is simulated (8 spring chains, leg / hip colliders)" % el)
 		hm.queue_free()
 	var male := HeroModel.new()
 	world.add_child(male)

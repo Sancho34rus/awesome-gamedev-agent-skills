@@ -16,6 +16,8 @@ Run (from games/epic-quest, after lisa_rig.py has written its .blend):
   LD_LIBRARY_PATH=/home/user/tools/xstubs python3 tools/art/mage_ref/lisa_mage.py > /tmp/lm.log 2>&1
 env: OUTFITS=arcane,fire  (default all), LISA_BLEND=<lisa_rig.blend>, NO_LOD=1 (LOD0 only),
      GAME_OUT=<dir>: also write the game copies (LOD0, no clips, 2048 maps) + lisa_anims.glb (all clips of the blend)
+     SKIRT_BONES=1: spring-bone chains in the overskirt tails (game copies; the art_src LODs keep thigh skinning)
+     GAME_ONLY=1: only the game copies, NO_ANIMS=1: keep the existing lisa_anims.glb
 """
 import io
 import json
@@ -263,6 +265,67 @@ def hem_z(ang):
     return 0.15 + 0.36 * ((1.0 - c) / 2.0) ** 1.6   # ankles at the back, above the knee at the front edges
 
 
+# Spring-bone tails (game copies): every tail carries SKIRT_CHAINS bone chains running from the waist to the
+# hem along constant-u grid lines, parented to the pelvis.  The game simulates them (SpringBoneSimulator3D with
+# capsule colliders on the legs, scripts/player/skirt_physics.gd), so the tails swing and get pushed by the legs
+# instead of being glued to the thighs.  Chain c of side S: skirt_<S><c>_0.._2 carry the cloth, _3 is an unweighted
+# tip that only gives the simulator the end point.
+SKIRT_BONES = bool(os.environ.get("SKIRT_BONES"))
+SKIRT_CHAINS = 4
+SKIRT_ROWS = (0, 10, 19, 29)          # grid rows of the joints (nz = 30)
+
+
+def skirt_chains(arm, names, verts, na, nz):
+    V = np.array(verts)
+    per_side = (na + 1) * nz
+    cols = [int(round(x)) for x in np.linspace(2, na - 2, SKIRT_CHAINS)]
+    activate(arm)
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    pelvis = eb["pelvis"]
+    new = []
+    for si, side in enumerate("LR"):
+        for c, ci in enumerate(cols):
+            pts = [Vector(V[si * per_side + ci * nz + r]) for r in SKIRT_ROWS]
+            pts.append(pts[-1] + (pts[-1] - pts[-2]).normalized() * 0.06)
+            parent = pelvis
+            for j in range(4):
+                b = eb.new("skirt_%s%d_%d" % (side, c, j))
+                b.head, b.tail = pts[j], pts[j + 1]
+                b.roll = 0.0
+                b.parent = parent
+                b.use_connect = j > 0
+                b.use_deform = j < 3
+                parent = b
+                new.append(b.name)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bones = list(names) + new
+    W = np.zeros((len(verts), len(bones)))
+    rows = np.array(SKIRT_ROWS, float)
+    for si, side in enumerate("LR"):
+        for i in range(na + 1):
+            # across the tail: linear between the two nearest chains
+            if i <= cols[0]:
+                ca, cb, b = 0, 0, 0.0
+            elif i >= cols[-1]:
+                ca, cb, b = SKIRT_CHAINS - 1, SKIRT_CHAINS - 1, 0.0
+            else:
+                ca = max(c for c in range(SKIRT_CHAINS) if cols[c] <= i)
+                cb = min(ca + 1, SKIRT_CHAINS - 1)
+                b = (i - cols[ca]) / max(1, cols[cb] - cols[ca])
+            for k in range(nz):
+                # down the tail: hat functions centred on the three segments
+                s = np.interp(k, rows, [0, 1, 2, 3])
+                j = int(np.clip(math.floor(s - 0.5), 0, 1))
+                f = float(np.clip(s - 0.5 - j, 0.0, 1.0))
+                vi = si * per_side + i * nz + k
+                for cc, wa in ((ca, 1 - b), (cb, b)):
+                    for jj, wb in ((j, 1 - f), (j + 1, f)):
+                        if wa * wb > 0:
+                            W[vi, bones.index("skirt_%s%d_%d" % (side, cc, jj))] += wa * wb
+    return bones, W
+
+
 def build_robe(lisa, arm, o):
     names, W = weights(lisa)
     P = np.array([v.co[:] for v in lisa.data.vertices])
@@ -311,14 +374,17 @@ def build_robe(lisa, arm, o):
                 b_ = base + (i + 1) * nz + k
                 faces.append((a_, a_ + 1, b_ + 1, b_) if side == "L" else (a_, b_, b_ + 1, a_ + 1))
     ob = new_mesh_obj("Robe", verts, faces, uvs)
-    # skin: the waistband rides on the pelvis, lower down each tail follows its own thigh
-    bones = names
-    Wr = np.zeros((len(verts), len(bones)))
-    ip, il, ir = bones.index("pelvis"), bones.index("thigh_l"), bones.index("thigh_r")
-    for vi, (side, ang, t) in enumerate(info):
-        k = 0.66 * smooth(t, 0.04, 0.85)
-        Wr[vi, ip] = 1 - k
-        Wr[vi, il if side == "L" else ir] = k
+    if SKIRT_BONES:
+        bones, Wr = skirt_chains(arm, names, verts, na, nz)
+    else:
+        # skin: the waistband rides on the pelvis, lower down each tail follows its own thigh
+        bones = names
+        Wr = np.zeros((len(verts), len(bones)))
+        ip, il, ir = bones.index("pelvis"), bones.index("thigh_l"), bones.index("thigh_r")
+        for vi, (side, ang, t) in enumerate(info):
+            k = 0.66 * smooth(t, 0.04, 0.85)
+            Wr[vi, ip] = 1 - k
+            Wr[vi, il if side == "L" else ir] = k
     sr.write_groups(ob, bones, Wr)
     sol = ob.modifiers.new("Sol", "SOLIDIFY")
     sol.thickness = 0.007
@@ -748,10 +814,12 @@ def build_outfit(key, base_tex, prot):
         swap_images(gp, {T_re: jpeg_bytes(remi, 1024, 90), T_rc: jpeg_bytes(rcol, 2048), T_rn: jpeg_bytes(rnrm, 1024, 92),
                          T_body: jpeg_bytes(body_im, 2048)})
         ap = os.path.join(game_dir, "lisa_anims.glb")
-        if not _ANIMS_DONE:
+        if not _ANIMS_DONE and not os.environ.get("NO_ANIMS"):
             sr.gltf_export(ap, [arm], anims=True)
             _ANIMS_DONE.append(ap)
         print("GAME %s %.2f MB" % (gp, os.path.getsize(gp) / 1e6), flush=True)
+        if os.environ.get("GAME_ONLY"):
+            return []
     # the art_src copies carry only the showcase clips
     ad = arm.animation_data
     if ad:

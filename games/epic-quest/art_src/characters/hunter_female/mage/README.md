@@ -45,8 +45,12 @@ Materials (draw calls): `M_LisaMage_<k>` (body), `M_LisaMage_<k>_robe` (emission
 (armature only, **all 62 hero clips** retargeted onto Lisa's own rest pose by `lisa_rig.py` with `ALL_CLIPS=1`).
 `scripts/player/hero_model.gd` uses them for female mages; see the game README.
 
+The game copies are built with `SKIRT_BONES=1`: the tails are skinned to 8 spring-bone chains
+(`skirt_<L|R><0..3>_<0..3>`, 32 extra bones, `_3` = unweighted tip) instead of the thighs, and the game simulates them.
+
 ## Known limits
-- The overskirt is skinned, not simulated: on big strides (run, jump, dodge) the tails swing rigidly with the thighs;
+- In these art_src LODs the overskirt is skinned to the thighs, not simulated: on big strides (run, jump, dodge) the
+  tails swing rigidly with the thighs (the game copies use spring-bone chains instead);
   the cape can touch the inner edges of the back split.
 - Body colours come from a colour-class recolour of the painted map: small painted highlights keep their source hue.
 
