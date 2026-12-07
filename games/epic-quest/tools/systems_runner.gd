@@ -236,6 +236,8 @@ func _run() -> void:
 		await _v17_round()
 	if _want(only, ["", "heroes"]):
 		await _heroes_round()
+	if _want(only, ["", "spells"]):
+		await _spells_round()
 	_finish()
 
 
@@ -1125,11 +1127,15 @@ func _feedback_round() -> void:
 				if en and not en.is_dead() and en.global_position.distance_to(player.global_position) < 30.0:
 					near_hp[en] = en.hp
 			ui.call("open_window", &"map")
-			await _secs(5.0)
 			var hit_any := false
-			for k in near_hp.keys():
-				if not is_instance_valid(k) or (k as Enemy).is_dead() or (k as Enemy).hp < float(near_hp[k]):
-					hit_any = true
+			# up to 9 s: in a long run the pack may first have to walk back from a leash
+			for _w in 3:
+				await _secs(3.0)
+				for k in near_hp.keys():
+					if not is_instance_valid(k) or (k as Enemy).is_dead() or (k as Enemy).hp < float(near_hp[k]):
+						hit_any = true
+				if hit_any or foe2.is_dead() or foe2.hp < hp2:
+					break
 			_check(hit_any or foe2.is_dead() or foe2.hp < hp2, "behind the map auto-battle walks up and fights (%.0f -> %.0f HP)" % [hp2, foe2.hp])
 			ui.call("close_window")
 			GameState.auto_hunt = false
@@ -3236,3 +3242,81 @@ func _heroes_round() -> void:
 	gh.free()
 	_no_errors("hero saves")
 	SaveManager.delete_save()
+
+
+# ------------------------------------------------------------------ 1.10 spell visuals
+func _fx_count() -> int:
+	return get_tree().current_scene.get_child_count() if get_tree().current_scene else 0
+
+
+func _spells_round() -> void:
+	_section("1.10 spell visuals: fire, ice, lightning, blink, meteors, element bolts, valley mist")
+	_check(SpellFx.element_visual(&"arcane_bolt", "frost") == &"bolt_frost" and SpellFx.element_visual(&"arcane_orb", "fire") == &"orb_fire"
+		and SpellFx.element_visual(&"arcane_bolt", "") == &"arcane_bolt", "mage bolts map to element visuals")
+	var look := GameState.default_appearance()
+	look["lisa"] = true
+	look["outfit"] = 2   # frost
+	GameState.create_character("Тест", &"mage", look)
+	Quests.reset()
+	while GameState.level < 30:
+		GameState.add_xp(5000)
+	var world := await _load_world()
+	var player: Player = world.get("player")
+	await _secs(1.0)
+	_log.take_errors()
+	var el := player.model.spell_element() if player.model else ""
+	_check(player.model != null and player.model.is_lisa() and el != "", "Lisa casts in an element (%s)" % el)
+	var water := world.find_child("Water", false, false)
+	var env: Environment = world.get("env")
+	_check(water == null or (env != null and env.fog_height_density > 0.0 and absf(env.fog_height - float(world.get("terrain").water_level) - 1.3) < 0.01),
+		"low mist hangs over the water (height fog)")
+	# projectiles build their element bodies
+	var at := player.global_position + Vector3(0, 1.3, 0)
+	var kinds := [&"fireball", &"meteor", &"arcane_bolt", &"arcane_orb", &"bolt_fire", &"bolt_frost", &"bolt_nature", &"orb_frost", &"orb_nature", &"thorn", &"vine_orb"]
+	var built := 0
+	for k: StringName in kinds:
+		var pr := Projectile.spawn(at, Vector3.FORWARD, 0.0, null, 0, SpellFx.color_of("fire"), k)
+		if bool(pr.get("_spell")) and pr.get_child_count() >= 2:
+			built += 1
+		pr.queue_free()
+	_check(built == kinds.size(), "every spell projectile gets its own body (%d/%d)" % [built, kinds.size()])
+	var fp := Projectile.spawn(at, Vector3.FORWARD, 0.0, null, 0, Color.ORANGE, &"fireball")
+	_check(fp.find_child("FireOrb", true, false) != null, "the fireball is a living flame orb")
+	fp.queue_free()
+	await _frames(3)
+	# every effect spawns, animates and cleans itself up
+	var base := _fx_count()
+	var p0 := player.global_position
+	SpellFx.explosion(p0 + Vector3(3, 1, 0), 3.2)
+	SpellFx.meteor_impact(p0 + Vector3(-3, 0, 0), 2.6)
+	SpellFx.ice_nova(p0, 5.0)
+	SpellFx.lightning(p0 + Vector3.UP * 1.4, p0 + Vector3(6, 1, 2), SpellFx.color_of("lightning"))
+	SpellFx.blink(p0, p0 + Vector3(0, 0, 8), SpellFx.color_of("arcane"))
+	SpellFx.arcane_burst(p0 + Vector3(0, 1, 3), SpellFx.color_of("arcane"))
+	SpellFx.nature_burst(p0 + Vector3(0, 1, -3), SpellFx.color_of("nature"))
+	SpellFx.ice_shatter(p0 + Vector3(2, 1, 2))
+	await _frames(2)
+	var crystals := 0
+	for mi in get_tree().current_scene.find_children("*", "MeshInstance3D", true, false):
+		var sm := (mi as MeshInstance3D).material_override as ShaderMaterial
+		if sm and sm.shader == SpellFx.ICE_SHADER:
+			crystals += 1
+	_check(_fx_count() > base + 10 and crystals >= 12, "spells spawn layered effects (%d nodes, %d ice crystals)" % [_fx_count() - base, crystals])
+	await _secs(6.0)
+	_check(_fx_count() <= base + 1, "spell effects clean themselves up (%d left)" % (_fx_count() - base))
+	_no_errors("spell effects")
+	# the real mage skills, cast at a monster
+	var cd := GameDB.get_class_data(&"mage")
+	var en := _nearest_enemy(player)
+	var cast := 0
+	var list: Array = [cd.basic_attack, cd.heavy_attack]
+	list.append_array(cd.skills)
+	for sk: SkillData in list:
+		if sk == null:
+			continue
+		SkillExecutor.execute(sk, player, en if en and is_instance_valid(en) else null)
+		cast += 1
+		await _secs(0.4)
+	await _secs(4.0)
+	_check(cast >= 6, "every mage skill casts with the new visuals (%d)" % cast)
+	_no_errors("mage skills with the new visuals")

@@ -479,9 +479,7 @@ static func skill_cast(vfx: StringName, pos: Vector3, forward: Vector3, color: C
 					burst(p, color, 12, 6.0, 0.35, 0.5, -10.0, 40.0)
 					ring(p, color, 1.6, 0.35))
 		&"frost_nova":
-			ring(pos, color, radius, 0.5)
-			ring(pos, Color.WHITE, radius * 0.7, 0.4)
-			burst(pos + Vector3.UP * 0.5, color, 40, 9.0, 0.3, 0.6, -2.0, 90.0)
+			SpellFx.ice_nova(pos, radius)
 		&"holy", &"roar", &"rage", &"heal":
 			ring(pos, color, 2.5, 0.6)
 			burst(pos + Vector3.UP * 1.0, color, 30, 4.0, 0.3, 0.9, 2.0)

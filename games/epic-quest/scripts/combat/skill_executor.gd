@@ -125,7 +125,14 @@ static func _shoot(skill: SkillData, caster: Node3D, stats: Dictionary, dir: Vec
 		d.y = 0.0
 		d = d.normalized()
 	var info := CombatMath.player_hit(skill, stats, caster)
-	var p := Projectile.spawn(from, d, skill.projectile_speed, info, ENEMY_MASK, skill.color, skill.vfx)
+	var visual := skill.vfx
+	var col := skill.color
+	if visual in [&"arcane_bolt", &"arcane_orb"]:
+		var el := _spell_element(caster)
+		if el != "" and el != "arcane":
+			visual = SpellFx.element_visual(visual, el)
+			col = SpellFx.color_of(el)
+	var p := Projectile.spawn(from, d, skill.projectile_speed, info, ENEMY_MASK, col, visual)
 	p.max_distance = skill.reach
 	p.pierce = maxi(1, skill.count) if skill.kind == SkillData.Kind.PROJECTILE else 1
 	if skill.radius > 0.0 and skill.kind == SkillData.Kind.PROJECTILE and skill.count <= 1:
@@ -136,6 +143,14 @@ static func _shoot(skill: SkillData, caster: Node3D, stats: Dictionary, dir: Vec
 	elif skill.vfx in [&"arcane_bolt", &"thorn"] and target:
 		p.homing = target
 		p.homing_strength = 2.0
+
+
+## Lisa's spell element (staff, else outfit); "" for other heroes.
+static func _spell_element(caster: Node3D) -> String:
+	var m: Variant = caster.get("model")
+	if m is Node and (m as Node).has_method("spell_element"):
+		return String((m as Node).call("spell_element"))
+	return ""
 
 
 static func _nearest_enemy(caster: Node3D, reach: float, skip: int) -> Node3D:
@@ -178,7 +193,7 @@ static func _chain(skill: SkillData, caster: Node3D, stats: Dictionary, target: 
 				Vfx.burst(caster.global_position + Vector3.UP, skill.color, 14, 3.0, 0.3, 0.4, 0.0)
 				Audio.play_at(&"stab", cur.global_position)
 			else:
-				Vfx.bolt(pp, cur.global_position + Vector3.UP * 1.0, skill.color)
+				SpellFx.lightning(pp, cur.global_position + Vector3.UP * 1.0, skill.color)
 			var hits: Array[Node3D] = [cur]
 			_damage_all(hits, skill, GameState.get_stats(), caster, pp))
 		prev_pos = hit_pos
@@ -210,7 +225,9 @@ static func _dash(skill: SkillData, caster: Node3D, stats: Dictionary, fwd: Vect
 		if to.length() <= skill.reach + 1.0:
 			dir = to.normalized()
 			dist = maxf(0.0, to.length() - 1.2)
-	Vfx.skill_cast(skill.vfx, caster.global_position, dir, skill.color, 1.0, 360.0)
+	var start := caster.global_position
+	if skill.vfx != &"blink":
+		Vfx.skill_cast(skill.vfx, start, dir, skill.color, 1.0, 360.0)
 	var end_pos: Vector3 = caster.call("dash_to", dir, dist, 0.18 if skill.vfx != &"blink" else 0.0)
 	if skill.buff_stats.size() > 0:
 		_apply_buff(skill, caster)
@@ -222,7 +239,7 @@ static func _dash(skill: SkillData, caster: Node3D, stats: Dictionary, fwd: Vect
 			Vfx.skill_cast(&"impact", p, dir, skill.color, 2.0, 360.0)
 			_damage_all(CombatMath.overlap_sphere(caster.get_world_3d(), p, maxf(skill.radius, 2.0), ENEMY_MASK), skill, GameState.get_stats(), caster, p))
 	if skill.vfx == &"blink":
-		Vfx.burst(end_pos + Vector3.UP, skill.color, 24, 3.0, 0.3, 0.5, 0.0)
+		SpellFx.blink(start, end_pos, skill.color)
 
 
 static func _leap(skill: SkillData, caster: Node3D, stats: Dictionary, fwd: Vector3, target: Node3D) -> void:
@@ -286,8 +303,7 @@ static func _meteors(skill: SkillData, caster: Node3D, stats: Dictionary, center
 			var p := Projectile.spawn(start, (land - start).normalized(), 28.0, null, 0, skill.color, &"meteor")
 			p.max_distance = start.distance_to(land)
 			p.on_impact = func(at: Vector3) -> void:
-				Vfx.burst(at, skill.color, 30, 8.0, 0.45, 0.6)
-				Vfx.ring(at, skill.color, 2.6, 0.4)
+				SpellFx.meteor_impact(at, 2.6)
 				Audio.play_at(&"fire", at)
 				if is_instance_valid(caster):
 					if caster.has_method("shake"):

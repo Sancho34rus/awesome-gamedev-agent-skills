@@ -252,6 +252,10 @@ func _build_terrain() -> void:
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		water.position.y = terrain.water_level
 		add_child(water)
+		# 1.10: low mist hugging lakes, rivers and marshes (height fog)
+		if env and terrain.water_level > -20.0:
+			env.fog_height = terrain.water_level + 1.3
+			env.fog_height_density = 0.09
 
 
 ## Top-down painted map of the region (cached), used by minimap and world map.

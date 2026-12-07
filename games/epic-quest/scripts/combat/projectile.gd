@@ -20,6 +20,8 @@ var on_impact: Callable           ## optional: func(pos: Vector3) for explosions
 var _travelled := 0.0
 var _hit_targets: Array[Node3D] = []
 var _dead := false
+var _kind: StringName = &"orb"
+var _spell := false               ## SpellFx builds the body and the impact
 
 
 static func spawn(from: Vector3, dir: Vector3, speed: float, p_damage: DamageInfo, mask: int, p_color: Color, visual: StringName = &"orb") -> Projectile:
@@ -38,6 +40,10 @@ static func spawn(from: Vector3, dir: Vector3, speed: float, p_damage: DamageInf
 
 
 func _build_visual(kind: StringName) -> void:
+	_kind = kind
+	if SpellFx.build_projectile(kind, self, color):
+		_spell = true
+		return
 	match kind:
 		&"arrow", &"arrow_pierce", &"knife", &"storm_arrow":
 			var tpl := ModelLibrary.instance("res://assets/models/weapons/arrow.glb") if kind != &"knife" else null
@@ -56,20 +62,6 @@ func _build_visual(kind: StringName) -> void:
 				var g := Vfx.glow_ball(color, 0.25, kind == &"storm_arrow")
 				add_child(g)
 				Vfx.emitter(self, color, 18, 0.25, 0.35, Vector3.ZERO, Vector3(0.1, 0.1, 0.1))
-		&"fireball", &"meteor":
-			add_child(Vfx.glow_ball(color, 0.45))
-			Vfx.emitter(self, color, 24, 0.45, 0.5, Vector3(0, 0.5, 0), Vector3(0.2, 0.2, 0.2))
-		&"thorn":
-			var cone := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.0
-			cm.bottom_radius = 0.09
-			cm.height = 0.6
-			cone.mesh = cm
-			cone.rotation_degrees = Vector3(-90, 0, 0)
-			cone.material_override = MeshKit.material(Color(0.35, 0.6, 0.2), 0.0, 0.6)
-			add_child(cone)
-			add_child(Vfx.glow_ball(color, 0.15, false))
 		_:
 			add_child(Vfx.glow_ball(color, 0.3))
 			Vfx.emitter(self, color, 14, 0.25, 0.3, Vector3.ZERO, Vector3(0.1, 0.1, 0.1))
@@ -120,7 +112,8 @@ func _apply(t: Node3D, at: Vector3) -> void:
 		var d := _copy_damage()
 		d.direction = velocity.normalized()
 		t.call("take_damage", d)
-	Vfx.burst(at, color, 8, 3.0, 0.2, 0.3)
+	if not _spell:
+		Vfx.burst(at, color, 8, 3.0, 0.2, 0.3)
 
 
 func _copy_damage() -> DamageInfo:
@@ -136,9 +129,12 @@ func _finish(at: Vector3) -> void:
 	if _dead:
 		return
 	_dead = true
-	if explode_radius > 0.0:
+	if _spell:
+		SpellFx.projectile_impact(_kind, at, color, explode_radius)
+	elif explode_radius > 0.0:
 		Vfx.burst(at, color, 30, 7.0, 0.4, 0.5)
 		Vfx.ring(at, color, explode_radius, 0.4)
+	if explode_radius > 0.0:
 		if damage:
 			for t in CombatMath.overlap_sphere(get_world_3d(), at, explode_radius, hit_mask):
 				if t.has_method("take_damage"):
@@ -147,4 +143,21 @@ func _finish(at: Vector3) -> void:
 					t.call("take_damage", d)
 	if on_impact.is_valid():
 		on_impact.call(at)
+	_release_trails()
 	queue_free()
+
+
+## Spell trails (world-space particles) outlive the projectile and fade out.
+func _release_trails() -> void:
+	var root := Vfx.scene()
+	if not _spell or root == null:
+		return
+	for c in get_children():
+		var p := c as CPUParticles3D
+		if p == null or p.one_shot:
+			continue
+		p.reparent(root)
+		p.emitting = false
+		var tw := p.create_tween()
+		tw.tween_interval(p.lifetime + 0.1)
+		tw.tween_callback(p.queue_free)

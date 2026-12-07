@@ -159,6 +159,7 @@ var _gender := "female"
 var _model_key := ""
 var skirt: SkirtPhysics = null         ## Lisa's spring-bone overskirt (null for the modular hero)
 var _lisa := ""                       ## Lisa element ("fire", ...) or "" for the modular hero
+var _staff_el := ""                   ## element of the staff Lisa holds ("" = none)
 var _meshes: Dictionary = {}          ## part name -> MeshInstance3D from the model
 var _parts: Array[Node] = []          ## added nodes (weapons, helmets, accessories)
 var _attachments: Dictionary = {}     ## key -> Node3D adapter
@@ -193,6 +194,7 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 		_meshes.clear()
 		_attachments.clear()
 		_parts.clear()
+		_staff_el = ""
 		for c in skeleton.get_children():
 			if c is MeshInstance3D:
 				_meshes[String(c.name)] = c
@@ -243,6 +245,14 @@ static func lisa_element(look: Dictionary, cls: StringName) -> String:
 
 func is_lisa() -> bool:
 	return _lisa != ""
+
+
+## Element of Lisa's spells (1.10): her staff's element, else her outfit's.
+## "" for the modular heroes (their skills keep their own colours).
+func spell_element() -> String:
+	if _lisa == "":
+		return ""
+	return _staff_el if _staff_el != "" else _lisa
 
 
 static func tex(file: String) -> Texture2D:
@@ -374,6 +384,7 @@ func refresh_equipment(equipment: Dictionary) -> void:
 			p.get_parent().remove_child(p)
 			p.queue_free()
 	_parts.clear()
+	_staff_el = ""
 	if _lisa != "":
 		_helmet_on = false
 		_add_held_items(equipment)
@@ -501,6 +512,7 @@ func _add_lisa_weapon(d: ItemData, slot: StringName) -> bool:
 			if not el in LISA_ELEMENTS:
 				el = _lisa
 			file = "staff_%s.glb" % el
+			_staff_el = el
 		&"wand":
 			file = "wand_star.glb"
 		&"tome":

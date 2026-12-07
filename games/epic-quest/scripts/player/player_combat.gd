@@ -247,6 +247,9 @@ func _cast_fx(skill: SkillData, lock: float, impact: float) -> void:
 		return
 	var col := skill.color
 	var pos := player.global_position
+	var el: String = player.model.spell_element() if player.model else ""
+	if skill == cd.heavy_attack and el != "" and el != "arcane":
+		col = SpellFx.color_of(el)
 	if skill == cd.heavy_attack:
 		Vfx.cast_circle(player, col, 1.1, impact + 0.25, 0.0)
 		Vfx.hand_glow(player.model.hand(true), col, impact + 0.1, 0.12)

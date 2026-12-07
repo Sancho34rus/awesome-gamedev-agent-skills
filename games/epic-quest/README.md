@@ -53,6 +53,21 @@ tails: below the waist it is skinned to the same chains as the tail cloth over i
 with them and never pokes through.
 `tools/skirt_probe.tscn` reports leg clearance / swing per clip and dumps CPU-skinned OBJ frames.
 
+### Spell visuals (1.10)
+
+`scripts/combat/spell_fx.gd` (`SpellFx`) builds element-specific spell effects on top of `Vfx`:
+fire orbs (`assets/shaders/fx_fire.gdshader`, scrolling 3D fbm flame shells + flickering light) with
+flame / smoke / ember trails, explosions that swell and burn away and leave a scorch mark, meteors
+(rock + fire shell + long tail, debris and crater on impact — also used by boss meteors), the frost nova as
+rings of glassy crystals (`fx_ice.gdshader`) with cold mist, branching re-striking lightning with light
+flashes, a blink implosion → streak → arrival burst, arcane rune orbs and nature thorn bolts.
+`Projectile` asks `SpellFx.build_projectile` / `projectile_impact` first; world-space trails detach and
+fade out when a projectile dies. Lisa's basic / heavy bolts follow her staff's element (else her outfit):
+`HeroModel.spell_element()` → `SpellFx.element_visual(&"arcane_bolt", "frost") == &"bolt_frost"`.
+Lights are skipped on the lowest preset and particle counts follow `Settings.particle_density`.
+Worlds with water get low height fog over it (`fog_height = water_level + 1.3`).
+`systems_test.gd -- --only=spells` checks bodies, spawning, clean-up and every mage skill.
+
 ## World
 
 **1.9:** the meadows grew from 340 to 460 m with a frontier ring (troll ford, bone barrow, storm pass,

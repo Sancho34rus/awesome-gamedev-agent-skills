@@ -231,8 +231,7 @@ func _drop_meteor(land: Vector3, r: float, mult: float) -> void:
 	pr.max_distance = start.distance_to(land)
 	var atk := _attack.duplicate()
 	pr.on_impact = func(at: Vector3) -> void:
-		Vfx.burst(at, Color(1, 0.5, 0.15), 30, 8.0, 0.45, 0.6)
-		Vfx.ring(at, Color(1, 0.5, 0.15), r, 0.4)
+		SpellFx.meteor_impact(at, r)
 		Audio.play_at(&"fire", at, 0.1, -2.0)
 		if not is_instance_valid(self):
 			return
