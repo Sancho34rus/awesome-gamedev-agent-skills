@@ -213,6 +213,7 @@ func _build_ui() -> void:
 	_stepper(outfit_page, "outfit", "Цвета снаряжения")
 	_stepper(outfit_page, "accessory", "Украшение")
 	_toggle(outfit_page, "show_helmet", "Показывать шлем")
+	_toggle(outfit_page, "lisa", "Лиза — героиня-маг (готовый образ)")
 	var hint := UiTheme.label("Цвета снаряжения меняют палитру одежды класса; надетые предметы добавляют свой оттенок.", 15, UiTheme.TEXT_DIM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	outfit_page.add_child(hint)
@@ -357,14 +358,16 @@ func _refresh_options() -> void:
 	(_option_labels["hair_style"] as Label).text = String(styles[int(look["hair_style"])]["name"])
 	var names := {"face": HeroModel.face_names(gender), "accessory": HeroModel.ACCESSORIES, "height": HeroModel.HEIGHTS,
 		"ears": HeroModel.EARS, "brows": HeroModel.BROWS, "paint": HeroModel.PAINTS, "beard": HeroModel.BEARDS,
-		"outfit": HeroModel.OUTFITS}
+		"outfit": HeroModel.LISA_OUTFIT_NAMES if HeroModel.lisa_element(look, class_id) != "" else HeroModel.OUTFITS}
 	for k: String in names:
 		var arr: Array = names[k]
 		look[k] = clampi(int(look.get(k, 0)), 0, arr.size() - 1)
 		(_option_labels[k] as Label).text = String(arr[int(look[k])])
 	(_rows["beard"] as Control).visible = gender == "male"
+	if _toggles.has("lisa"):
+		(_toggles["lisa"] as Control).visible = class_id == &"mage" and gender == "female"
 	for tk: String in _toggles:
-		(_toggles[tk] as CheckButton).set_pressed_no_signal(bool(look.get(tk, tk == "show_helmet")))
+		(_toggles[tk] as CheckButton).set_pressed_no_signal(bool(look.get(tk, tk in ["show_helmet", "lisa"])))
 	for key: String in _swatch_rows:
 		var row: Dictionary = _swatch_rows[key]
 		var colors: Array = row["colors"]

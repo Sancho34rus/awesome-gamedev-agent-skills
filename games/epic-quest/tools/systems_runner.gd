@@ -369,7 +369,7 @@ func _travel_and_forest() -> void:
 	var world := await _load_world()
 	var player: Player = world.get("player")
 	var ui: Node = world.get("ui")
-	_stones_valid(world, &"emerald_meadows", 150.0)
+	_stones_valid(world, &"emerald_meadows", 210.0)
 	var in_town := world.find_children("*", "EnemySpawner", true, false).filter(func(sp: Node) -> bool:
 		var p3 := (sp as Node3D).global_position
 		return Vector2(p3.x, p3.z).length() - float(sp.get("radius")) < 37.0)
@@ -925,7 +925,7 @@ func _high_regions() -> void:
 		var hub: Vector2 = Travel.stone(rid, row[1])["pos"]
 		var arrive := Vector2(player.global_position.x, player.global_position.z)
 		_check(arrive.distance_to(hub) < 5.0 and player.global_position.y > float(world.call("ground", arrive.x, arrive.y)) - 0.5, "%s: arrived on the ground by the camp stone (%.1f m)" % [rid, arrive.distance_to(hub)])
-		_stones_valid(world, rid, 134.0)
+		_stones_valid(world, rid, 174.0)
 		var npcs := get_tree().get_nodes_in_group(&"npcs")
 		_check(npcs.size() >= 5 and _npc(row[2]) != null, "%s: camp with %d NPCs" % [rid, npcs.size()])
 		var services := {}
@@ -1118,9 +1118,19 @@ func _feedback_round() -> void:
 			await _frames(3)
 			GameState.auto_hunt = true
 			var hp2 := foe2.hp
+			# auto-hunt may pick any monster of the pack: watch every foe nearby
+			var near_hp := {}
+			for e in get_tree().get_nodes_in_group(&"enemies"):
+				var en := e as Enemy
+				if en and not en.is_dead() and en.global_position.distance_to(player.global_position) < 30.0:
+					near_hp[en] = en.hp
 			ui.call("open_window", &"map")
 			await _secs(5.0)
-			_check(foe2.is_dead() or foe2.hp < hp2, "behind the map auto-battle walks up and fights (%.0f -> %.0f HP)" % [hp2, foe2.hp])
+			var hit_any := false
+			for k in near_hp.keys():
+				if not is_instance_valid(k) or (k as Enemy).is_dead() or (k as Enemy).hp < float(near_hp[k]):
+					hit_any = true
+			_check(hit_any or foe2.is_dead() or foe2.hp < hp2, "behind the map auto-battle walks up and fights (%.0f -> %.0f HP)" % [hp2, foe2.hp])
 			ui.call("close_window")
 			GameState.auto_hunt = false
 	else:
@@ -2046,7 +2056,7 @@ func _chests() -> void:
 	var world := get_tree().current_scene
 	var player: Player = world.get("player")
 	var chests := get_tree().get_nodes_in_group(&"chests")
-	_check(chests.size() == 6, "6 chests in the meadows (%d)" % chests.size())
+	_check(chests.size() == 12, "12 chests in the meadows (%d)" % chests.size())
 	for c in chests:
 		var ch := c as LootChest
 		if GameState.opened_chests.has(ch.chest_id):
@@ -3084,7 +3094,7 @@ func _heroes_round() -> void:
 				if (mi as MeshInstance3D).is_visible_in_tree() and (mi as MeshInstance3D).mesh:
 					for si in (mi as MeshInstance3D).mesh.get_surface_count():
 						tris += (mi as MeshInstance3D).mesh.surface_get_array_index_len(si) / 3
-			_check(parts.size() >= 6 and tris > 8000, "%s %s: smooth model (%d parts, %d tris)" % [cid, g, parts.size(), tris])
+			_check((parts.size() >= 6 or h.is_lisa()) and tris > 8000, "%s %s: smooth model (%d parts, %d tris)" % [cid, g, parts.size(), tris])
 			var in_hand := 0
 			for slot_node in h.find_children("kslot_*", "", true, false):
 				if String(slot_node.name) == "kslot_head":
@@ -3109,6 +3119,7 @@ func _heroes_round() -> void:
 			var look := GameState.default_appearance()
 			look["gender"] = g
 			look["hair_style"] = i
+			look["lisa"] = false
 			var h := _hero(look, &"mage", {})
 			seen["|".join(_parts(h)) + str(h.find_children("Braid*", "", true, false).size())] = true
 			h.free()
@@ -3125,6 +3136,7 @@ func _heroes_round() -> void:
 	for e in 3:
 		var look := GameState.default_appearance()
 		look["ears"] = e
+		look["lisa"] = false
 		var h := _hero(look, &"mage", {})
 		var p := _parts(h)
 		_check((e == 0 and not p.has("Ear_1") and not p.has("Ear_2")) or (e > 0 and p.has("Ear_%d" % e)), "ears option %d shows the right ears" % e)
@@ -3133,6 +3145,7 @@ func _heroes_round() -> void:
 	for a in HeroModel.ACCESSORIES.size():
 		var look := GameState.default_appearance()
 		look["accessory"] = a
+		look["lisa"] = false
 		var h := _hero(look, &"mage", {})
 		acc_counts[a] = h.find_children("*", "MeshInstance3D", true, false).size()
 		h.free()

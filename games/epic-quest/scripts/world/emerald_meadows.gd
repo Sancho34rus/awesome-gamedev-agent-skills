@@ -21,7 +21,15 @@ const BANDIT_CAMP := Vector2(94, 102)
 const SWAMP := Vector2(-104, 104)
 const GRAVEYARD := Vector2(-126, -18)
 const OUTPOST := Vector2(34, -124)
-const PLAY_EDGE := 158.0      ## beyond this only the decorative border forest
+## 2.0 frontier: the region grew from 340 to 460 m; a ring of new zones
+## (levels 6–8, after the dragon) lies between the old border and the new one.
+const TROLL_FORD := Vector2(-186, 14)
+const BONE_BARROW := Vector2(168, -168)
+const STORM_PASS := Vector2(-46, -188)
+const NOMAD_CAMP := Vector2(176, 158)
+const PLAGUE_HOLLOW := Vector2(-168, 172)
+const CRYSTAL_RIDGE := Vector2(190, -18)
+const PLAY_EDGE := 218.0      ## beyond this only the decorative border forest
 
 var _blockers: Array[Vector3] = []   ## x, z, radius of hand-placed structures
 
@@ -31,6 +39,7 @@ func river_z(x: float) -> float:
 
 
 func _init() -> void:
+	rifts_enabled = true
 	grass_amount = 1.0
 	life_cfg = {"butterflies": 16, "motes": 26, "mote_color": Color(1.0, 0.96, 0.75)}
 
@@ -38,8 +47,8 @@ func _init() -> void:
 func _configure_terrain() -> void:
 	region_id = &"emerald_meadows"
 	music = &"music_meadow"
-	terrain.size = 340.0
-	terrain.border_start = 146.0
+	terrain.size = 460.0
+	terrain.border_start = 206.0
 	terrain.chunks = 10
 	terrain.seed_value = 4242
 	terrain.river = river_z
@@ -65,6 +74,14 @@ func _configure_terrain() -> void:
 		{"pos": SWAMP + Vector2(2, 14), "radius": 3.5, "height": -1.5, "blend": 3.0},
 		{"pos": GRAVEYARD, "radius": 14.0, "height": 3.0, "blend": 12.0},
 		{"pos": OUTPOST, "radius": 13.0, "height": 6.0, "blend": 16.0},
+		{"pos": TROLL_FORD, "radius": 16.0, "height": 0.4, "blend": 12.0},
+		{"pos": BONE_BARROW, "radius": 14.0, "height": 7.0, "blend": 18.0},
+		{"pos": STORM_PASS, "radius": 15.0, "height": 9.0, "blend": 20.0},
+		{"pos": NOMAD_CAMP, "radius": 16.0, "height": 2.0, "blend": 12.0},
+		{"pos": PLAGUE_HOLLOW, "radius": 20.0, "height": -0.4, "blend": 12.0},
+		{"pos": PLAGUE_HOLLOW + Vector2(6, -5), "radius": 3.5, "height": -1.5, "blend": 3.0},
+		{"pos": PLAGUE_HOLLOW + Vector2(-7, 6), "radius": 4.0, "height": -1.5, "blend": 3.0},
+		{"pos": CRYSTAL_RIDGE, "radius": 14.0, "height": 5.0, "blend": 16.0},
 	]
 	terrain.paths = [
 		PackedVector2Array([Vector2(0, -36), Vector2(0, 36)]),
@@ -80,10 +97,18 @@ func _configure_terrain() -> void:
 		PackedVector2Array([Vector2(-60, 20), Vector2(-90, 30), Vector2(-90, 64), Vector2(-86, 78), Vector2(-96, 96)]),
 		PackedVector2Array([Vector2(-58, -74), Vector2(-90, -50), Vector2(-112, -26)]),
 		PackedVector2Array([Vector2(30, -62), Vector2(34, -92), Vector2(34, -112)]),
+		# frontier roads
+		PackedVector2Array([Vector2(-112, -26), Vector2(-150, -10), Vector2(-176, 8)]),
+		PackedVector2Array([Vector2(96, -80), Vector2(130, -128), Vector2(160, -158)]),
+		PackedVector2Array([Vector2(34, -112), Vector2(0, -150), Vector2(-40, -176)]),
+		PackedVector2Array([Vector2(88, 96), Vector2(130, 128), Vector2(166, 150)]),
+		PackedVector2Array([Vector2(-96, 96), Vector2(-130, 140), Vector2(-158, 164)]),
+		PackedVector2Array([Vector2(66, -10), Vector2(120, -14), Vector2(178, -18)]),
 	]
 	terrain.rock_zones = [{"pos": CRYPT, "radius": 14.0}, {"pos": ARENA, "radius": 19.0}, {"pos": WOLF_DEN, "radius": 9.0},
-		{"pos": GRAVEYARD, "radius": 11.0}, {"pos": OUTPOST, "radius": 9.0}]
-	terrain.sand_zones = [{"pos": ORC_CAMP, "radius": 13.0}, {"pos": BANDIT_CAMP, "radius": 12.0}]
+		{"pos": GRAVEYARD, "radius": 11.0}, {"pos": OUTPOST, "radius": 9.0},
+		{"pos": BONE_BARROW, "radius": 11.0}, {"pos": STORM_PASS, "radius": 13.0}, {"pos": CRYSTAL_RIDGE, "radius": 12.0}]
+	terrain.sand_zones = [{"pos": ORC_CAMP, "radius": 13.0}, {"pos": BANDIT_CAMP, "radius": 12.0}, {"pos": NOMAD_CAMP, "radius": 15.0}]
 	spawn_point = Vector3(0, 0, 8)
 	spawn_yaw = 0.0
 
@@ -98,6 +123,7 @@ func _build_layout() -> void:
 	_build_crypt()
 	_build_arena()
 	_build_outer_zones()
+	_build_frontier()
 	_scatter_nature()
 	_build_gameplay()
 	_ambient_life()
@@ -411,6 +437,113 @@ func _build_outer_zones() -> void:
 	_blockers.append(Vector3(o.x, o.y, 13.0))
 
 
+# =================================================================== frontier (2.0)
+func _build_frontier() -> void:
+	# --- Тролличий брод: boulders, a broken cart and bones on the ford
+	var t := TROLL_FORD
+	for i in 8:
+		var a := TAU * i / 8.0 + 0.3
+		if absf(angle_difference(a, 0.0)) < 0.5:
+			continue   # road opening to the east
+		place(N + ["Rock_Big_1.gltf", "Rock_Big_2.gltf", "Rock_Medium_1.gltf"][i % 3], t.x + cos(a) * 13.0, t.y + sin(a) * 13.0, rng.randf_range(0, 360), rng.randf_range(1.2, 1.8), true)
+	for i in 4:
+		var a1 := TAU * i / 4.0 + 0.8
+		place(N + "TwistedTree_1.gltf", t.x + cos(a1) * 8.0, t.y + sin(a1) * 8.0, rng.randf_range(0, 360), rng.randf_range(0.9, 1.2), false)
+	place(B + "wheelbarrow.gltf", t.x + 3, t.y - 2, 130, 6.0, true)
+	place(D + "rubble_large.glb", t.x - 3, t.y + 3, 70, 0.5, true)
+	add_fire(Vector3(t.x, ground(t.x, t.y) + 0.1, t.y), 1.1)
+	add_chest(&"troll_ford_chest", &"chest_common", 7, t.x - 5, t.y - 4, 30, true)
+	_blockers.append(Vector3(t.x, t.y, 14.0))
+	# --- Курган костей: a ring of pillars on a hill around a barrow mound
+	var b := BONE_BARROW
+	for i in 10:
+		var a2 := TAU * i / 10.0
+		var px := b.x + cos(a2) * 10.0
+		var pz := b.y + sin(a2) * 10.0
+		if i % 3 == 0:
+			place(D + "rubble_large.glb", px, pz, rng.randf_range(0, 360), 0.4, true)
+		else:
+			place(D + "pillar.glb", px, pz, rng.randf_range(-10, 10), 0.55, true, null, -0.2)
+	place(D + "column.glb", b.x, b.y, 0, 1.6, true)
+	add_torch(b.x + 4, b.y + 4, 1.8)
+	add_torch(b.x - 4, b.y - 4, 1.8)
+	add_chest(&"bone_barrow_chest", &"chest_crypt", 8, b.x + 2, b.y - 3, 225, true)
+	_blockers.append(Vector3(b.x, b.y, 12.0))
+	# --- Грозовой перевал: standing stones with storm sparks
+	var sp := STORM_PASS
+	for i in 6:
+		var a3 := TAU * i / 6.0 + 0.4
+		var sx := sp.x + cos(a3) * 9.0
+		var sz := sp.y + sin(a3) * 9.0
+		place(D + "column.glb", sx, sz, rng.randf_range(0, 360), rng.randf_range(0.9, 1.3), true)
+		var orb := Vfx.glow_ball(Color(0.55, 0.75, 1.0), 0.25, i % 2 == 0)
+		props_root.add_child(orb)
+		orb.position = Vector3(sx, ground(sx, sz) + 4.2, sz)
+	for i in 6:
+		var a4 := rng.randf() * TAU
+		place(N + ["Rock_Big_1.gltf", "Rock_Big_2.gltf"][i % 2], sp.x + cos(a4) * 15.0, sp.y + sin(a4) * 15.0, rng.randf_range(0, 360), rng.randf_range(1.4, 2.0), true)
+	var sparks := Node3D.new()
+	props_root.add_child(sparks)
+	sparks.position = Vector3(sp.x, ground(sp.x, sp.y) + 3.0, sp.y)
+	var se := Vfx.emitter(sparks, Color(0.6, 0.8, 1.0), 18, 0.1, 1.6, Vector3(0, 1.2, 0), Vector3(14, 2.0, 14))
+	if se:
+		se.gravity = Vector3.ZERO
+	add_chest(&"storm_pass_chest", &"chest_common", 7, sp.x + 3, sp.y + 2, 160, true)
+	_blockers.append(Vector3(sp.x, sp.y, 13.0))
+	# --- Стоянка кочевников: tents around a fire on sand
+	var n := NOMAD_CAMP
+	for i in 5:
+		var a5 := deg_to_rad(30.0 + i * 62.0)
+		var tx := n.x + cos(a5) * 10.0
+		var tz := n.y + sin(a5) * 10.0
+		place(B + "tent.gltf", tx, tz, _face_center(tx, tz, n), 7.0, true)
+	add_fire(Vector3(n.x, ground(n.x, n.y) + 0.1, n.y), 1.3)
+	place(B + "crate_A_big.gltf", n.x + 4, n.y - 3, 15, 5.0, true)
+	place(B + "sack.gltf", n.x - 4, n.y + 2, 40, 6.0, false)
+	place(D + "barrel_large.glb", n.x - 3, n.y - 4, 0, 0.8, true)
+	place(B + "flag_red.gltf", n.x + 7, n.y + 6, 0, 8.0, false)
+	add_chest(&"nomad_camp_chest", &"chest_common", 7, n.x + 1, n.y + 6, 200, true)
+	_blockers.append(Vector3(n.x, n.y, 15.0))
+	# --- Чумная низина: rotten pools, dead trees and green mist
+	var ph := PLAGUE_HOLLOW
+	for i in 9:
+		var a6 := rng.randf() * TAU
+		var r6 := rng.randf_range(9.0, 18.0)
+		place(N + ["DeadTree_1.gltf", "TwistedTree_1.gltf"][i % 2], ph.x + cos(a6) * r6, ph.y + sin(a6) * r6, rng.randf_range(0, 360), rng.randf_range(0.8, 1.2), false)
+	var mist := Node3D.new()
+	props_root.add_child(mist)
+	mist.position = Vector3(ph.x, terrain.water_level + 0.5, ph.y)
+	var me := Vfx.emitter(mist, Color(0.55, 0.8, 0.35, 0.3), 24, 2.0, 6.0, Vector3(0.2, 0.05, 0.0), Vector3(18, 0.4, 18))
+	if me:
+		me.gravity = Vector3.ZERO
+	add_chest(&"plague_hollow_chest", &"chest_crypt", 8, ph.x + 9, ph.y - 9, 315, true)
+	# --- Хрустальный гребень: glowing crystals among boulders
+	var cr := CRYSTAL_RIDGE
+	var crystal := MeshKit.material(Color(0.55, 0.85, 1.0), 0.2, 0.15, 1.4)
+	for i in 9:
+		var a7 := TAU * i / 9.0 + 0.2
+		var r7 := 6.0 + (i % 3) * 3.0
+		var cx := cr.x + cos(a7) * r7
+		var cz := cr.y + sin(a7) * r7
+		var mi := MeshInstance3D.new()
+		mi.mesh = MeshKit.gem()
+		mi.material_override = crystal
+		props_root.add_child(mi)
+		var hgt := rng.randf_range(1.2, 2.6)
+		var rot := Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3)))
+		mi.transform = Transform3D(rot * Basis.from_scale(Vector3(0.45, hgt, 0.45)), Vector3(cx, ground(cx, cz) + hgt * 0.35, cz))
+		place(N + "Rock_Medium_1.gltf", cx + 1.4, cz - 1.0, rng.randf_range(0, 360), rng.randf_range(0.9, 1.3), true)
+	var cl := OmniLight3D.new()
+	cl.light_color = Color(0.55, 0.85, 1.0)
+	cl.light_energy = 2.0
+	cl.omni_range = 16.0
+	cl.shadow_enabled = false
+	props_root.add_child(cl)
+	cl.position = Vector3(cr.x, ground(cr.x, cr.y) + 3.0, cr.y)
+	add_chest(&"crystal_ridge_chest", &"chest_common", 8, cr.x - 2, cr.y + 2, 90, true)
+	_blockers.append(Vector3(cr.x, cr.y, 14.0))
+
+
 func gh_low(x: float, z: float) -> bool:
 	return ground(x, z) < terrain.water_level + 0.15
 
@@ -420,7 +553,7 @@ func _forest_density(x: float, z: float) -> float:
 	var edge := maxf(absf(x), absf(z))
 	var d := 0.05
 	d = maxf(d, 1.0 - smoothstep(30.0, 60.0, Vector2(x, z).distance_to(Vector2(-88, -62))))
-	d = maxf(d, smoothstep(134.0, 148.0, edge))
+	d = maxf(d, smoothstep(194.0, 208.0, edge))
 	# the wolf thicket and the swamp edge are wooded too
 	d = maxf(d, 0.6 * (1.0 - smoothstep(16.0, 34.0, Vector2(x, z).distance_to(WOLF_DEN))) * smoothstep(9.0, 14.0, Vector2(x, z).distance_to(WOLF_DEN)))
 	d = maxf(d, 0.35 * (1.0 - smoothstep(20.0, 34.0, Vector2(x, z).distance_to(SWAMP))) * smoothstep(18.0, 22.0, Vector2(x, z).distance_to(SWAMP)))
@@ -664,6 +797,43 @@ func _build_gameplay() -> void:
 	add_spawner(PackedStringArray(["orc_raider"]), OUTPOST.x, OUTPOST.y, 5, 9.0, 4, 5)
 	add_spawner(PackedStringArray(["orc_raider", "wolf"]), 4, -132, 4, 9.0, 4, 5)
 	add_spawner(PackedStringArray(["emerald_slime", "berry_slime"]), -40, -128, 4, 9.0, 3, 4)
+	# frontier (levels 6–8): the ring beyond the old border
+	var t := TROLL_FORD
+	add_spawner(PackedStringArray(["swamp_troll", "bog_wolf"]), t.x, t.y, 5, 10.0, 6, 7, {"elite_chance": 0.08})
+	add_spawner(PackedStringArray(["bog_wolf"]), t.x + 18, t.y + 22, 4, 8.0, 6, 7)
+	add_spawner(PackedStringArray(["mire_slime", "bog_wolf"]), t.x + 10, t.y - 34, 5, 10.0, 6, 7)
+	add_spawner(PackedStringArray(["swamp_troll"]), t.x - 4, t.y + 4, 1, 1.0, 8, 8, {"fixed_tier": 2, "respawn_time": 150.0, "unique": true})
+	var b := BONE_BARROW
+	add_spawner(PackedStringArray(["ghoul_hound", "skeleton_warrior"]), b.x, b.y, 5, 9.0, 7, 8, {"elite_chance": 0.08})
+	add_spawner(PackedStringArray(["ghoul_hound"]), b.x - 30, b.y + 14, 4, 9.0, 6, 7)
+	add_spawner(PackedStringArray(["skeleton_mage", "skeleton_rogue"]), b.x + 10, b.y + 36, 4, 9.0, 7, 8)
+	add_spawner(PackedStringArray(["bone_ogre"]), b.x + 1, b.y + 1, 1, 1.0, 8, 8, {"fixed_tier": 2, "respawn_time": 180.0, "unique": true})
+	var sp := STORM_PASS
+	add_spawner(PackedStringArray(["storm_wisp", "cloud_wolf"]), sp.x, sp.y, 5, 10.0, 6, 7, {"elite_chance": 0.08})
+	add_spawner(PackedStringArray(["cloud_wolf"]), sp.x + 40, sp.y + 6, 4, 9.0, 6, 7)
+	add_spawner(PackedStringArray(["storm_wisp"]), sp.x - 36, sp.y + 10, 4, 9.0, 6, 7)
+	add_spawner(PackedStringArray(["sky_guardian"]), sp.x + 2, sp.y - 2, 1, 1.0, 8, 8, {"fixed_tier": 2, "respawn_time": 150.0, "unique": true})
+	var nc := NOMAD_CAMP
+	add_spawner(PackedStringArray(["nomad_raider", "desert_jackal"]), nc.x, nc.y, 6, 10.0, 6, 7, {"elite_chance": 0.08})
+	add_spawner(PackedStringArray(["desert_jackal"]), nc.x - 34, nc.y + 12, 5, 10.0, 6, 7)
+	add_spawner(PackedStringArray(["nomad_raider"]), nc.x + 4, nc.y - 36, 4, 8.0, 6, 7)
+	add_spawner(PackedStringArray(["nomad_raider"]), nc.x + 3, nc.y + 3, 1, 1.0, 8, 8, {"fixed_tier": 2, "respawn_time": 150.0, "unique": true})
+	var ph := PLAGUE_HOLLOW
+	add_spawner(PackedStringArray(["plague_ooze", "mire_slime"]), ph.x, ph.y, 6, 14.0, 7, 8, {"elite_chance": 0.1})
+	add_spawner(PackedStringArray(["ghoul_hound", "plague_ooze"]), ph.x + 34, ph.y - 8, 4, 9.0, 6, 7)
+	add_spawner(PackedStringArray(["bog_witch"]), ph.x - 2, ph.y + 2, 1, 1.0, 8, 8, {"fixed_tier": 2, "respawn_time": 180.0, "unique": true})
+	var cr := CRYSTAL_RIDGE
+	add_spawner(PackedStringArray(["crystal_wolf", "shard_slime"]), cr.x, cr.y, 5, 10.0, 7, 8, {"elite_chance": 0.08})
+	add_spawner(PackedStringArray(["shard_slime"]), cr.x - 22, cr.y + 40, 4, 9.0, 6, 7)
+	add_spawner(PackedStringArray(["crystal_wolf"]), cr.x - 18, cr.y - 44, 4, 9.0, 6, 7)
+	add_spawner(PackedStringArray(["crystal_sentinel"]), cr.x + 2, cr.y, 1, 1.0, 8, 8, {"fixed_tier": 2, "respawn_time": 180.0, "unique": true})
+	# wanderers between the old border and the frontier
+	add_spawner(PackedStringArray(["wolf", "bog_wolf"]), -150, -120, 4, 10.0, 5, 6)
+	add_spawner(PackedStringArray(["orc_raider", "bandit_brute"]), 150, 60, 4, 10.0, 5, 6)
+	add_spawner(PackedStringArray(["skeleton_minion", "ghoul_hound"]), -160, 100, 4, 10.0, 5, 6)
+	add_spawner(PackedStringArray(["desert_jackal", "wolf"]), 60, 176, 4, 10.0, 5, 6)
+	add_spawner(PackedStringArray(["emerald_slime", "spiky_slime"]), 100, -176, 4, 10.0, 5, 6)
+	add_spawner(PackedStringArray(["bandit_rogue", "nomad_raider"]), -70, 180, 4, 10.0, 5, 6)
 	var boss := add_spawner(PackedStringArray(["dragon_lord"]), ARENA.x, ARENA.y + 4, 1, 0.0, 6, 6, {"boss": true, "fixed_tier": 0})
 	boss.condition = func() -> bool: return not GameState.defeated_bosses.has(&"dragon_lord")
 	# herbs for the alchemist
@@ -672,6 +842,8 @@ func _build_gameplay() -> void:
 		add_herb(hp.x, hp.y)
 	for hp2: Vector2 in [Vector2(92, -60), Vector2(128, -100), Vector2(-96, 92), Vector2(-118, 112), Vector2(-120, -40), Vector2(20, -118), Vector2(110, 70)]:
 		add_herb(hp2.x, hp2.y)
+	for hp3: Vector2 in [Vector2(-170, 30), Vector2(150, -150), Vector2(-60, -170), Vector2(160, 140), Vector2(-150, 160), Vector2(176, 10)]:
+		add_herb(hp3.x, hp3.y)
 	add_chest(&"windmill_chest", &"chest_common", 2, -70, 30, 40)
 	# named places
 	add_area(&"sunny_meadows", "Солнечные поляны", 8, -64, 26.0)
@@ -685,6 +857,12 @@ func _build_gameplay() -> void:
 	add_area(&"misty_swamp", "Туманная топь", SWAMP.x, SWAMP.y, 24.0, 35)
 	add_area(&"old_graveyard", "Заброшенный погост", GRAVEYARD.x, GRAVEYARD.y, 18.0, 35)
 	add_area(&"north_outpost", "Северная застава", OUTPOST.x, OUTPOST.y, 18.0, 35)
+	add_area(&"troll_ford", "Тролличий брод", TROLL_FORD.x, TROLL_FORD.y, 22.0, 60)
+	add_area(&"bone_barrow", "Курган костей", BONE_BARROW.x, BONE_BARROW.y, 20.0, 60)
+	add_area(&"storm_pass", "Грозовой перевал", STORM_PASS.x, STORM_PASS.y, 20.0, 60)
+	add_area(&"nomad_camp", "Стоянка кочевников", NOMAD_CAMP.x, NOMAD_CAMP.y, 22.0, 60)
+	add_area(&"plague_hollow", "Чумная низина", PLAGUE_HOLLOW.x, PLAGUE_HOLLOW.y, 24.0, 60)
+	add_area(&"crystal_ridge", "Хрустальный гребень", CRYSTAL_RIDGE.x, CRYSTAL_RIDGE.y, 20.0, 60)
 	map_pois = [
 		{"pos": TOWN, "name": "Дубрава", "kind": &"town"},
 		{"pos": DUNGEON_GATE, "name": "Подземелья", "kind": &"dungeon"},
@@ -699,6 +877,12 @@ func _build_gameplay() -> void:
 		{"pos": SWAMP, "name": "Туманная топь", "kind": &"poi"},
 		{"pos": GRAVEYARD, "name": "Заброшенный погост", "kind": &"dungeon"},
 		{"pos": OUTPOST, "name": "Северная застава", "kind": &"danger"},
+		{"pos": TROLL_FORD, "name": "Тролличий брод", "kind": &"danger"},
+		{"pos": BONE_BARROW, "name": "Курган костей", "kind": &"danger"},
+		{"pos": STORM_PASS, "name": "Грозовой перевал", "kind": &"danger"},
+		{"pos": NOMAD_CAMP, "name": "Стоянка кочевников", "kind": &"danger"},
+		{"pos": PLAGUE_HOLLOW, "name": "Чумная низина", "kind": &"danger"},
+		{"pos": CRYSTAL_RIDGE, "name": "Хрустальный гребень", "kind": &"danger"},
 	]
 
 

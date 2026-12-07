@@ -60,7 +60,7 @@ static func default_appearance() -> Dictionary:
 	return {"gender": "female", "body": "athletic", "face": 1, "hair_style": 0,
 		"hair_color": "6b3a1e", "eye_color": "2b7bd6", "skin_color": "f4c8b0", "accessory": 0,
 		"brows": 0, "ears": 0, "beard": 0, "paint": 0, "lip_color": "c76a6a", "eye_glow": false,
-		"height": 1, "outfit": 0, "show_helmet": true}
+		"height": 1, "outfit": 0, "show_helmet": true, "lisa": true}
 
 
 ## Bumped whenever a different journey starts or loads, so per-session caches

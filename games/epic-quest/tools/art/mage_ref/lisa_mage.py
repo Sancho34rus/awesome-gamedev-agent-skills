@@ -14,7 +14,8 @@ silver), nature (green / bronze).  Output:
 
 Run (from games/epic-quest, after lisa_rig.py has written its .blend):
   LD_LIBRARY_PATH=/home/user/tools/xstubs python3 tools/art/mage_ref/lisa_mage.py > /tmp/lm.log 2>&1
-env: OUTFITS=arcane,fire  (default all), LISA_BLEND=<lisa_rig.blend>, NO_LOD=1 (LOD0 only)
+env: OUTFITS=arcane,fire  (default all), LISA_BLEND=<lisa_rig.blend>, NO_LOD=1 (LOD0 only),
+     GAME_OUT=<dir>: also write the game copies (LOD0, no clips, 2048 maps) + lisa_anims.glb (all clips of the blend)
 """
 import io
 import json
@@ -169,8 +170,8 @@ def recolour(base, prot, o):
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def robe_textures(o, size=1024, seed=1):
-    """painted overskirt colour + emission maps.
+def robe_textures(o, size=2048, seed=1):
+    """painted overskirt colour + emission + tangent-space normal maps.
     u runs around the wrap (0 = front-left edge, 0.5 = centre back, 1 = front-right edge),
     v from the waistband (0) to the hem (1)."""
     from PIL import Image, ImageDraw, ImageFilter
@@ -207,23 +208,35 @@ def robe_textures(o, size=1024, seed=1):
     y0, y1 = 0.912 * size, 0.966 * size
     cy, amp = (y0 + y1) / 2, (y1 - y0) * 0.30
     pts = [(x, cy + amp * math.sin(x / size * 2 * math.pi * 26)) for x in range(0, size + 1, 2)]
-    dc.line(pts, fill=em, width=3); de.line(pts, fill=gl, width=2)
+    k2 = size / 1024.0
+    dc.line(pts, fill=em, width=int(3 * k2)); de.line(pts, fill=gl, width=int(2 * k2))
     for i in range(52):
         x = (i + 0.25) / 52 * size
         yy = cy + amp * math.sin(x / size * 2 * math.pi * 26)
         d = -1 if i % 2 else 1
-        for dr, w, wd in ((dc, em, 2), (de, gl, 1)):
-            dr.ellipse([x - 3, yy + d * amp * 0.9 - 3, x + 3, yy + d * amp * 0.9 + 3], outline=w, width=wd)
+        rr = 3 * k2
+        for dr, w, wd in ((dc, em, int(2 * k2)), (de, gl, int(1 * k2))):
+            dr.ellipse([x - rr, yy + d * amp * 0.9 - rr, x + rr, yy + d * amp * 0.9 + rr], outline=w, width=wd)
     # one small faint sigil low on each tail, near the back slit
     cx, cyy, R = int(0.80 * size), int(0.72 * size), int(0.075 * size)
-    for d, w, wd in ((dc, tuple(int(c * 255 * 0.62) for c in P), 4), (de, tuple(int(c * 150) for c in G), 2)):
+    for d, w, wd in ((dc, tuple(int(c * 255 * 0.62) for c in P), int(4 * k2)), (de, tuple(int(c * 150) for c in G), int(2 * k2))):
         d.ellipse([cx - R, cyy - R, cx + R, cyy + R], outline=w, width=wd)
         for rot in (0, math.pi / 4):
             sq = [(cx + R * 0.72 * math.cos(q + rot), cyy + R * 0.72 * math.sin(q + rot)) for q in np.linspace(0, 2 * math.pi, 5)]
             d.line(sq, fill=w, width=wd)
     img = img.filter(ImageFilter.SMOOTH)
-    emi = emi.filter(ImageFilter.GaussianBlur(1.0))
-    return img, emi
+    emi = emi.filter(ImageFilter.GaussianBlur(1.0 * k2))
+    # normal map: fine twill weave + the streaks + raised piping / embroidery
+    weave = 0.5 * np.sin(u * size * 0.9 + v * size * 0.9) * np.sin(u * size * 0.9 - v * size * 0.9)
+    emb = np.asarray(emi.convert("L"), np.float32) / 255.0
+    h = 0.35 * weave + 1.4 * f + 6.0 * pipe + 3.0 * band * 0.3 + 4.0 * emb
+    h = np.asarray(Image.fromarray(np.clip(h * 20 + 128, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8 * k2)), np.float32) / 20.0
+    gy, gx = np.gradient(h)
+    st = 0.9
+    n = np.dstack([-gx * st, gy * st, np.ones_like(h)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    nrm = Image.fromarray(((n * 0.5 + 0.5) * 255).astype(np.uint8))
+    return img, emi, nrm
 
 
 # ------------------------------------------------------------------ robe
@@ -312,8 +325,8 @@ def build_robe(lisa, arm, o):
     sol.offset = -1
     sol.use_rim = True
     apply_mods(ob)
-    col, emi = robe_textures(o)
-    return ob, col, emi
+    col, emi, nrm = robe_textures(o)
+    return ob, col, emi, nrm
 
 
 # ------------------------------------------------------------------ headgear
@@ -635,7 +648,7 @@ def swap_images(path, by_name):
         data = b[o:o + bv["byteLength"]]
         if vi in imgs:
             nm = imgs[vi]
-            key = next((k for k in by_name if nm.startswith(k)), None)
+            key = next((k for k in sorted(by_name, key=len, reverse=True) if nm.startswith(k)), None)
             if key:
                 data = by_name[key]
         while len(new) % 4:
@@ -669,6 +682,11 @@ def image_from_pil(name, im):
     return img
 
 
+_ANIMS_DONE = []
+SHOWCASE = {"Idle", "Walking_A", "Running_A", "Jump_Full_Short", "Dodge_Forward", "Spellcasting", "Spellcast_Raise",
+            "Spellcast_Shoot", "2H_Melee_Attack_Chop", "Hit_A", "Death_A", "Cheer", "Look_Around"}
+
+
 def build_outfit(key, base_tex, prot):
     from PIL import Image
     o = OUTFITS[key]
@@ -680,14 +698,19 @@ def build_outfit(key, base_tex, prot):
     arm = next(x for x in bpy.data.objects if x.type == "ARMATURE")
     # body texture
     body_im = Image.fromarray(recolour(base_tex, prot, o))
+    if not os.environ.get("NO_SHARPEN"):
+        from PIL import ImageFilter
+        sharp = np.asarray(body_im.filter(ImageFilter.UnsharpMask(radius=1.6, percent=55, threshold=2)), np.float32)
+        pr = prot[..., None]
+        body_im = Image.fromarray((np.asarray(body_im, np.float32) * pr + sharp * (1 - pr) + 0.5).astype(np.uint8))
     T_body = "T_LisaMage_%s_body" % key
     mat = lisa.data.materials[0]
     mat.name = "M_LisaMage_%s" % key
     tx = next(nd for nd in mat.node_tree.nodes if nd.type == "TEX_IMAGE")
     tx.image = image_from_pil(T_body, body_im)
     # robe
-    robe, rcol, remi = build_robe(lisa, arm, o)
-    T_rc, T_re = "T_LisaMage_%s_robe" % key, "T_LisaMage_%s_robe_emit" % key
+    robe, rcol, remi, rnrm = build_robe(lisa, arm, o)
+    T_rc, T_re, T_rn = "T_LisaMage_%s_robe" % key, "T_LisaMage_%s_robe_emit" % key, "T_LisaMage_%s_robe_nrm" % key
     rm = bpy.data.materials.new("M_LisaMage_%s_robe" % key)
     rm.use_nodes = True
     nt = rm.node_tree
@@ -696,6 +719,11 @@ def build_outfit(key, base_tex, prot):
     t2 = nt.nodes.new("ShaderNodeTexImage"); t2.image = image_from_pil(T_re, remi)
     nt.links.new(t1.outputs["Color"], bs.inputs["Base Color"])
     nt.links.new(t2.outputs["Color"], bs.inputs["Emission Color"])
+    t3 = nt.nodes.new("ShaderNodeTexImage"); t3.image = image_from_pil(T_rn, rnrm)
+    t3.image.colorspace_settings.name = "Non-Color"
+    nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.0
+    nt.links.new(t3.outputs["Color"], nm.inputs["Color"])
+    nt.links.new(nm.outputs["Normal"], bs.inputs["Normal"])
     bs.inputs["Emission Strength"].default_value = 2.0
     bs.inputs["Roughness"].default_value = 0.72
     bs.inputs["Specular IOR Level"].default_value = 0.25
@@ -712,6 +740,24 @@ def build_outfit(key, base_tex, prot):
     lisa.name = lisa.data.name = "LisaMage_%s" % key
     out_dir = os.path.join(OUT, key)
     os.makedirs(out_dir, exist_ok=True)
+    game_dir = os.environ.get("GAME_OUT")
+    if game_dir:
+        os.makedirs(game_dir, exist_ok=True)
+        gp = os.path.join(game_dir, "lisa_mage_%s.glb" % key)
+        sr.gltf_export(gp, [lisa, arm], anims=False)
+        swap_images(gp, {T_re: jpeg_bytes(remi, 1024, 90), T_rc: jpeg_bytes(rcol, 2048), T_rn: jpeg_bytes(rnrm, 1024, 92),
+                         T_body: jpeg_bytes(body_im, 2048)})
+        ap = os.path.join(game_dir, "lisa_anims.glb")
+        if not _ANIMS_DONE:
+            sr.gltf_export(ap, [arm], anims=True)
+            _ANIMS_DONE.append(ap)
+        print("GAME %s %.2f MB" % (gp, os.path.getsize(gp) / 1e6), flush=True)
+    # the art_src copies carry only the showcase clips
+    ad = arm.animation_data
+    if ad:
+        for t in list(ad.nla_tracks):
+            if t.name not in SHOWCASE:
+                ad.nla_tracks.remove(t)
     lods = LODS[:1] if os.environ.get("NO_LOD") else LODS
     objs = {0: lisa}
     for lod, ratio, size in lods[1:]:
@@ -726,7 +772,8 @@ def build_outfit(key, base_tex, prot):
         path = os.path.join(out_dir, "lisa_mage_%s_LOD%d.glb" % (key, lod))
         sr.gltf_export(path, [c, arm])
         rs = max(256, size // 2)
-        swap_images(path, {T_re: jpeg_bytes(remi, rs, 90), T_rc: jpeg_bytes(rcol, rs), T_body: jpeg_bytes(body_im, size)})
+        swap_images(path, {T_re: jpeg_bytes(remi, rs, 90), T_rc: jpeg_bytes(rcol, rs), T_rn: jpeg_bytes(rnrm, rs, 92),
+                           T_body: jpeg_bytes(body_im, size)})
         stats.append((lod, sr.tris(c), round(os.path.getsize(path) / 1e6, 2)))
     for x in objs.values():
         x.hide_set(False)

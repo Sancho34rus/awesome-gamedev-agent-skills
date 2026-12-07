@@ -18,6 +18,26 @@ var flats: Array[Dictionary] = []   ## {pos: Vector2, radius, height, blend}
 var paths: Array[PackedVector2Array] = []
 var path_width := 3.2
 var river: Callable              ## func(x: float) -> float (z of river centre) or invalid
+
+const DETAIL_DIR := "res://assets/textures/terrain/"
+static var _detail_tex: Dictionary = {}
+
+
+## Hooks the tiling detail textures (tools/art/terrain_textures.py) into a
+## terrain.gdshader material. Low quality keeps the purely procedural look.
+static func apply_detail(mat: ShaderMaterial) -> void:
+	if Settings.quality < 1:
+		return
+	for set_name: String in ["grass", "dirt", "rock", "sand"]:
+		for kind: String in ["alb", "nrm"]:
+			var key := "%s_%s" % [set_name, kind]
+			if not _detail_tex.has(key):
+				var path := DETAIL_DIR + set_name + ("_albedo.jpg" if kind == "alb" else "_nrm.png")
+				_detail_tex[key] = load(path) if ResourceLoader.exists(path) else null
+			if _detail_tex[key] == null:
+				return
+			mat.set_shader_parameter(StringName(key), _detail_tex[key])
+	mat.set_shader_parameter(&"use_detail", 1.0)
 var river_width := 6.0
 var river_depth := -1.9
 var sand_zones: Array[Dictionary] = []   ## {pos, radius}

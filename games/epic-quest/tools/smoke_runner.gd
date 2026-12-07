@@ -193,6 +193,7 @@ func _run() -> void:
 	await _economy(world)
 	await _equipment(world)
 	await _combat(world)
+	await _lisa_and_rift(world)
 	await _boss(world)
 	await _touch_and_settings(world)
 	await _death_and_respawn(world)
@@ -628,6 +629,60 @@ func _combat(world: Node) -> void:
 	_check(combat.call("use_potion", true), "drink a health potion")
 	await _frames(30)
 	_check(gs.hp > hp_before, "health potion heals (%.0f -> %.0f)" % [hp_before, gs.hp])
+
+
+## 2.0: Lisa (the mage heroine model) and the «Разлом бездны» world event.
+func _lisa_and_rift(world: Node) -> void:
+	_section("Lisa mage model, rift event")
+	var eq: Dictionary = load("res://scripts/main/main_menu.gd")._starter_equipment(&"mage")
+	for i in 4:
+		var hm := HeroModel.new()
+		world.add_child(hm)
+		hm.build({"gender": "female", "outfit": i}, &"mage", eq)
+		var el: String = HeroModel.LISA_ELEMENTS[i]
+		_check(hm.is_lisa() and hm.skeleton != null, "Lisa %s model loads" % el)
+		var missing: Array[String] = []
+		for a: StringName in [&"Idle", &"Walking_A", &"Running_A", &"Spellcast_Shoot", &"Spellcast_Raise", &"Hit_A", &"Death_A", &"Jump_Idle", &"Spawn_Ground", &"Dodge_Forward", &"PickUp"]:
+			if not hm.has_anim(a):
+				missing.append(String(a))
+		_check(missing.is_empty(), "Lisa %s has the hero clips %s" % [el, missing])
+		_check(hm.get("_parts").size() > 0, "Lisa %s holds her staff" % el)
+		hm.queue_free()
+	var male := HeroModel.new()
+	world.add_child(male)
+	male.build({"gender": "male"}, &"mage", eq)
+	_check(not male.is_lisa(), "male mages keep the modular hero")
+	male.queue_free()
+	var off := HeroModel.new()
+	world.add_child(off)
+	off.build({"gender": "female", "lisa": false}, &"mage", eq)
+	_check(not off.is_lisa(), "Lisa can be switched off")
+	off.queue_free()
+	var rift: RiftEvent = world.get("rift")
+	_check(rift != null, "rift event present in the meadows")
+	if rift == null:
+		return
+	var player: Node3D = world.get("player")
+	var at := player.global_position + Vector3(24, 0, 0)
+	_check(rift.open_rift(at), "rift opens")
+	var pois: Array = world.get("map_pois")
+	_check(pois.any(func(p: Dictionary) -> bool: return String(p.get("name", "")).begins_with("Разлом")), "rift shown on the map")
+	player.call("place_at", rift.global_position + Vector3(0, 0, 4), 0.0)
+	await _frames(10)
+	_check(rift.state == RiftEvent.State.FIGHT, "walking up starts the waves")
+	var loot0 := get_tree().get_nodes_in_group(&"loot").size()
+	for k in 40:
+		await _frames(8)
+		for sp in rift.get("_wave_spawners"):
+			if is_instance_valid(sp):
+				for e in (sp as EnemySpawner).alive().duplicate():
+					if not e.call("is_dead"):
+						_hit(e, 999999.0, player)
+		if rift.closed > 0:
+			break
+	await _frames(20)
+	_check(rift.closed == 1, "three waves beaten, rift sealed")
+	_check(get_tree().get_nodes_in_group(&"loot").size() > loot0, "rift drops its reward")
 
 
 func _dmg(max_hp: float, frac: float) -> DamageInfo:

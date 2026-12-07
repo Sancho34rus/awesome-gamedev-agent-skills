@@ -115,6 +115,8 @@ func appearance_full() -> Dictionary:
 	var look := GameState.default_appearance()
 	look.merge(HeroModel.npc_flavor(appearance, hash(String(npc_id) + display_name)), true)
 	look.merge(appearance, true)
+	if not appearance.has("lisa"):
+		look["lisa"] = false      # Lisa is the player's heroine, not a town extra
 	return look
 
 

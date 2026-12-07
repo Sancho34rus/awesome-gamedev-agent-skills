@@ -15,6 +15,23 @@ signal built
 const MODEL := {"female": "res://assets/models/heroes/hero_female.glb", "male": "res://assets/models/heroes/hero_male.glb"}
 const ANIMS := {"female": "res://assets/models/heroes/hero_anims_female.glb", "male": "res://assets/models/heroes/hero_anims_male.glb"}
 const TEX := "res://assets/textures/heroes/"
+## Lisa, the mage heroine (tools/art/mage_ref/lisa_mage.py): a fully dressed
+## model per element on her own skeleton plus all 62 hero clips retargeted to
+## it. Female mages use her unless appearance["lisa"] is false.
+const LISA_DIR := "res://assets/models/heroes/lisa/"
+const LISA_ANIMS := LISA_DIR + "lisa_anims.glb"
+const LISA_ELEMENTS := ["fire", "nature", "frost", "arcane"]   ## by the "outfit" palette index
+const LISA_OUTFIT_NAMES := ["Огненный наряд", "Наряд друида", "Наряд инея", "Наряд арканы"]
+## Lisa rests in an A-pose: these are the global rest bases the slots must use
+## so props sit in her hands exactly like on the T-posed hero rig (measured:
+## constant offset, 0.0° spread over all clips).
+const LISA_REST_EQ := {
+	"hand_r": Quaternion(-0.005612, -0.005611, 0.707085, 0.707084),
+	"hand_l": Quaternion(-0.005612, 0.005611, -0.707084, 0.707085),
+	"Head": Quaternion(0.009042, 0.0, 0.0, 0.999959),
+	"spine_03": Quaternion(-0.098636, 0.0, 0.0, 0.995124),
+}
+const MAGE_WEAPONS := "res://assets/models/weapons/mage/"
 const SHADER := preload("res://assets/shaders/hero_skin.gdshader")
 const CHAR_DIR := "res://assets/models/characters/"
 ## Quaternius bodies are 1.8 m; the world was laid out for ~2.2-unit heroes.
@@ -139,6 +156,8 @@ var body_mod: BodyShapeModifier
 
 var _rig_root: Node3D
 var _gender := "female"
+var _model_key := ""
+var _lisa := ""                       ## Lisa element ("fire", ...) or "" for the modular hero
 var _meshes: Dictionary = {}          ## part name -> MeshInstance3D from the model
 var _parts: Array[Node] = []          ## added nodes (weapons, helmets, accessories)
 var _attachments: Dictionary = {}     ## key -> Node3D adapter
@@ -155,12 +174,16 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 	appearance = p_appearance.duplicate()
 	class_id = p_class
 	var gender := "male" if String(appearance.get("gender", "female")) == "male" else "female"
-	if _rig_root == null or gender != _gender:
+	var lisa := lisa_element(appearance, class_id)
+	var key := "lisa_" + lisa if lisa != "" else gender
+	if _rig_root == null or key != _model_key:
 		if _rig_root:
 			_rig_root.queue_free()
 			remove_child(_rig_root)
 		_gender = gender
-		_rig_root = ModelLibrary.instance(MODEL[gender])
+		_lisa = lisa
+		_model_key = key
+		_rig_root = ModelLibrary.instance(LISA_DIR + "lisa_mage_%s.glb" % lisa if lisa != "" else MODEL[gender])
 		if _rig_root == null:
 			return
 		_rig_root.name = "Rig"
@@ -176,14 +199,15 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 		anim = AnimationPlayer.new()
 		anim.name = "AnimationPlayer"
 		_rig_root.add_child(anim)
-		anim.add_animation_library(&"", rig_library(gender))
+		anim.add_animation_library(&"", rig_library("lisa" if lisa != "" else gender))
 		body_mod = BodyShapeModifier.new()
 		body_mod.name = "BodyShape"
 		skeleton.add_child(body_mod)
 		_current_loop = &""
 	var h := float(HEIGHT_SCALE[clampi(int(appearance.get("height", 1)), 0, 2)])
 	_rig_root.scale = body_mod.configure_adult(String(appearance.get("body", "athletic"))) * MODEL_SCALE * h
-	_apply_appearance()
+	if _lisa == "":
+		_apply_appearance()
 	refresh_equipment(equipment)
 	play_loop(&"Idle")
 	built.emit()
@@ -193,7 +217,7 @@ static func rig_library(gender: String) -> AnimationLibrary:
 	if _libs.has(gender):
 		return _libs[gender]
 	var lib := AnimationLibrary.new()
-	var src := ModelLibrary.instance(ANIMS[gender])
+	var src := ModelLibrary.instance(LISA_ANIMS if gender == "lisa" else ANIMS[gender])
 	if src:
 		var ap := ModelLibrary.find_anim_player(src)
 		if ap and ap.has_animation_library(&""):
@@ -205,6 +229,18 @@ static func rig_library(gender: String) -> AnimationLibrary:
 			lib.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
 	_libs[gender] = lib
 	return lib
+
+
+## Lisa's element for this look, or "" when the modular hero is used.
+static func lisa_element(look: Dictionary, cls: StringName) -> String:
+	if cls != &"mage" or String(look.get("gender", "female")) == "male" or not bool(look.get("lisa", true)):
+		return ""
+	var el: String = LISA_ELEMENTS[clampi(int(look.get("outfit", 0)), 0, LISA_ELEMENTS.size() - 1)]
+	return el if ResourceLoader.exists(LISA_DIR + "lisa_mage_%s.glb" % el) else ""
+
+
+func is_lisa() -> bool:
+	return _lisa != ""
 
 
 static func tex(file: String) -> Texture2D:
@@ -336,6 +372,10 @@ func refresh_equipment(equipment: Dictionary) -> void:
 			p.get_parent().remove_child(p)
 			p.queue_free()
 	_parts.clear()
+	if _lisa != "":
+		_helmet_on = false
+		_add_held_items(equipment)
+		return
 	var look: Dictionary = CLASS_LOOK.get(class_id, CLASS_LOOK[&"knight"])
 	var palettes: Array = look["palettes"]
 	var pal: Dictionary = palettes[clampi(int(appearance.get("outfit", 0)), 0, palettes.size() - 1)]
@@ -424,12 +464,18 @@ func refresh_equipment(equipment: Dictionary) -> void:
 		if acc > 0 and not (hood and acc != 4):
 			_add_accessory(acc)
 
-	# weapons, shields, books and the bow; amulet
+	_add_held_items(equipment)
+
+
+## Weapons, shields, books and the bow; amulet.
+func _add_held_items(equipment: Dictionary) -> void:
 	for slot4: StringName in [&"main_hand", &"off_hand"]:
 		var w: ItemInstance = equipment.get(slot4)
 		if w == null or w.data() == null:
 			continue
 		var wd := w.data()
+		if _lisa != "" and _add_lisa_weapon(wd, slot4):
+			continue
 		for spec4: String in wd.visual_parts:
 			_add_kaykit_part(spec4, w)
 		if wd.visual_parts.is_empty() and wd.model_path != "":
@@ -439,6 +485,36 @@ func refresh_equipment(equipment: Dictionary) -> void:
 	var neck: ItemInstance = equipment.get(&"necklace")
 	if neck and neck.data() and neck.data().extra_visual == &"amulet":
 		_add_amulet(neck)
+
+
+## Lisa carries her own staves, wand and grimoire (art_src/weapons/mage):
+## the element follows the item's damage type, else her outfit.
+func _add_lisa_weapon(d: ItemData, slot: StringName) -> bool:
+	var file := ""
+	match d.weapon_type:
+		&"staff":
+			var el := String(d.damage_type)
+			if el == "lightning":
+				el = "frost"
+			if not el in LISA_ELEMENTS:
+				el = _lisa
+			file = "staff_%s.glb" % el
+		&"wand":
+			file = "wand_star.glb"
+		&"tome":
+			file = "grimoire.glb"
+	if file == "" or not ResourceLoader.exists(MAGE_WEAPONS + file):
+		return false
+	var inst := ModelLibrary.instance(MAGE_WEAPONS + file)
+	if inst == null:
+		return false
+	var right := slot == &"main_hand"
+	var tilt := weapon_tilt(file, right) if d.weapon_type != &"tome" else 0.0
+	_hand_slot(right, 1.0, tilt).add_child(inst)
+	for mi in ModelLibrary.meshes(inst):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_parts.append(inst)
+	return true
 
 
 func _palette_color(pal: Dictionary, key: String) -> Color:
@@ -537,8 +613,7 @@ func _adapter(key: String, bone: String, frame: Basis, offset: Vector3, s: float
 	att.add_child(n)
 	var idx := _bone(bone)
 	if idx >= 0:
-		var rest := skeleton.get_bone_global_rest(idx)
-		var inv := rest.basis.orthonormalized().inverse()
+		var inv := _rest_basis(idx).inverse()
 		n.transform = Transform3D(inv * frame.scaled(Vector3.ONE * s), inv * offset)
 	_attachments[key] = n
 	return n
@@ -553,13 +628,22 @@ func _hand_slot(right: bool, s: float, tilt := 0.0) -> Node3D:
 	var idx := _bone(bone)
 	var palm := Vector3.ZERO
 	if idx >= 0:
-		var rest := skeleton.get_bone_global_rest(idx).basis.orthonormalized()
+		var rest := _rest_basis(idx)
 		# along the bone towards the fingers, a little to the palm side (down in T-pose)
 		palm = rest.y * 0.085 + Vector3(0, -0.025, 0.012)
 	# lean back towards the wrist, then roll the top outwards (away from the face)
 	var roll := tilt * 0.48
 	var frame := KAY_HANDSLOT * Basis(Vector3(0, 0, 1), tilt if right else -tilt) * Basis(Vector3(1, 0, 0), roll)
 	return _adapter(key, bone, frame, palm, s)
+
+
+## Global rest basis used to build slot frames (Lisa: T-pose equivalent).
+func _rest_basis(idx: int) -> Basis:
+	if _lisa != "":
+		var bn := skeleton.get_bone_name(idx)
+		if LISA_REST_EQ.has(bn):
+			return Basis(LISA_REST_EQ[bn] as Quaternion)
+	return skeleton.get_bone_global_rest(idx).basis.orthonormalized()
 
 
 func _head_slot() -> Node3D:

@@ -37,6 +37,8 @@ var grass: GrassField
 var life_cfg: Dictionary = {}          ## butterflies / fireflies / motes (see AmbientLife)
 var life: AmbientLife
 var _vignette: CanvasLayer
+var rifts_enabled := false             ## 2.0 «Разлом бездны» world events (outdoor regions)
+var rift: RiftEvent
 
 
 func _ready() -> void:
@@ -63,6 +65,10 @@ func _ready() -> void:
 	_build_layout()
 	_build_waystones()
 	_spawn_player()
+	if rifts_enabled:
+		rift = RiftEvent.new()
+		rift.name = "RiftEvent"
+		add_child(rift)
 	_build_grass()
 	_build_vignette()
 	_build_ui()
@@ -219,6 +225,7 @@ func _build_terrain() -> void:
 	fn.fractal_octaves = 4
 	nt.noise = fn
 	mat.set_shader_parameter(&"noise_tex", nt)
+	TerrainBuilder.apply_detail(mat)
 	mat.set_shader_parameter(&"water_level", terrain.water_level if (terrain.river.is_valid() or has_water) else -100.0)
 	for k: String in terrain_colors:
 		mat.set_shader_parameter(StringName(k), terrain_colors[k])

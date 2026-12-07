@@ -13,6 +13,10 @@ const D := "res://assets/models/dungeon/"
 
 var cfg: Dictionary = {}
 var play_edge := 130.0
+## 2.0: every wild region is 25 % wider; the new outer ring (beyond the old
+## play edge `_core_half`) gets its own, slightly stronger monster packs.
+const WILD_GROWTH := 1.25
+var _core_half := 134.0
 var _blockers: Array[Vector3] = []    ## x, z, radius — kept free of trees and rocks
 var _clearings: Array[Vector3] = []
 
@@ -40,9 +44,11 @@ func place_by_id(id: StringName) -> Dictionary:
 # =================================================================== terrain & environment
 func _configure_terrain() -> void:
 	cfg = _region_config()
+	rifts_enabled = true
 	grass_amount = float(cfg.get("grass", 0.0))
 	life_cfg = cfg.get("life", {})
-	terrain.size = float(cfg.get("size", 320.0))
+	_core_half = float(cfg.get("size", 320.0)) * 0.5 - 26.0
+	terrain.size = float(cfg.get("size", 320.0)) * WILD_GROWTH
 	terrain.border_start = terrain.size * 0.5 - 24.0
 	play_edge = terrain.border_start - 2.0
 	terrain.chunks = 10
@@ -419,6 +425,7 @@ func _build_gameplay() -> void:
 	for sp: Array in cfg.get("spawns", []):
 		var extra: Dictionary = sp[7] if sp.size() > 7 else {}
 		add_spawner(PackedStringArray(sp[0]), float(sp[1]), float(sp[2]), int(sp[3]), float(sp[4]), int(sp[5]), int(sp[6]), extra)
+	_build_frontier_packs()
 	var boss_cfg: Dictionary = cfg.get("boss", {})
 	if not boss_cfg.is_empty():
 		var bp: Dictionary = place_by_id(StringName(boss_cfg["place"]))
@@ -435,6 +442,28 @@ func _build_gameplay() -> void:
 		var area := add_area(StringName(p["id"]), String(p["name"]), pos.x, pos.y, float(p.get("radius", 16.0)) + 4.0, int(p.get("xp", 80)))
 		area.levels = place_levels(p)
 		map_pois.append({"pos": pos, "name": String(p["name"]) + area.level_text().replace("  ·  ", " · "), "kind": StringName(p.get("kind", &"poi"))})
+
+
+## Packs in the outer ring that the map gained in 2.0: the region's
+## strongest monster mixes, one level higher, with more elites.
+func _build_frontier_packs() -> void:
+	var spawns: Array = (cfg.get("spawns", []) as Array).duplicate()
+	if spawns.is_empty() or play_edge - _core_half < 12.0:
+		return
+	spawns.sort_custom(func(a: Array, b: Array) -> bool: return int(a[6]) > int(b[6]))
+	var pool := spawns.slice(0, maxi(3, spawns.size() / 2))
+	var ring := (_core_half + play_edge) * 0.5
+	var made := 0
+	for i in 12:
+		var ang := TAU * i / 12.0 + 0.13
+		var dir := Vector2(cos(ang), sin(ang))
+		var pos := dir / maxf(absf(dir.x), absf(dir.y)) * ring
+		if _blocked(pos.x, pos.y, 6.0):
+			continue
+		var sp: Array = pool[made % pool.size()]
+		var lmax := int(sp[6]) + 1
+		add_spawner(PackedStringArray(sp[0]), pos.x, pos.y, int(sp[3]) + 1, 10.0, lmax - 1, lmax, {"elite_chance": 0.1, "strong_chance": 0.25})
+		made += 1
 
 
 ## Monster levels of a place: the "levels" key, the boss level for the boss

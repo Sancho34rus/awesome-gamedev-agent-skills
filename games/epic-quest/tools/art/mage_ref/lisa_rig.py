@@ -17,6 +17,7 @@ This script keeps her look (mesh, UVs, texture) and only
 
 Run (from games/epic-quest):
   LD_LIBRARY_PATH=/home/user/tools/xstubs python3 tools/art/mage_ref/lisa_rig.py > /tmp/l.log 2>&1
+env: ALL_CLIPS=1 (retarget all 62 hero clips, for the game), GLB_OUT=<dir>, LISA_BLEND=<out .blend>
 """
 import io
 import json
@@ -38,7 +39,7 @@ import seraphine_weights as sw  # noqa: E402
 LISA_GLB = os.environ.get("LISA_GLB", "/home/user/work/refs/vampire_hunter_lisa.glb")
 JOINTS = os.path.join(HERE, "lisa_joints.json")
 OUT = os.path.join(GAME, "art_src", "characters", "hunter_female")
-GLB_OUT = os.path.join(OUT, "glb")
+GLB_OUT = os.environ.get("GLB_OUT", os.path.join(OUT, "glb"))
 TARGET_H = 1.80
 LODS = [(0, 1.0, 2048), (1, 0.45, 1024), (2, 0.18, 512)]
 CLIPS = ["Idle", "Walking_A", "Running_A", "Jump_Full_Short", "Dodge_Forward", "Spellcasting", "Spellcast_Raise",
@@ -254,7 +255,9 @@ def retarget(arm, ual, acts):
     params = {"k": k, "dz": dz}
     print("RETARGET k=%.3f dz=%.3f" % (k, dz))
     made = []
-    for name in CLIPS:
+    # ALL_CLIPS=1: every clip of the hero animation set (the game uses ~40 of them), not only the showcase list
+    names = sorted(acts) if os.environ.get("ALL_CLIPS") else CLIPS
+    for name in names:
         a = acts[name]
         f0, f1 = int(a.frame_range[0]), int(a.frame_range[1])
         act = sr.new_action(arm, name)

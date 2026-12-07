@@ -39,6 +39,12 @@ The weapons are separate GLBs in `art_src/weapons/mage/` (any outfit can take an
 Materials (draw calls): `M_LisaMage_<k>` (body), `M_LisaMage_<k>_robe` (emission embroidery); the arcane hat adds
 `M_arcane_hat`, `M_arcane_trim`, `M_arcane_glow`: 2 surfaces per LOD (arcane 5).
 
+## In the game (1.9)
+`lisa_mage.py` with `GAME_OUT=<dir>` also writes the game copies to `assets/models/heroes/lisa/`:
+`lisa_mage_<key>.glb` (LOD0 without clips, 2048 body / robe maps, robe normal map) and `lisa_anims.glb`
+(armature only, **all 62 hero clips** retargeted onto Lisa's own rest pose by `lisa_rig.py` with `ALL_CLIPS=1`).
+`scripts/player/hero_model.gd` uses them for female mages; see the game README.
+
 ## Known limits
 - The overskirt is skinned, not simulated: on big strides (run, jump, dodge) the tails swing rigidly with the thighs;
   the cape can touch the inner edges of the back split.

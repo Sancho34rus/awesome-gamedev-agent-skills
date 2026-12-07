@@ -16,6 +16,10 @@ const STONES := {
 		{"id": &"graveyard", "name": "Заброшенный погост", "pos": Vector2(-104, -26)},
 		{"id": &"swamp", "name": "Туманная топь", "pos": Vector2(-82, 84)},
 		{"id": &"outpost", "name": "Северная застава", "pos": Vector2(39, -100)},
+		{"id": &"troll_ford", "name": "Тролличий брод", "pos": Vector2(-164, 6)},
+		{"id": &"bone_barrow", "name": "Курган костей", "pos": Vector2(140, -160)},
+		{"id": &"nomad_camp", "name": "Стоянка кочевников", "pos": Vector2(150, 162)},
+		{"id": &"crystal_ridge", "name": "Хрустальный гребень", "pos": Vector2(168, -4)},
 	],
 	&"enchanted_forest": [
 		{"id": &"ranger_camp", "name": "Лагерь лесничих", "pos": Vector2(3, 13)},
@@ -66,7 +70,7 @@ const STONES := {
 		{"id": &"poison_pools", "name": "Ядовитые озёра", "pos": Vector2(51, 60)},
 		{"id": &"broken_spire", "name": "Расколотый шпиль", "pos": Vector2(9, 16)},
 		{"id": &"void_fortress", "name": "Крепость пустоты", "pos": Vector2(-47, -22)},
-		{"id": &"chaos_altars", "name": "Алтари хаоса", "pos": Vector2(62, -19)},
+		{"id": &"chaos_altars", "name": "Алтари хаоса", "pos": Vector2(62, -19), "arrive": Vector2(3, 0)},
 		{"id": &"abyss_heart", "name": "Сердце Бездны", "pos": Vector2(6, -66)},
 	],
 	&"twilight_marsh": [

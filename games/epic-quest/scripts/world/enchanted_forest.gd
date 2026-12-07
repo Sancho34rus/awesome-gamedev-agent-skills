@@ -20,6 +20,7 @@ var _clearings: Array[Vector3] = []   ## x, z, radius — kept free of trees
 
 
 func _init() -> void:
+	rifts_enabled = true
 	grass_amount = 0.9
 	life_cfg = {"butterflies": 6, "butterfly_colors": [Color(0.5, 0.8, 1.0), Color(0.8, 0.5, 1.0)], "fireflies": 36, "firefly_color": Color(0.7, 1.0, 0.45), "motes": 18, "mote_color": Color(0.7, 1.0, 0.8)}
 	region_id = &"enchanted_forest"
