@@ -7,18 +7,23 @@ see `../README.md` (rig, clips, credit).  The outfits are built by `tools/art/ma
 Every outfit keeps her body, face, hair, the 65-bone UAL skeleton and the 13 clips, and adds
 - **recoloured body texture**: the red cloth (cape, tabard), dark leather and metal plates get the outfit palette;
   face and hair texels are masked out and stay exactly as they were;
-- **mage robe**: three skinned panels (front / left / right) from the belt to the calves; the panels overlap at the
-  belt and open into slits towards the hem so the legs can move; the belt rides on the pelvis, the side panels
-  follow the thighs (60 %), the front panel follows both thighs (45 %); the cape stays on the back.
-  Own painted texture (folds, gold / silver trims, sash, sigil) + an emission map with glowing runes;
-- **headgear** rigidly on the `Head` bone, fitted to her hair volume.
+- **open mage overskirt** (v2, replaces the boxy three-panel robe): two skinned tails that wrap from the front
+  hips around to the back.  The front stays open (her own tabard, legs and boots show) and the opening widens towards
+  the hem; at the back a split runs down from the waist and widens to the hem, so the dark tip of her cape hangs
+  between the tails.  High-low hem: above the knee at the front edges, ankle length at the back.  Snug at the hips,
+  soft flare and folds towards the hem.  The waistband rides on the pelvis, lower down each tail follows its own
+  thigh (66 %), so nothing stretches between the legs.  Painted texture: plain cloth with a dark lining band, thin
+  gold / silver piping along the hem and all edges, an embroidered vine in the band and a small sigil low on each
+  tail (emission);
+- **headgear**: only the arcane look wears a hat (rigid on the `Head` bone); the other three show her hair —
+  the v1 circlets / tiara / leaf crown were removed.
 
 | Outfit | Palette | Headgear | Signature weapon |
 |---|---|---|---|
 | `arcane` — Архимаг арканы | violet, dark violet, gold | wizard hat with a gold band, star buckle, glowing tip | Посох арканы + Сфера арканы |
-| `fire` — Пиромант | crimson, black, gold | gold circlet with flame spikes and an ember gem | Посох пламени |
-| `frost` — Ледяная чародейка | ice blue, navy, silver | silver tiara with glowing ice crystals | Посох инея |
-| `nature` — Друид | green, brown, bronze | leaf crown with two little antlers and an emerald | Посох друида |
+| `fire` — Пиромант | crimson, black, gold | — | Посох пламени |
+| `frost` — Ледяная чародейка | ice blue, navy, silver | — | Посох инея |
+| `nature` — Друид | green, brown, bronze | — | Посох друида |
 
 The weapons are separate GLBs in `art_src/weapons/mage/` (any outfit can take any weapon).
 
@@ -27,17 +32,16 @@ The weapons are separate GLBs in `art_src/weapons/mage/` (any outfit can take an
 
 | LOD | tris (arcane / fire / frost / nature) | size | textures |
 |---|---|---|---|
-| LOD0 | 58 092 / 57 376 / 56 928 / 57 312 | 6.7–6.9 MB | body 2048², robe 1024² + emission 1024² |
-| LOD1 | 26 141 / 25 818 / 25 616 / 25 790 | 4.3–4.4 MB | 1024² / 512² |
-| LOD2 | 10 456 / 10 326 / 10 246 / 10 316 | 3.1 MB | 512² / 256² |
+| LOD0 | 64 008 / 61 308 / 61 308 / 61 308 | 6.7–7.1 MB | body 2048², robe 1024² + emission 1024² |
+| LOD1 | 28 803 / 27 588 / 27 588 / 27 588 | 4.3–4.5 MB | 1024² / 512² |
+| LOD2 | 11 521 / 11 034 / 11 034 / 11 034 | 3.1–3.2 MB | 512² / 256² |
 
-Materials (draw calls): `M_LisaMage_<k>` (body), `M_LisaMage_<k>_robe` (emission runes), headgear
-`M_<k>_trim`, `M_<k>_glow` (emissive) and for the hat / crown `M_<k>_hat` or `M_<k>_leaf`, `_leaf2`, `_wood`:
-4–6 surfaces per LOD.
+Materials (draw calls): `M_LisaMage_<k>` (body), `M_LisaMage_<k>_robe` (emission embroidery); the arcane hat adds
+`M_arcane_hat`, `M_arcane_trim`, `M_arcane_glow`: 2 surfaces per LOD (arcane 5).
 
 ## Known limits
-- The robe is skinned, not simulated: on big strides (run, jump, dodge) the side panels swing with the thighs and
-  the calves show through the slits; the cape can still clip into the robe at the back.
+- The overskirt is skinned, not simulated: on big strides (run, jump, dodge) the tails swing rigidly with the thighs;
+  the cape can touch the inner edges of the back split.
 - Body colours come from a colour-class recolour of the painted map: small painted highlights keep their source hue.
 
 ## Godot 4.7.2 import check
@@ -46,10 +50,10 @@ Checked headless with Godot 4.7.2 (`--import`, then a script that instantiates e
 
 | File | Skeleton | Clips | Tris (Godot) | Surfaces |
 |---|---|---|---|---|
-| `lisa_mage_arcane_LOD0/1/2` | 65 bones, root `root` | 13, `Idle` 2.5 s / 28 tracks | 58 092 / 26 141 / 10 456 | 5 (body, robe, hat, trim, glow) |
-| `lisa_mage_fire_LOD0/1/2` | 65 | 13 | 57 376 / 25 818 / 10 326 | 4 (body, robe, trim, glow) |
-| `lisa_mage_frost_LOD0/1/2` | 65 | 13 | 56 928 / 25 616 / 10 246 | 4 |
-| `lisa_mage_nature_LOD0/1/2` | 65 | 13 | 57 312 / 25 790 / 10 316 | 7 (body, robe, trim, 2 leaf, wood, glow) |
+| `lisa_mage_arcane_LOD0/1/2` | 65 bones, root `root` | 13, `Idle` 2.5 s / 28 tracks | 64 008 / 28 803 / 11 521 | 5 (body, robe, hat, trim, glow) |
+| `lisa_mage_fire_LOD0/1/2` | 65 | 13 | 61 308 / 27 588 / 11 034 | 2 (body, robe) |
+| `lisa_mage_frost_LOD0/1/2` | 65 | 13 | 61 308 / 27 588 / 11 034 | 2 |
+| `lisa_mage_nature_LOD0/1/2` | 65 | 13 | 61 308 / 27 588 / 11 034 | 2 |
 | weapons (`art_src/weapons/mage/`) | static | — | 600 … 6 104 | 3–5 flat PBR |
 
 Clips: 2H_Melee_Attack_Chop, Cheer, Death_A, Dodge_Forward, Hit_A, Idle, Jump_Full_Short, Look_Around,

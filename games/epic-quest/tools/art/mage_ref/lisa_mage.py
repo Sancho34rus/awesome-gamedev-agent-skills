@@ -45,17 +45,15 @@ OUTFITS = {
                    head="wizard_hat"),
     "fire": dict(ru="Пиромант", primary=(0.60, 0.07, 0.04), dark=(0.07, 0.04, 0.04), leather=(0.12, 0.07, 0.06),
                  metal=(1.00, 0.66, 0.30), trim=(1.00, 0.68, 0.22), glow=(1.00, 0.55, 0.00), sash=(0.10, 0.05, 0.04), glow_strength=0.65, glow_base=(0.16, 0.05, 0.0),
-                 head="flame_circlet"),
+                 head=None),
     "frost": dict(ru="Ледяная чародейка", primary=(0.62, 0.80, 0.98), dark=(0.12, 0.20, 0.36), leather=(0.20, 0.28, 0.42),
                   metal=(0.86, 0.93, 1.00), trim=(0.92, 0.96, 1.00), glow=(0.35, 0.88, 1.00), sash=(0.16, 0.30, 0.55),
-                  head="ice_tiara"),
+                  head=None),
     "nature": dict(ru="Друид", primary=(0.17, 0.42, 0.18), dark=(0.10, 0.08, 0.05), leather=(0.22, 0.15, 0.08),
                    metal=(0.85, 0.62, 0.34), trim=(0.88, 0.70, 0.34), glow=(0.55, 1.00, 0.30), sash=(0.38, 0.24, 0.10),
-                   head="leaf_crown"),
+                   head=None),
 }
 
-# robe panels: angle 0 = her left (+X), -90 = front (-Y), 90 = back (cape)
-PANELS = [("front", -124.0, -56.0), ("left", -50.0, 60.0), ("right", 120.0, 230.0)]
 Z_TOP = 1.0
 
 
@@ -172,70 +170,59 @@ def recolour(base, prot, o):
 
 
 def robe_textures(o, size=1024, seed=1):
-    """painted robe colour + emission maps (u across a panel, v from the belt (0) to the hem (1))."""
+    """painted overskirt colour + emission maps.
+    u runs around the wrap (0 = front-left edge, 0.5 = centre back, 1 = front-right edge),
+    v from the waistband (0) to the hem (1)."""
     from PIL import Image, ImageDraw, ImageFilter
     rng = np.random.default_rng(seed)
     u = np.linspace(0, 1, size)[None, :].repeat(size, 0)
     v = np.linspace(0, 1, size)[:, None].repeat(size, 1)
-    P = np.array(o["primary"]); T = np.array(o["trim"]); S = np.array(o["sash"]); G = np.array(o["glow"])
-    # folds: soft vertical waves that widen towards the hem
+    P = np.array(o["primary"]); T = np.array(o["trim"]); D = np.array(o["dark"]); G = np.array(o["glow"])
+    # soft cloth: slight vertical streaks + darker towards the hem and the inner edges
     f = np.zeros_like(u)
-    for k in range(5):
-        fr = rng.uniform(5, 11); ph = rng.uniform(0, 6.28)
-        f += np.sin(u * fr * 6.28 * (0.6 + 0.4 * (1 - v)) + ph) * rng.uniform(0.3, 1.0)
-    f /= 3.0
-    shade = 0.80 + 0.16 * f - 0.28 * v ** 1.4 + 0.08 * (1 - v)
-    col = P[None, None, :] * shade[..., None] * 0.82
-    # inner dark border near the trims
+    for k in range(4):
+        fr = rng.uniform(18, 40); ph = rng.uniform(0, 6.28)
+        f += np.sin(u * fr * 6.28 + ph) * rng.uniform(0.2, 0.6)
+    f /= 2.5
+    shade = 0.92 + 0.05 * f - 0.18 * v ** 1.6
+    col = P[None, None, :] * shade[..., None] * 0.86
+    # lining band above the hem in the dark colour, framed by thin gold piping
+    band = smooth(v, 0.905, 0.91) * (1 - smooth(v, 0.968, 0.972))
+    col = col * (1 - band[..., None]) + (D * 1.25 + P * 0.25)[None, None, :] * band[..., None]
+    pipe = (smooth(v, 0.897, 0.901) * (1 - smooth(v, 0.906, 0.91))) + smooth(v, 0.976, 0.98)
     edge = np.minimum(u, 1 - u)
-    col *= (0.75 + 0.25 * smooth(edge, 0.05, 0.12))[..., None]
-    # trims: hem band, side bands, belt sash
-    hem = smooth(v, 0.86, 0.865) * (1 - smooth(v, 0.955, 0.96))
-    hem2 = smooth(v, 0.972, 0.976)
-    side = 1 - smooth(edge, 0.035, 0.04)
-    sash = 1 - smooth(v, 0.07, 0.075)
-    tcol = T[None, None, :] * (0.85 + 0.25 * np.sin(v * 140)[..., None] * 0.2)
-    col = col * (1 - side[..., None]) + tcol * side[..., None]
-    col = col * (1 - hem[..., None]) + tcol * hem[..., None]
-    col = col * (1 - hem2[..., None]) + (T * 0.75)[None, None, :] * hem2[..., None]
-    scol = S[None, None, :] * (0.9 + 0.1 * np.sin(u * 60))[..., None]
-    col = col * (1 - sash[..., None]) + scol * sash[..., None]
-    belt_line = smooth(v, 0.072, 0.075) * (1 - smooth(v, 0.085, 0.088))
-    col = col * (1 - belt_line[..., None]) + T[None, None, :] * belt_line[..., None]
+    pipe = np.clip(pipe + (1 - smooth(edge, 0.006, 0.009)), 0, 1)
+    col = col * (1 - pipe[..., None]) + T[None, None, :] * 0.95 * pipe[..., None]
+    # waistband
+    wb = 1 - smooth(v, 0.045, 0.05)
+    col = col * (1 - wb[..., None]) + (D * 1.4)[None, None, :] * wb[..., None]
+    wl = smooth(v, 0.05, 0.053) * (1 - smooth(v, 0.06, 0.063))
+    col = col * (1 - wl[..., None]) + T[None, None, :] * wl[..., None]
     img = Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8))
     emi = Image.new("RGB", (size, size), (0, 0, 0))
     dc = ImageDraw.Draw(img); de = ImageDraw.Draw(emi)
     gl = tuple(int(c * 255) for c in G)
-    dk = tuple(int(c * 255 * 0.35) for c in P)
-    # glyph row on the hem band
-    y0, y1 = int(0.875 * size), int(0.945 * size)
-    n = 7
-    for i in range(n):
-        cx = int((i + 0.5) / n * size); cy = (y0 + y1) // 2; r = (y1 - y0) // 2 - 4
-        kind = i % 3
-        for d, w in ((dc, dk), (de, gl)):
-            wd = 3 if d is dc else 2
-            if kind == 0:
-                d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=w, width=wd)
-                d.line([cx, cy - r, cx, cy + r], fill=w, width=wd)
-                d.line([cx - r, cy, cx + r, cy], fill=w, width=wd)
-            elif kind == 1:
-                d.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], outline=w, width=wd)
-                d.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=w)
-            else:
-                d.line([cx - r, cy + r, cx, cy - r, cx + r, cy + r], fill=w, width=wd)
-                d.line([cx - r * 0.6, cy + r * 0.1, cx + r * 0.6, cy + r * 0.1], fill=w, width=wd)
-    # a sigil circle in the middle of each panel, faint in colour, glowing thin lines
-    cx, cy, R = size // 2, int(0.55 * size), int(0.17 * size)
-    for d, w, wd in ((dc, tuple(int(c * 255 * 0.8) for c in P * 0.75), 5), (de, tuple(int(c * 180) for c in G), 2)):
-        d.ellipse([cx - R, cy - R, cx + R, cy + R], outline=w, width=wd)
-        d.ellipse([cx - int(R * 0.78), cy - int(R * 0.78), cx + int(R * 0.78), cy + int(R * 0.78)], outline=w, width=wd)
+    em = tuple(int(c * 255) for c in np.clip(T * 0.9, 0, 1))
+    # a thin running vine / wave embroidered inside the dark band, glowing faintly
+    y0, y1 = 0.912 * size, 0.966 * size
+    cy, amp = (y0 + y1) / 2, (y1 - y0) * 0.30
+    pts = [(x, cy + amp * math.sin(x / size * 2 * math.pi * 26)) for x in range(0, size + 1, 2)]
+    dc.line(pts, fill=em, width=3); de.line(pts, fill=gl, width=2)
+    for i in range(52):
+        x = (i + 0.25) / 52 * size
+        yy = cy + amp * math.sin(x / size * 2 * math.pi * 26)
+        d = -1 if i % 2 else 1
+        for dr, w, wd in ((dc, em, 2), (de, gl, 1)):
+            dr.ellipse([x - 3, yy + d * amp * 0.9 - 3, x + 3, yy + d * amp * 0.9 + 3], outline=w, width=wd)
+    # one small faint sigil low on each tail, near the back slit
+    cx, cyy, R = int(0.80 * size), int(0.72 * size), int(0.075 * size)
+    for d, w, wd in ((dc, tuple(int(c * 255 * 0.62) for c in P), 4), (de, tuple(int(c * 150) for c in G), 2)):
+        d.ellipse([cx - R, cyy - R, cx + R, cyy + R], outline=w, width=wd)
         for rot in (0, math.pi / 4):
-            sq = [(cx + R * 0.78 * math.cos(a + rot), cy + R * 0.78 * math.sin(a + rot)) for a in np.linspace(0, 2 * math.pi, 5)]
+            sq = [(cx + R * 0.72 * math.cos(q + rot), cyy + R * 0.72 * math.sin(q + rot)) for q in np.linspace(0, 2 * math.pi, 5)]
             d.line(sq, fill=w, width=wd)
-        d.ellipse([cx - int(R * 0.22), cy - int(R * 0.22), cx + int(R * 0.22), cy + int(R * 0.22)], outline=w, width=wd)
     img = img.filter(ImageFilter.SMOOTH)
-    emi = emi.filter(ImageFilter.GaussianBlur(1.2))
+    emi = emi.filter(ImageFilter.GaussianBlur(1.0))
     return img, emi
 
 
@@ -250,80 +237,81 @@ def robe_profile(P, W, names):
     return Q, A, R
 
 
+# open overskirt: angle 0 = her left (+X), -90 = front (-Y), 90 = back.  Two tails: each wraps from a front hip
+# towards the centre back; a split runs down the back from the waist and widens to the hem, so the dark
+# tip of her cape hangs between the two tails.  The front stays open and the opening widens towards the hem.
+WRAP_TOP = (-64.0, 244.0)
+WRAP_HEM = (-30.0, 210.0)
+SLIT_TOP, SLIT_HALF = 6.0, 30.0     # half opening of the back split at the waist and at the hem (degrees)
+
+
+def hem_z(ang):
+    c = math.cos(math.radians(ang - 90.0))         # 1 at the back, -1 at the front
+    return 0.15 + 0.36 * ((1.0 - c) / 2.0) ** 1.6   # ankles at the back, above the knee at the front edges
+
+
 def build_robe(lisa, arm, o):
     names, W = weights(lisa)
     P = np.array([v.co[:] for v in lisa.data.vertices])
     Q, A, R = robe_profile(P, W, names)
-    dz = 0.035
+    na, nz = 52, 30
     verts, faces, uvs, info = [], [], [], []
-    nz = int((Z_TOP - 0.2) / dz) + 1
-    for pi, (pname, a0, a1) in enumerate(PANELS):
-        na = max(8, int((a1 - a0) / 4))
-        # slits: the panels overlap at the belt and open towards the hem
-        def bounds(t):
-            g = -5.0 + 9.0 * t
-            lo = a0 + (g if a0 not in (60.0, 120.0) else 0.0)
-            hi = a1 - (g if a1 not in (60.0, 120.0) else 0.0)
-            return lo, hi
+    for side in ("L", "R"):
         AN = np.zeros((na + 1, nz)); ZS = np.zeros((na + 1, nz)); grid = np.zeros((na + 1, nz))
+        T = np.zeros((na + 1, nz))
         for k in range(nz):
             t = k / (nz - 1)
-            lo, hi = bounds(t)
-            AN[:, k] = np.linspace(lo, hi, na + 1)
+            e = smooth(t, 0.0, 1.0) ** 1.2
+            g = SLIT_TOP + (SLIT_HALF - SLIT_TOP) * t ** 0.9
+            if side == "L":
+                lo = WRAP_TOP[0] + (WRAP_HEM[0] - WRAP_TOP[0]) * e; hi = 90.0 - g
+            else:
+                hi = WRAP_TOP[1] + (WRAP_HEM[1] - WRAP_TOP[1]) * e; lo = 90.0 + g
+            AN[:, k] = np.linspace(lo, hi, na + 1) if side == "L" else np.linspace(hi, lo, na + 1)
+            T[:, k] = t
         for i in range(na + 1):
-            c = math.cos(math.radians(AN[i, -1] + 90))   # 1 at the front
-            hem = 0.22 + 0.10 * max(c, 0) ** 2           # shorter at the front: the boots show
-            ZS[i] = np.linspace(Z_TOP, hem, nz)
             for k in range(nz):
-                m = (np.abs(((A - AN[i, k] + 180) % 360) - 180) < 9) & (np.abs(Q[:, 2] - ZS[i, k]) < 0.04)
+                t = k / (nz - 1)
+                ang = AN[i, k]
+                ZS[i, k] = Z_TOP + (hem_z(ang) - Z_TOP) * t
+                m = (np.abs(((A - ang + 180) % 360) - 180) < 8) & (np.abs(Q[:, 2] - ZS[i, k]) < 0.035)
                 grid[i, k] = R[m].max() if m.any() else 0.0
         grid = np.maximum.accumulate(grid, axis=1)
-        for _ in range(3):
+        for _ in range(4):
             grid[1:-1] = (grid[:-2] + grid[1:-1] * 2 + grid[2:]) / 4
-        t = np.linspace(0, 1, nz)[None, :]
-        grid = grid + 0.022 + 0.045 * t ** 1.6 + (0.008 if pname == "front" else 0.0)
-        # cloth folds in the silhouette, growing towards the hem
-        folds = 1 + 0.045 * t ** 1.2 * np.sin(np.radians(AN) * 9 + pi * 1.7)
-        grid = grid * folds
-        grid[:, 0] = np.maximum(grid[:, 0] - 0.012, 0.1)
+        # snug at the hips, flaring towards the hem
+        grid = grid + 0.012 + 0.075 * T ** 1.4 + (0.004 if side == "R" else 0.0)
+        fold = np.sin(np.radians(AN) * 13.0) * 0.6 + np.sin(np.radians(AN) * 7.0 + 1.3) * 0.4
+        grid = grid * (1 + 0.09 * smooth(T, 0.12, 1.0) ** 1.3 * fold)
+        ZS = ZS + 0.012 * T ** 2 * np.sin(np.radians(AN) * 13.0 + 0.8)
+        grid[:, 0] = np.maximum(grid[:, 0] - 0.006, 0.1)
         base = len(verts)
         for i in range(na + 1):
             for k in range(nz):
                 r = grid[i, k]; ang = AN[i, k]
                 verts.append((r * math.cos(math.radians(ang)), r * math.sin(math.radians(ang)), ZS[i, k]))
-                uvs.append((i / na, 1 - k / (nz - 1)))
-                info.append((pname, ang, k / (nz - 1)))
+                uvs.append((i / na, 1 - k / (nz - 1)))      # u = 0 at the front edge, 1 at the back slit
+                info.append((side, ang, k / (nz - 1)))
         for i in range(na):
             for k in range(nz - 1):
-                a = base + i * nz + k
-                b = base + (i + 1) * nz + k
-                faces.append((a, a + 1, b + 1, b))
+                a_ = base + i * nz + k
+                b_ = base + (i + 1) * nz + k
+                faces.append((a_, a_ + 1, b_ + 1, b_) if side == "L" else (a_, b_, b_ + 1, a_ + 1))
     ob = new_mesh_obj("Robe", verts, faces, uvs)
-    # skin: belt rides on the pelvis, the panels follow the thighs further down
+    # skin: the waistband rides on the pelvis, lower down each tail follows its own thigh
     bones = names
     Wr = np.zeros((len(verts), len(bones)))
     ip, il, ir = bones.index("pelvis"), bones.index("thigh_l"), bones.index("thigh_r")
-    for vi, (pname, ang, t) in enumerate(info):
-        x = verts[vi][0]
-        if pname == "front":
-            k = 0.45 * smooth(t, 0.05, 0.9)
-            wl = float(np.clip(0.5 + x / 0.22, 0, 1))
-        else:
-            k = 0.6 * smooth(t, 0.04, 0.85)
-            wl = 1.0 if pname == "left" else 0.0
-            # towards the back edge share the pelvis more (under the cape)
-            back = max(0.0, math.sin(math.radians(ang)))
-            k *= 1 - 0.45 * back
+    for vi, (side, ang, t) in enumerate(info):
+        k = 0.66 * smooth(t, 0.04, 0.85)
         Wr[vi, ip] = 1 - k
-        Wr[vi, il] = k * wl
-        Wr[vi, ir] = k * (1 - wl)
+        Wr[vi, il if side == "L" else ir] = k
     sr.write_groups(ob, bones, Wr)
     sol = ob.modifiers.new("Sol", "SOLIDIFY")
-    sol.thickness = 0.009
+    sol.thickness = 0.007
     sol.offset = -1
     sol.use_rim = True
     apply_mods(ob)
-    # robe material
     col, emi = robe_textures(o)
     return ob, col, emi
 
@@ -453,8 +441,10 @@ def headgear(lisa, o, key):
     T = mat_flat("M_%s_trim" % key, o["trim"], metal=0.55, rough=0.35)
     G = mat_flat("M_%s_glow" % key, o.get("glow_base", tuple(c * 0.7 for c in o["glow"])), rough=0.2, emit=o["glow"],
                  strength=o.get("glow_strength", 1.5))
-    B = Builder("Headgear_" + key)
     kind = o["head"]
+    if kind is None:
+        return None
+    B = Builder("Headgear_" + key)
     if kind == "wizard_hat":
         C = mat_flat("M_%s_hat" % key, tuple(c * 0.85 for c in o["primary"]), rough=0.75)
         # base height: the cone must clear the hair everywhere above the brim
@@ -714,7 +704,8 @@ def build_outfit(key, base_tex, prot):
     # one skinned mesh
     bpy.ops.object.select_all(action="DESELECT")
     for x in (robe, hg):
-        x.select_set(True)
+        if x is not None:
+            x.select_set(True)
     lisa.select_set(True)
     bpy.context.view_layer.objects.active = lisa
     bpy.ops.object.join()
