@@ -846,6 +846,11 @@ def straighten(arm, ob, cfg):
             continue
         head = world[p] @ (H0[p].inverted() @ H0[n]).translation
         R = world[p].to_3x3() @ H0[p].to_3x3().inverted() @ H0[n].to_3x3()
+        # square the hips: the scan stands with the pelvis twisted (right hip forward);
+        # turn the pelvis and untwist it again over the lower spine so the chest keeps its pose
+        tw = {"pelvis": 1.0, "spine_01": -0.5, "spine_02": -0.5}
+        if n in tw and cfg.get("pelvis_yaw"):
+            R = Matrix.Rotation(math.radians(cfg["pelvis_yaw"]) * tw[n], 3, "Z") @ R
         if n in rot_head:
             f = rot_head[n]
             # yaw first (turn the face to the front), then pitch / roll about the
@@ -1026,12 +1031,38 @@ def read_glb_images(path):
     return out
 
 
+ROBE_RAW = None
+ROBE_MR = None
+
+
+def dress_up(ob, arm):
+    """outfit pass: robe colours + leggings in the base texture, boots / bracers / belt / cape."""
+    global ROBE_RAW, ROBE_MR
+    import seraphine_outfit as so
+    so.outfit(ob, arm)
+    ROBE_RAW = so.robe_base_bytes(read_glb_images(SER_GLB)[0])
+    ROBE_MR = so.robe_mr_bytes(read_glb_images(SER_GLB)[1], read_glb_images(SER_GLB)[0])
+    pth = "/home/user/work/ser/outfit/base_robe.jpg"
+    with open(pth, "wb") as f:
+        f.write(ROBE_RAW)
+    m0 = ob.data.materials[0]
+    for nd in m0.node_tree.nodes:
+        if nd.type == "TEX_IMAGE" and any(l.to_socket.name == "Base Color" for l in nd.outputs["Color"].links):
+            nd.image = bpy.data.images.load(pth)
+    print("OUTFIT robe texture", len(ROBE_RAW))
+
+
 def source_texture_bytes(size):
-    """the three original images (baseColor, metallicRoughness, normal); downscaled when size is set."""
+    """the three original images (baseColor, metallicRoughness, normal); downscaled when size is set.
+    The base colour is the robe-recoloured one when the outfit pass ran."""
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
     j, _ = read_glb(SER_GLB)
     raws = read_glb_images(SER_GLB)
+    if ROBE_RAW is not None:
+        raws[0] = ROBE_RAW
+    if ROBE_MR is not None:
+        raws[1] = ROBE_MR
     res = []
     for im, raw in zip(j["images"], raws):
         if size is None:
@@ -1170,6 +1201,8 @@ def main():
     skin(ob, arm, J_src, F, o, s)
     compute_href(arm, ual)
     straighten(arm, ob, J_src["straighten"])
+    if not os.environ.get("NO_OUTFIT"):
+        dress_up(ob, arm)
     if os.environ.get("STRAIGHT_ONLY"):
         bpy.data.objects.remove(ual, do_unlink=True)
         bpy.ops.wm.save_as_mainfile(filepath=os.environ["STRAIGHT_ONLY"], compress=False)
