@@ -1,13 +1,14 @@
 # Mage (female) — Lady Seraphine as the game's mage (v8)
 
 **v8: re-posed and dressed in the game's mage style.** Head facing forward, arms down at her sides,
-a straight stance (hips squared, both feet side by side and flat on their heels). **Face and bust are not modified**
-(same geometry and texture; the head is only rotated as a rigid piece).
+a straight stance (hips squared, both feet side by side and flat on their heels). **Face shape and bust are not modified**
+(same geometry and skin texture; the head is only rotated as a rigid piece; only the iris colour was changed on request).
 
 **Mage outfit** (`tools/art/mage_ref/seraphine_outfit.py`):
 - the red-and-gold evening dress recoloured into a royal-blue robe with gold brocade (folds and print kept;
   face, hair, neck/necklace, hands and feet are masked out and never recoloured);
 - bare legs -> matte dark leggings (base colour + roughness);
+- amethyst (violet) irises instead of the grey ones (only the iris discs are repainted; pupils, highlights, lids and the rest of the face are untouched);
 - added gear in one extra material (`M_Seraphine_Gear`, 2048 atlas): knee-high leather boots with straps and gold buckles,
   leather bracers, a wide belt with a gold buckle and a sapphire, a violet shoulder cape with a gold border and a pointed hem;
 - boots, bracers and belt are inflated + solidified copies of the body surface, so they keep its skin weights and follow

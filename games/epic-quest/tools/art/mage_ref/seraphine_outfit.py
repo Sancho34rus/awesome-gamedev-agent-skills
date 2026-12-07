@@ -61,6 +61,42 @@ def rasterize_mask(size, uv_tris):
     return im
 
 
+# iris centres / radii in the 8K source base-colour texture (Lady Seraphine scan)
+EYES = [(6286, 5660, 22), (7272, 5891, 25)]
+IRIS = np.array([0.40, 0.18, 0.80])          # amethyst
+
+
+def paint_eyes(out, size_src=8192):
+    """amethyst irises: recolour the iris disc, keep pupil / specular highlights / lids."""
+    from PIL import Image, ImageFilter
+    W = out.size[0]; k = W / size_src
+    for cx, cy, rad in EYES:
+        cx, cy, rad = cx * k, cy * k, rad * k
+        R = int(rad * 3.2) + 2
+        box = (int(cx) - R, int(cy) - R, int(cx) + R, int(cy) + R)
+        C = np.asarray(out.crop(box), np.float32) / 255
+        mx = C.max(-1); mn = C.min(-1); s = (mx - mn) / np.maximum(mx, 1e-3)
+        yy, xx = np.mgrid[:2 * R, :2 * R].astype(np.float32)
+        ccx, ccy = cx - box[0], cy - box[1]
+        d = np.hypot(xx - ccx, yy - ccy)
+        skin = (s > 0.33) & (C[..., 0] > C[..., 1]) & (C[..., 1] > C[..., 2]) & (mx > 0.45)
+        m = (d < rad) & ~skin & ~((mx > 0.72) & (s < 0.12) & (d > 0.85 * rad))
+        a = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(1.2 * k, 0.6))), np.float32) / 255
+        a *= np.clip((rad + 1 - d) / max(3 * k, 1), 0, 1)
+        lum = C @ np.array([.3, .59, .11], np.float32)
+        spec = (mx > 0.62) & (s < 0.18)
+        a = a * (~spec)
+        ann = np.clip((d - 0.40 * rad) / (0.12 * rad), 0, 1)
+        th = np.arctan2(yy - ccy, xx - ccx)
+        streak = 0.5 + 0.5 * np.sin(th * 23 + 3 * np.sin(th * 7))
+        l2 = lum * (1 - ann) * 0.6 + (0.26 + 0.30 * lum + 0.10 * streak) * ann
+        l2 = l2 * (1 - 0.35 * np.clip((d - 0.8 * rad) / (0.2 * rad), 0, 1))
+        new = np.clip(IRIS * (l2 / 0.46)[..., None], 0, 1)
+        res = C * (1 - a[..., None]) + new * a[..., None]
+        out.paste(Image.fromarray(np.clip(res * 255 + 0.5, 0, 255).astype(np.uint8)), box[:2])
+    return out
+
+
 def recolor_texture(raw, prot_mask, leg_mask=None, block=1024, quality=92):
     """raw: source base-colour image bytes; prot_mask: PIL L image (any size) of texels
     that must stay as they are (everything else - incl. the gutters - is recoloured by colour).
@@ -69,7 +105,7 @@ def recolor_texture(raw, prot_mask, leg_mask=None, block=1024, quality=92):
     Image.MAX_IMAGE_PIXELS = None
     im = Image.open(io.BytesIO(raw)).convert("RGB")
     W, H = im.size
-    pm = prot_mask.filter(ImageFilter.MaxFilter(5)).resize((W, H), Image.BILINEAR)
+    pm = prot_mask.filter(ImageFilter.MaxFilter(9)).resize((W, H), Image.BILINEAR)
     m = ImageOps.invert(pm).filter(ImageFilter.GaussianBlur(1))
     lm = None
     if leg_mask is not None:
@@ -88,6 +124,7 @@ def recolor_texture(raw, prot_mask, leg_mask=None, block=1024, quality=92):
             leg = LEGGINGS * np.clip(lum / 0.6, 0.3, 1.5)[..., None] ** 1.3
             res = res * (1 - la) + leg * la
         out.paste(Image.fromarray(np.clip(res * 255 + 0.5, 0, 255).astype(np.uint8)), box[:2])
+    paint_eyes(out, 8192)
     bio = io.BytesIO()
     out.save(bio, "JPEG", quality=quality, subsampling=0)
     return bio.getvalue()
@@ -114,7 +151,7 @@ RECT_BELT = (0.5, 0.5, 0.5, 0.25)
 LEATHER = np.array([0.36, 0.20, 0.10])
 LEATHER_DK = np.array([0.17, 0.09, 0.05])
 GOLD = np.array([0.85, 0.66, 0.28])
-CAPE = np.array([0.15, 0.045, 0.27])
+CAPE = np.array([0.13, 0.035, 0.25])
 CAPE_DK = np.array([0.045, 0.015, 0.09])
 LEGGINGS = np.array([0.022, 0.018, 0.045])
 
