@@ -168,3 +168,28 @@ if __name__ == "__main__":
                [f"{LI}/lw_Walking_A_{f}_side.png" for f in fr], [f"кадр {f}" for f in fr], 520,
                sub="Walking_A, одинаковые кадры и камера")
     overview("pairs_00_overview.jpg")
+
+
+def wide_clip(out, c, f1, f2):
+    """landscape variant (for slides): S f1 | L f1 || S f2 | L f2."""
+    h = 820; g = 10
+    ims = [fit(f"{V9}/v9c_{c}_{f1}_threeq.png", h), fit(f"{LI}/lc_{c}_{f1}_threeq.png", h),
+           fit(f"{PA}/sa_{c}_{f2}_lthreeq.png", h), fit(f"{PA}/la_{c}_{f2}_lthreeq.png", h)]
+    W = sum(i.width for i in ims) + g * 6
+    o = Image.new("RGB", (W, h + 120), BG); d = ImageDraw.Draw(o)
+    d.text((g + 4, 12), RU[c], fill=GOLD, font=font(36))
+    d.text((g + 10 + d.textlength(RU[c], font=font(36)) + 14, 24), f"клип {c}", fill=(190, 185, 200), font=font(22, False))
+    x = g
+    for k, im in enumerate(ims):
+        if k == 2: x += g * 2
+        nm, col = NAMES[k % 2], COLS[k % 2]
+        d.rectangle([x, 70, x + im.width, 108], fill=(34, 31, 44)); d.rectangle([x, 70, x + 7, 108], fill=col)
+        d.text((x + 16, 76), f"{nm.split(' · ')[0]} · кадр {(f1, f2)[k // 2]}", fill=(240, 240, 240), font=font(20))
+        o.paste(im, (x, 112)); x += im.width + g
+    os.makedirs(os.path.join(OUT, "wide"), exist_ok=True)
+    o.save(os.path.join(OUT, "wide", out), quality=86, optimize=True); print(out, o.size)
+
+
+if __name__ == "__main__":
+    for i, (c, f1, f2) in enumerate(CLIPS):
+        wide_clip("wide_%02d_%s.jpg" % (i + 7, c), c, f1, f2)
