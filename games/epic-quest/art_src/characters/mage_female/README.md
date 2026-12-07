@@ -1,4 +1,17 @@
-# Mage (female) — Lady Seraphine as the game's mage (v8)
+# Mage (female) — Lady Seraphine as the game's mage (v9)
+
+**v9 fixes (on request):**
+- **eyes look straight ahead** — the iris + pupil discs are repainted centred in each eye (`EYES` in
+  `seraphine_outfit.py`); lids, lashes, skin and the face geometry are untouched;
+- **the crooked necklace is removed** (`seraphine_fix.py → remove_necklace`): the chain / pendant vertices
+  are pulled back onto the neck surface, the necklace texels in the base colour, metallic-roughness and normal maps
+  are filled with the surrounding skin (tiled inpaint, source formats kept);
+- **open, relaxed hands instead of the scan's fused fists** (`seraphine_fix.py → apply_graft_hands`): the fists are cut at
+  the wrist and replaced by the open hands of the game's own UAL heroine (`hero_female.glb → P_Arms`), scaled to her
+  wrists, fingers slightly curled, thumb tucked, one subdivision level, skin-matched material `M_Seraphine_Hands`; the
+  hand and finger vertices are skinned to the hand / finger bones, so the fingers now move in the clips.
+  `KEEP_NECKLACE=1` / `KEEP_FISTS=1` build without these fixes.
+
 
 **v8: re-posed and dressed in the game's mage style.** Head facing forward, arms down at her sides,
 a straight stance (hips squared, both feet side by side and flat on their heels). **Face shape and bust are not modified**
@@ -50,25 +63,25 @@ Joint positions and pose settings: `seraphine_joints.json`; weights: `seraphine_
   2H_Melee_Attack_Chop, Hit_A, Death_A, Cheer, Look_Around.
 - Known limits: the scan never showed the inner arms, armpits and the back behind her clasped hands, so those areas
   are reconstructed patches — up close there are small texture seams in the armpits and a blurrier dress print on the
-  upper back (original scan texture); the dress stretches on big leg motions (no cloth simulation); fingers are
-  part of a fused fist (finger bones follow the hand).
+  upper back (original scan texture); the dress stretches on big leg motions (no cloth simulation); the grafted hands
+  use a flat skin colour (no skin texture detail), the wrist seam is hidden under the bracers.
 
 ## Files
-- `glb/mage_female_LOD0.glb` (65 MB), `glb/mage_female_LOD1.glb` (29 MB), `glb/mage_female_LOD2.glb` (11 MB).
+- `glb/mage_female_LOD0.glb` (58 MB), `glb/mage_female_LOD1.glb` (29 MB), `glb/mage_female_LOD2.glb` (11 MB).
 - `glb/mage_staff_LOD{0,1,2}.glb` — the procedural staff from the earlier mage (built by `build.py`), unchanged.
 - `textures/` — the staff/outfit textures of the procedural mage (`build.py`); not used by Seraphine.
 
 ## Counts
 | LOD | mesh | tris | verts | material / draw calls | textures |
 |---|---|---|---|---|---|
-| LOD0 | Seraphine | 446 533 | 246 202 | material_0 + M_Seraphine_Gear, 2 | 8K / 4K / 4K + 2K gear atlas |
-| LOD1 | Seraphine_LOD1 | 89 300 | 57 304 | 2 | 4K + 2K |
-| LOD2 | Seraphine_LOD2 | 32 144 | 23 743 | 2 | 2K + 2K |
+| LOD0 | Seraphine | 456 758 | 251 437 | material_0 + M_Seraphine_Gear + M_Seraphine_Hands, 3 | 8K / 4K / 4K + 2K gear atlas |
+| LOD1 | Seraphine_LOD1 | 91 348 | 58 299 | 3 | 4K + 2K |
+| LOD2 | Seraphine_LOD2 | 32 883 | 24 130 | 3 | 2K + 2K |
 
 Texture VRAM (Godot VRAM-compressed, with mips), approx.: LOD0 ≈ 77 MB, LOD1 ≈ 43 MB, LOD2 ≈ 11 MB. Material is opaque, double-sided (as in the source).
 
 ## Godot 4.7.2 import check
-All three LODs import without errors: `Skeleton3D` 65 bones, mesh skinned, `AnimationPlayer` with 13 clips, materials `material_0` (albedo/normal/metal-roughness) and `M_Seraphine_Gear`.
+All three LODs import without errors: `Skeleton3D` 65 bones, mesh skinned, `AnimationPlayer` with 13 clips, materials `material_0` (albedo/normal/metal-roughness), `M_Seraphine_Gear` and `M_Seraphine_Hands` (re-checked for v9).
 50 animated instances: 6.87 / 6.86 / 6.86 ms CPU per frame (LOD0/1/2) vs 6.89 ms for the empty scene in the same headless run, i.e. the animation cost is within noise (GPU cost not measurable without a GPU).
 
 ## History (procedural mage v1–v5, replaced)

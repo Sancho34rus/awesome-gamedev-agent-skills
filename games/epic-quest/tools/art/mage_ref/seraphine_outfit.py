@@ -61,38 +61,107 @@ def rasterize_mask(size, uv_tris):
     return im
 
 
-# iris centres / radii in the 8K source base-colour texture (Lady Seraphine scan)
-EYES = [(6286, 5660, 22), (7272, 5891, 25)]
+# eyes in the 8K source base-colour texture (Lady Seraphine scan): the painted iris
+# (centre, radius) looks sideways; it is erased and a new iris is painted in the middle
+# of the eye opening (tucked a little under the upper lid) so she looks straight ahead.
+# "up": texture direction towards the upper lid.
+EYES = [
+    {"old": (6286, 5660, 22), "r": 27, "up": (0.93, -0.36), "nudge": (0, 0)},
+    # the pink inner corner of this eye is not caught by the sclera mask -> nudge inwards
+    {"old": (7272, 5891, 25), "r": 27, "up": (0.62, -0.78), "nudge": (13, 15)},
+]
 IRIS = np.array([0.40, 0.18, 0.80])          # amethyst
+IRIS_COVER = 0.22                            # part of the radius hidden by the upper lid
+
+
+def _eye_opening(C, old_c, old_r):
+    """mask of the visible eyeball (sclera + iris) around the old iris, crop coordinates."""
+    from scipy import ndimage
+    yy, xx = np.mgrid[:C.shape[0], :C.shape[1]].astype(np.float32)
+    mx = C.max(-1)
+    sclera = (C[..., 2] / np.maximum(C[..., 0], 1e-3) > 0.72) & (mx > 0.35)
+    iris = np.hypot(xx - old_c[0], yy - old_c[1]) < old_r
+    m = ndimage.binary_closing(sclera | iris, np.ones((5, 5)), iterations=1)
+    lab, n = ndimage.label(m)
+    m = lab == lab[int(old_c[1]), int(old_c[0])]
+    m = ndimage.binary_opening(ndimage.binary_fill_holes(m), np.ones((3, 3)))
+    return m
+
+
+def eye_centre(M, up, rad):
+    """centre of the new iris: middle of the opening along its long axis, the top of the
+    iris IRIS_COVER*rad under the upper lid."""
+    ys, xs = np.nonzero(M)
+    P = np.stack([xs, ys], 1).astype(np.float64)
+    mu = P.mean(0)
+    _, _, Vt = np.linalg.svd(P - mu, full_matrices=False)
+    ax, pp = Vt[0], Vt[1]
+    if pp @ np.array(up) < 0:
+        pp = -pp
+    t = (P - mu) @ ax
+    tm = (t.min() + t.max()) / 2
+    band = np.abs(t - tm) < 3
+    top = ((P[band] - mu) @ pp).max()
+    return mu + ax * tm + pp * (top - rad * (1 - IRIS_COVER))
 
 
 def paint_eyes(out, size_src=8192):
-    """amethyst irises: recolour the iris disc, keep pupil / specular highlights / lids."""
-    from PIL import Image, ImageFilter
+    """erase the sideways iris (sclera fill) and paint a centred amethyst iris + pupil,
+    clipped by the lids. Works on the full-size base colour (any size, scaled from 8K)."""
+    from PIL import Image
+    from scipy import ndimage
     W = out.size[0]; k = W / size_src
-    for cx, cy, rad in EYES:
-        cx, cy, rad = cx * k, cy * k, rad * k
-        R = int(rad * 3.2) + 2
-        box = (int(cx) - R, int(cy) - R, int(cx) + R, int(cy) + R)
+    rng = np.random.default_rng(7)
+    for e in EYES:
+        ox, oy, orad = (v * k for v in e["old"])
+        rad = e["r"] * k
+        R = int(110 * k) + 2
+        box = (int(ox) - R, int(oy) - R, int(ox) + R, int(oy) + R)
         C = np.asarray(out.crop(box), np.float32) / 255
-        mx = C.max(-1); mn = C.min(-1); s = (mx - mn) / np.maximum(mx, 1e-3)
         yy, xx = np.mgrid[:2 * R, :2 * R].astype(np.float32)
-        ccx, ccy = cx - box[0], cy - box[1]
-        d = np.hypot(xx - ccx, yy - ccy)
-        skin = (s > 0.33) & (C[..., 0] > C[..., 1]) & (C[..., 1] > C[..., 2]) & (mx > 0.45)
-        m = (d < rad) & ~skin & ~((mx > 0.72) & (s < 0.12) & (d > 0.85 * rad))
-        a = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(1.2 * k, 0.6))), np.float32) / 255
-        a *= np.clip((rad + 1 - d) / max(3 * k, 1), 0, 1)
-        lum = C @ np.array([.3, .59, .11], np.float32)
-        spec = (mx > 0.62) & (s < 0.18)
-        a = a * (~spec)
-        ann = np.clip((d - 0.40 * rad) / (0.12 * rad), 0, 1)
-        th = np.arctan2(yy - ccy, xx - ccx)
-        streak = 0.5 + 0.5 * np.sin(th * 23 + 3 * np.sin(th * 7))
-        l2 = lum * (1 - ann) * 0.6 + (0.26 + 0.30 * lum + 0.10 * streak) * ann
-        l2 = l2 * (1 - 0.35 * np.clip((d - 0.8 * rad) / (0.2 * rad), 0, 1))
-        new = np.clip(IRIS * (l2 / 0.46)[..., None], 0, 1)
-        res = C * (1 - a[..., None]) + new * a[..., None]
+        oc = (ox - box[0], oy - box[1])
+        M = _eye_opening(C, oc, orad)
+        nc = eye_centre(M, e["up"], rad) + np.array(e.get("nudge", (0, 0))) * k
+        e["new_px"] = (nc[0] + box[0], nc[1] + box[1])
+        din = ndimage.distance_transform_edt(M)
+        shade = 0.60 + 0.40 * np.clip(din / (5.0 * k + 1e-6), 0, 1)
+        Ms = ndimage.gaussian_filter(M.astype(np.float32), max(0.7 * k, 0.4))
+        # 1) sclera fill where the old iris was
+        do = np.hypot(xx - oc[0], yy - oc[1])
+        ref = M & (do > orad * 1.4) & (din > 3 * k)
+        scl = np.median(C[ref], 0) if ref.sum() > 20 else np.array([0.80, 0.77, 0.76])
+        scl = np.clip(scl * np.array([0.97, 1.0, 1.05]) * 1.06, 0, 1)
+        noise = ndimage.gaussian_filter(rng.standard_normal(M.shape).astype(np.float32), 1.5 * k + 0.3) * 0.06
+        fill = scl[None, None, :] * (shade + noise)[..., None]
+        rep = np.clip((orad * 1.5 - do) / (orad * 0.3), 0, 1) * Ms
+        res = C * (1 - rep[..., None]) + fill * rep[..., None]
+        # 2) new iris: fibres, darker limbal ring, collarette, pupil
+        d = np.hypot(xx - nc[0], yy - nc[1])
+        th = np.arctan2(yy - nc[1], xx - nc[0])
+        rr = d / rad
+        fib = ndimage.gaussian_filter(rng.standard_normal((64, 720)).astype(np.float32), (6, 1.2))
+        fib = fib / (fib.std() + 1e-6)
+        ti = ((th + np.pi) / (2 * np.pi) * 719).astype(int) % 720
+        ri = np.clip(rr * 63, 0, 63).astype(int)
+        f = fib[ri, ti]
+        lum = 0.40 + 0.10 * f + 0.10 * np.clip((rr - 0.45) / 0.3, 0, 1)
+        col = IRIS[None, None, :] * lum[..., None]
+        grey = col.mean(-1, keepdims=True)
+        col = col * 0.72 + grey * 0.28
+        coll = np.exp(-((rr - 0.52) / 0.07) ** 2)[..., None]
+        col = col * (1 - 0.30 * coll) + np.array([0.62, 0.42, 0.72]) * 0.30 * coll
+        limbal = np.clip((rr - 0.74) / 0.26, 0, 1)[..., None] ** 1.3
+        col = col * (1 - 0.72 * limbal)
+        pupil = np.clip((0.37 - rr) / 0.06, 0, 1)[..., None]
+        col = col * (1 - pupil) + np.array([0.03, 0.025, 0.04]) * pupil
+        col = col * shade[..., None]
+        a = np.clip((rad - d) / max(1.6 * k, 0.6) + 0.5, 0, 1) * Ms
+        res = res * (1 - a[..., None]) + col * a[..., None]
+        # soft catch-light on the upper-outer part of the iris
+        up = np.array(e["up"], np.float32)
+        hx, hy = nc + rad * (0.38 * up + 0.22 * np.array([up[1], -up[0]]))
+        hl = np.exp(-((xx - hx) ** 2 + (yy - hy) ** 2) / (2 * (0.11 * rad) ** 2)) * Ms * 0.75
+        res = res * (1 - hl[..., None]) + np.array([0.97, 0.96, 1.0]) * hl[..., None]
         out.paste(Image.fromarray(np.clip(res * 255 + 0.5, 0, 255).astype(np.uint8)), box[:2])
     return out
 

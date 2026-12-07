@@ -34,7 +34,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector  # noqa: E402
 
-from common import ANIMS_GLB, OUT, activate, imp, reset  # noqa: E402
+from common import ANIMS_GLB, GAME, OUT, activate, imp, reset  # noqa: E402
 import seraphine_weights as sw  # noqa: E402
 
 SER_GLB = os.environ.get("SERAPHINE_GLB", "/home/user/work/refs/lady_seraphine_elegant_aristocrat.glb")
@@ -1033,15 +1033,27 @@ def read_glb_images(path):
 
 ROBE_RAW = None
 ROBE_MR = None
+NORMAL_RAW = None
 
 
 def dress_up(ob, arm):
-    """outfit pass: robe colours + leggings in the base texture, boots / bracers / belt / cape."""
-    global ROBE_RAW, ROBE_MR
+    """outfit pass: necklace removed, robe colours + leggings in the base texture,
+    boots / bracers / belt / cape, open hands instead of the scan's fists."""
+    global ROBE_RAW, ROBE_MR, NORMAL_RAW
     import seraphine_outfit as so
+    import seraphine_fix as sf
+    raws = read_glb_images(SER_GLB)
+    if not os.environ.get("KEEP_NECKLACE"):
+        sf.apply_remove_necklace(ob, raws[0], raws[1])
     so.outfit(ob, arm)
-    ROBE_RAW = so.robe_base_bytes(read_glb_images(SER_GLB)[0])
-    ROBE_MR = so.robe_mr_bytes(read_glb_images(SER_GLB)[1], read_glb_images(SER_GLB)[0])
+    ROBE_RAW = so.robe_base_bytes(raws[0])
+    ROBE_MR = so.robe_mr_bytes(raws[1], raws[0])
+    if sf.NECK is not None:
+        ROBE_RAW = sf.paint_necklace(ROBE_RAW, "base")[0]
+        ROBE_MR = sf.paint_necklace(ROBE_MR, "mr")[0]
+        NORMAL_RAW = sf.paint_necklace(raws[2], "normal")[0]
+    if not os.environ.get("KEEP_FISTS"):
+        sf.apply_graft_hands(ob, arm, GAME, raws[0])
     pth = "/home/user/work/ser/outfit/base_robe.jpg"
     with open(pth, "wb") as f:
         f.write(ROBE_RAW)
@@ -1063,10 +1075,12 @@ def source_texture_bytes(size):
         raws[0] = ROBE_RAW
     if ROBE_MR is not None:
         raws[1] = ROBE_MR
+    if NORMAL_RAW is not None:
+        raws[2] = NORMAL_RAW
     res = []
     for im, raw in zip(j["images"], raws):
         if size is None:
-            res.append((raw, im["mimeType"]))
+            res.append((raw, "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg"))
             continue
         pi = Image.open(io.BytesIO(raw))
         pi = pi.convert("RGB").resize((size, size), Image.LANCZOS)

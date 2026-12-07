@@ -1,3 +1,3 @@
-LOD0: 1 mesh, 446533 tris, 246202 verts, 2 materials (material_0, M_Seraphine_Gear), 65 bones, 13 clips
-LOD1: 1 mesh, 89300 tris, 57304 verts, 2 materials, 65 bones, 13 clips
-LOD2: 1 mesh, 32144 tris, 23743 verts, 2 materials, 65 bones, 13 clips
+LOD0: 1 mesh, 456758 tris, 251437 verts, 3 materials (material_0, M_Seraphine_Gear, M_Seraphine_Hands), 65 bones, 13 clips, 58.22 MB
+LOD1: 1 mesh, 91348 tris, 58299 verts, 3 materials, 65 bones, 13 clips, 28.72 MB
+LOD2: 1 mesh, 32883 tris, 24130 verts, 3 materials, 65 bones, 13 clips, 10.65 MB

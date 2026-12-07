@@ -1,0 +1,3 @@
+LOD0: 1 mesh, 48596 tris, 36914 verts, 1 material (M_Lisa), 65 bones, 13 clips, 6.01 MB
+LOD1: 1 mesh, 21868 tris, 19678 verts, 1 material, 65 bones, 13 clips, 3.95 MB
+LOD2: 1 mesh, 8746 tris, 9661 verts, 1 material, 65 bones, 13 clips, 2.94 MB
