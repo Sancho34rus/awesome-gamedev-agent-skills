@@ -47,6 +47,8 @@ Materials (draw calls): `M_LisaMage_<k>` (body), `M_LisaMage_<k>_robe` (emission
 
 The game copies are built with `SKIRT_BONES=1`: the tails are skinned to 8 spring-bone chains
 (`skirt_<L|R><0..3>_<0..3>`, 32 extra bones, `_3` = unweighted tip) instead of the thighs, and the game simulates them.
+Below the waist her cape (UV islands listed in `CAPE_ISLANDS`) is reskinned to the same chains as the tail cloth
+right over it, blended from the original skinning between z 1.02 and 0.90.
 
 ## Known limits
 - In these art_src LODs the overskirt is skinned to the thighs, not simulated: on big strides (run, jump, dodge) the

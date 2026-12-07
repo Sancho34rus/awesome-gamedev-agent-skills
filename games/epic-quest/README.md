@@ -48,7 +48,9 @@ rest bases, measured constant over every clip) so props sit exactly like on the 
 wand and grimoire come from `assets/models/weapons/mage/` (element = item damage type, else her outfit).
 Her overskirt is cloth-like: each of the two tails carries 4 spring-bone chains (`lisa_mage.py SKIRT_BONES=1`)
 simulated by `scripts/player/skirt_physics.gd` (`SpringBoneSimulator3D`, inertia relative to the skeleton,
-capsules on thighs / shins and a hip sphere), so the tails swing, trail and are pushed aside by the legs.
+capsules on thighs / shins and a hip sphere), so the tails swing, trail and are pushed aside by the legs. Her cape is tucked under the
+tails: below the waist it is skinned to the same chains as the tail cloth over it (`cape_follow`), so it moves
+with them and never pokes through.
 `tools/skirt_probe.tscn` reports leg clearance / swing per clip and dumps CPU-skinned OBJ frames.
 
 ## World

@@ -16,7 +16,7 @@ Run (from games/epic-quest, after lisa_rig.py has written its .blend):
   LD_LIBRARY_PATH=/home/user/tools/xstubs python3 tools/art/mage_ref/lisa_mage.py > /tmp/lm.log 2>&1
 env: OUTFITS=arcane,fire  (default all), LISA_BLEND=<lisa_rig.blend>, NO_LOD=1 (LOD0 only),
      GAME_OUT=<dir>: also write the game copies (LOD0, no clips, 2048 maps) + lisa_anims.glb (all clips of the blend)
-     SKIRT_BONES=1: spring-bone chains in the overskirt tails (game copies; the art_src LODs keep thigh skinning)
+     SKIRT_BONES=1: spring-bone chains in the overskirt tails + cape reskinned to them (game copies; art_src keeps thigh skinning)
      GAME_ONLY=1: only the game copies, NO_ANIMS=1: keep the existing lisa_anims.glb
 """
 import io
@@ -326,6 +326,75 @@ def skirt_chains(arm, names, verts, na, nz):
     return bones, W
 
 
+# Her cape (UV islands of the original mesh: back, inner side and the side panels) hangs under the overskirt
+# tails.  With SKIRT_BONES its lower part is skinned to the same spring chains as the tail cloth right over it
+# (inverse-distance blend of the nearest robe grid vertices in angle / height), so it swings with the tails,
+# never pokes through them, and the tip in the back slit blends between the left and right tails.
+CAPE_ISLANDS = {40: 399, 41: 860, 48: 484, 54: 433, 55: 382, 128: 408, 129: 361, 267: 266}   # island -> vertex count
+CAPE_TOP, CAPE_FULL = 1.02, 0.90      # original skinning above CAPE_TOP, fully on the chains below CAPE_FULL
+
+
+def uv_islands(ob):
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.faces.ensure_lookup_table()
+    uv = bm.loops.layers.uv.active
+
+    def key(lp):
+        return (round(lp[uv].uv.x, 5), round(lp[uv].uv.y, 5))
+    comp = -np.ones(len(bm.faces), int)
+    c = 0
+    for f0 in bm.faces:
+        if comp[f0.index] >= 0:
+            continue
+        st = [f0]
+        comp[f0.index] = c
+        while st:
+            f = st.pop()
+            for lp in f.loops:
+                for lf in lp.edge.link_loops:
+                    g = lf.face
+                    if comp[g.index] >= 0:
+                        continue
+                    a1, a2, b1, b2 = key(lp), key(lp.link_loop_next), key(lf), key(lf.link_loop_next)
+                    if (a1 == b2 and a2 == b1) or (a1 == b1 and a2 == b2):
+                        comp[g.index] = c
+                        st.append(g)
+        c += 1
+    isl = {}
+    for f in bm.faces:
+        isl.setdefault(int(comp[f.index]), set()).update(v.index for v in f.verts)
+    bm.free()
+    return isl
+
+
+def cape_follow(lisa, names, W, bones, verts, Wr):
+    isl = uv_islands(lisa)
+    cape = set()
+    for k, n in CAPE_ISLANDS.items():
+        assert len(isl.get(k, ())) == n, "cape island %d changed (%d verts)" % (k, len(isl.get(k, ())))
+        cape |= isl[k]
+    P = np.array([v.co[:] for v in lisa.data.vertices])
+    idx = np.array(sorted(i for i in cape if P[i, 2] < CAPE_TOP))
+    G = np.array(verts)
+    ga, gz = np.arctan2(G[:, 1], G[:, 0]), G[:, 2]
+    ca, cz = np.arctan2(P[idx, 1], P[idx, 0]), P[idx, 2]
+    da = np.abs(((ca[:, None] - ga[None, :]) + np.pi) % (2 * np.pi) - np.pi) * 0.2
+    d2 = da ** 2 + (cz[:, None] - gz[None, :]) ** 2
+    near = np.argsort(d2, axis=1)[:, :8]
+    wn = 1.0 / (np.take_along_axis(d2, near, 1) + 1e-5)
+    wn /= wn.sum(1, keepdims=True)
+    Wc = np.einsum("nk,nkb->nb", wn, Wr[near])
+    Wl = np.zeros((len(P), len(bones)))
+    Wl[:, :len(names)] = W
+    f = np.array([smooth(CAPE_TOP - z, 0.0, CAPE_TOP - CAPE_FULL) for z in cz])[:, None]
+    Wl[idx] = (1 - f) * Wl[idx] + f * Wc
+    Wl[idx] = sw.limit(Wl[idx], 4)
+    sr.write_groups(lisa, bones, Wl)
+    print("CAPE %d verts follow the skirt chains" % len(idx), flush=True)
+
+
 def build_robe(lisa, arm, o):
     names, W = weights(lisa)
     P = np.array([v.co[:] for v in lisa.data.vertices])
@@ -376,6 +445,7 @@ def build_robe(lisa, arm, o):
     ob = new_mesh_obj("Robe", verts, faces, uvs)
     if SKIRT_BONES:
         bones, Wr = skirt_chains(arm, names, verts, na, nz)
+        cape_follow(lisa, names, W, bones, verts, Wr)
     else:
         # skin: the waistband rides on the pelvis, lower down each tail follows its own thigh
         bones = names

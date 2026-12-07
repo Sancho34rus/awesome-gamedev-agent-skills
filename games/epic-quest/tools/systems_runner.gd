@@ -2680,7 +2680,18 @@ func _mouse_controls() -> void:
 	var yaw := rad_to_deg(atan2(-to_e.x, -to_e.z))
 	player.place_at(spot, yaw)
 	await _frames(20)
+	# a target the camera actually sees (no tree / rock between the camera and the ground there)
 	var dest := spot + to_e.normalized() * 6.0
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	for dist: float in [6.0, 5.0, 7.0, 4.0, 8.0, 3.5]:
+		var cand := spot + to_e.normalized() * dist
+		cand.y = float(world.call("ground", cand.x, cand.z))
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, cand + (cand - cam.global_position).normalized() * 0.5, 1)
+		q.exclude = [player.get_rid()]
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(cand) < 1.0:
+			dest = cand
+			break
 	dest.y = float(world.call("ground", dest.x, dest.z))
 	var sp := cam.unproject_position(dest)
 	await _mouse_click(sp)
