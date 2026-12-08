@@ -144,6 +144,9 @@ for view in VIEWS:
         aim((0, 4.6, 1.0), (0, 0, 0.92), 50)
     elif view == "side":
         aim((4.6, -0.3, 1.0), (0, 0, 0.92), 50)
+    elif view.startswith("cam_"):        # cam_<x>_<y>_<z>_<tx>_<ty>_<tz>_<lens>
+        v = [float(t) for t in view[4:].split("_")]
+        aim(tuple(v[0:3]), tuple(v[3:6]), v[6])
     elif view == "threeq":
         aim((-2.6, -3.7, 1.25), (0, 0, 0.92), 50)
     elif view == "face":
@@ -168,14 +171,15 @@ for view in VIEWS:
         frame = int(frame)
         aim((-2.4, -3.9, 1.1), (0, 0, 0.9), 50)
     set_pose(clip, frame)
-    # BEND="prefix:axis:deg" swings matching bones (checks spring-chain skinning)
+    # BEND="prefix:axis:deg[;prefix:axis:deg...]" swings matching bones (checks the skinning)
     if os.environ.get("BEND"):
         import math
-        pre, ax, deg = os.environ["BEND"].split(":")
-        for pb in arm.pose.bones:
-            if pb.name.startswith(pre):
-                pb.rotation_mode = "XYZ"
-                pb.rotation_euler["XYZ".index(ax)] = math.radians(float(deg))
+        for spec in os.environ["BEND"].split(";"):
+            pre, ax, deg = spec.split(":")
+            for pb in arm.pose.bones:
+                if pb.name.startswith(pre):
+                    pb.rotation_mode = "XYZ"
+                    pb.rotation_euler["XYZ".index(ax)] = math.radians(float(deg))
         bpy.context.view_layer.update()
     scene.render.filepath = os.path.join(OUTDIR, view.replace("@", "_") + ".jpg")
     bpy.ops.render.render(write_still=True)

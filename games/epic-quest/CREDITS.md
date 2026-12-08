@@ -18,6 +18,7 @@
 ## Героини (CC BY 4.0, creativecommons.org/licenses/by/4.0)
 - «Vampire Hunter Lisa» — UFRE Studio (sketchfab.com/ufrestudio). Модель Лизы, героини-мага; наряды стихий, риг и перенос анимаций выполнены для игры.
 - «Valkyrie: Crimson Herald - PBR Game Character» — 3d Models (sketchfab.com/junaid41). Модель Валькирии, героини-рыцаря; риг, веса, цепочки плаща и перенос анимаций выполнены для игры (tools/art/mage_ref/valk_rig.py).
+- «Dark Fantasy Demon Queen» — ItsKrish7 (sketchfab.com/ItsKrish7, sketchfab.com/3d-models/dark-fantasy-demon-queen-cf6d025aa12249c48eb6bd5058f8cfe7). Модель Королевы демонов, героини-ассасина; скелет, веса, кости крыльев, хвоста и юбки и перенос анимаций выполнены для игры (tools/art/mage_ref/demon_rig.py).
 
 ## Портреты и арт классов
 

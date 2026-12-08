@@ -356,6 +356,8 @@ func _outfit_names() -> Array:
 			return HeroModel.LISA_OUTFIT_NAMES
 		"valk":
 			return HeroModel.VALK_OUTFIT_NAMES
+		"demon":
+			return HeroModel.DEMON_OUTFIT_NAMES
 	return HeroModel.OUTFITS
 
 

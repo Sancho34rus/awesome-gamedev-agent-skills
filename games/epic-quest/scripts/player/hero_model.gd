@@ -27,9 +27,15 @@ const LISA_OUTFIT_NAMES := ["Огненный наряд", "Наряд друи�
 ## same 65-bone skeleton and retargeted clips. Female knights use her unless
 ## appearance["lisa"] (the "ready-made heroine" toggle) is false.
 const VALK_DIR := "res://assets/models/heroes/valkyrie/"
+## Demon Queen, the assassin heroine (tools/art/mage_ref/demon_rig.py, CC-BY 4.0
+## "Dark Fantasy Demon Queen" by ItsKrish7): full 860k-triangle sculpt, bat wings,
+## a 9-bone tail and an 8-chain overskirt on the same skeleton and clips.
+const DEMON_DIR := "res://assets/models/heroes/demon/"
+const DEMON_OUTFIT_NAMES := ["Королева демонов"]
 ## class -> heroine id; the creator toggle label per heroine
-const HEROINE_CLASSES := {&"mage": "lisa", &"knight": "valk"}
-const HEROINE_TOGGLE := {"lisa": "Лиза — героиня-маг (готовый образ)", "valk": "Валькирия — героиня-рыцарь (готовый образ)"}
+const HEROINE_CLASSES := {&"mage": "lisa", &"knight": "valk", &"assassin": "demon"}
+const HEROINE_TOGGLE := {"lisa": "Лиза — героиня-маг (готовый образ)", "valk": "Валькирия — героиня-рыцарь (готовый образ)",
+		"demon": "Королева демонов — героиня-ассасин (готовый образ)"}
 const VALK_OUTFIT_NAMES := ["Багряный вестник"]
 ## The heroines rest in an A-pose: these are the global rest bases the slots must use
 ## so props sit in their hands exactly like on the T-posed hero rig (measured with
@@ -168,6 +174,7 @@ var _rig_root: Node3D
 var _gender := "female"
 var _model_key := ""
 var skirt: SkirtPhysics = null         ## Lisa's spring-bone overskirt (null for the modular hero)
+var wings: WingFlap = null             ## Demon Queen's wing beat and tail sway (null otherwise)
 var _lisa := ""                       ## Lisa element ("fire", ...) or "" for the modular hero
 var _heroine := ""                    ## "lisa", "valk" or "" (modular hero)
 var _staff_el := ""                   ## element of the staff Lisa holds ("" = none)
@@ -203,6 +210,8 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 			path = LISA_DIR + "lisa_mage_%s.glb" % lisa
 		elif heroine == "valk":
 			path = VALK_DIR + "valkyrie.glb"
+		elif heroine == "demon":
+			path = DEMON_DIR + "demon.glb"
 		_rig_root = ModelLibrary.instance(path)
 		if _rig_root == null:
 			return
@@ -225,6 +234,7 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 		body_mod.name = "BodyShape"
 		skeleton.add_child(body_mod)
 		skirt = SkirtPhysics.attach(skeleton) if heroine != "" else null
+		wings = WingFlap.attach(skeleton) if heroine != "" else null
 		_current_loop = &""
 	var h := float(HEIGHT_SCALE[clampi(int(appearance.get("height", 1)), 0, 2)])
 	_rig_root.scale = body_mod.configure_adult(String(appearance.get("body", "athletic"))) * MODEL_SCALE * h
@@ -244,6 +254,8 @@ static func rig_library(gender: String) -> AnimationLibrary:
 		src_path = LISA_ANIMS
 	elif gender == "valk":
 		src_path = VALK_DIR + "valkyrie_anims.glb"
+	elif gender == "demon":
+		src_path = DEMON_DIR + "demon_anims.glb"
 	var src := ModelLibrary.instance(src_path)
 	if src:
 		var ap := ModelLibrary.find_anim_player(src)
@@ -288,6 +300,8 @@ static func heroine_of(look: Dictionary, cls: StringName) -> String:
 			return "lisa" if lisa_element(look, cls) != "" else ""
 		"valk":
 			return "valk" if ResourceLoader.exists(VALK_DIR + "valkyrie.glb") else ""
+		"demon":
+			return "demon" if ResourceLoader.exists(DEMON_DIR + "demon.glb") else ""
 	return ""
 
 

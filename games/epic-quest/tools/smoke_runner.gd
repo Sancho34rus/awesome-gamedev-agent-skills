@@ -692,6 +692,36 @@ func _lisa_and_rift(world: Node) -> void:
 	voff.build({"gender": "female", "lisa": false}, &"knight", keq)
 	_check(not voff.is_heroine(), "the Valkyrie can be switched off")
 	voff.queue_free()
+	# 1.12: the Demon Queen, the assassin heroine
+	var aeq: Dictionary = load("res://scripts/main/main_menu.gd")._starter_equipment(&"assassin")
+	var dq := HeroModel.new()
+	world.add_child(dq)
+	dq.build({"gender": "female"}, &"assassin", aeq)
+	_check(dq.is_heroine() and dq.heroine_id() == "demon" and dq.skeleton != null, "female assassins are the Demon Queen heroine")
+	var dmiss: Array[String] = []
+	for a: StringName in [&"Idle", &"Running_A", &"Dualwield_Melee_Attack_Slice", &"Dualwield_Melee_Attack_Stab", &"Hit_A", &"Death_A", &"Dodge_Forward"]:
+		if not dq.has_anim(a):
+			dmiss.append(String(a))
+	_check(dmiss.is_empty(), "Demon Queen has the assassin clips %s" % [dmiss])
+	var dsp: SkirtPhysics = dq.skirt
+	_check(dsp != null and not dsp.cape and dsp.chains.size() == 8, "Demon Queen overskirt is simulated (8 chains from the hips)")
+	var dwf: WingFlap = dq.wings
+	_check(dwf != null and dq.skeleton.find_bone("wing_l") >= 0 and dq.skeleton.find_bone("tail_8") >= 0, "Demon Queen wings and tail move")
+	var wl := dq.skeleton.find_bone("wing_l")
+	var wing_moved := [false]
+	var on_upd := func() -> void:
+		if not dq.skeleton.get_bone_pose_rotation(wl).is_equal_approx(dq.skeleton.get_bone_rest(wl).basis.get_rotation_quaternion()):
+			wing_moved[0] = true
+	dq.skeleton.skeleton_updated.connect(on_upd)
+	await _frames(6)
+	dq.skeleton.skeleton_updated.disconnect(on_upd)
+	_check(wing_moved[0], "Demon Queen wings beat")
+	dq.queue_free()
+	var doff := HeroModel.new()
+	world.add_child(doff)
+	doff.build({"gender": "female", "lisa": false}, &"assassin", aeq)
+	_check(not doff.is_heroine(), "the Demon Queen can be switched off")
+	doff.queue_free()
 	var rift: RiftEvent = world.get("rift")
 	_check(rift != null, "rift event present in the meadows")
 	if rift == null:

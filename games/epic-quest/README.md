@@ -67,6 +67,21 @@ uses softer settings and adds seat / lower-back / shoulder-blade spheres. The re
 Lisa's, so props reuse `LISA_REST_EQ` (`tools/rest_eq_probe.gd` measures them). `tools/cape_probe.gd`
 prints chain-tip swing and spine clearance for a clip while the hero runs forward.
 
+### Demon Queen, the assassin heroine (1.12)
+
+Female assassins use the Demon Queen ("Dark Fantasy Demon Queen", CC-BY ItsKrish7;
+`assets/models/heroes/demon/demon.glb` + `demon_anims.glb`), kept at the full source detail (~846k
+triangles, one 2K texture; Godot's import LODs handle distance). The source is a single fused shell
+(body, overskirt, wings, tail and horns welded together), so `tools/art/mage_ref/demon_rig.py` fits the
+UAL skeleton plus wing / tail / overskirt chains (`demon_joints.json`), solves heat weights on a voxel
+proxy and then enforces geometric regions (overskirt by a smoothed colour mask outside the legs, tail tube,
+arm and leg reaches, rigid head, hip hand-over to the pelvis). Thin "web" triangles that only joined
+separately moving parts (hands to hips, overskirt to thighs, wing to tail; ~1.6 % of faces) are removed so
+they cannot stretch into sheets. The overskirt's 8 chains (`skirt_{L,R}{0..3}`, parented to the pelvis) run
+in `SkirtPhysics`; `scripts/player/wing_flap.gd` (`WingFlap`, a `SkeletonModifier3D`) beats the rigid
+wings — slow breathing at rest, faster while the hips move — and sways the 9-bone tail.
+Preview: `previews/demon/demon_queen_v1.jpg` (front, three-quarter, back, running).
+
 ### Spell visuals (1.10)
 
 `scripts/combat/spell_fx.gd` (`SpellFx`) builds element-specific spell effects on top of `Vfx`:
