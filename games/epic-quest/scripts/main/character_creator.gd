@@ -350,6 +350,15 @@ func _step(key: String, dir: int) -> void:
 	_rebuild_hero()
 
 
+func _outfit_names() -> Array:
+	match HeroModel.heroine_of(look, class_id):
+		"lisa":
+			return HeroModel.LISA_OUTFIT_NAMES
+		"valk":
+			return HeroModel.VALK_OUTFIT_NAMES
+	return HeroModel.OUTFITS
+
+
 func _refresh_options() -> void:
 	var gender := String(look["gender"])
 	(_option_labels["body"] as Label).text = String(HeroModel.BODY_NAMES.get(String(look["body"]), ""))
@@ -358,14 +367,17 @@ func _refresh_options() -> void:
 	(_option_labels["hair_style"] as Label).text = String(styles[int(look["hair_style"])]["name"])
 	var names := {"face": HeroModel.face_names(gender), "accessory": HeroModel.ACCESSORIES, "height": HeroModel.HEIGHTS,
 		"ears": HeroModel.EARS, "brows": HeroModel.BROWS, "paint": HeroModel.PAINTS, "beard": HeroModel.BEARDS,
-		"outfit": HeroModel.LISA_OUTFIT_NAMES if HeroModel.lisa_element(look, class_id) != "" else HeroModel.OUTFITS}
+		"outfit": _outfit_names()}
 	for k: String in names:
 		var arr: Array = names[k]
 		look[k] = clampi(int(look.get(k, 0)), 0, arr.size() - 1)
 		(_option_labels[k] as Label).text = String(arr[int(look[k])])
 	(_rows["beard"] as Control).visible = gender == "male"
 	if _toggles.has("lisa"):
-		(_toggles["lisa"] as Control).visible = class_id == &"mage" and gender == "female"
+		var hid := String(HeroModel.HEROINE_CLASSES.get(class_id, ""))
+		(_toggles["lisa"] as Control).visible = hid != "" and gender == "female"
+		if hid != "":
+			(_toggles["lisa"] as CheckButton).text = String(HeroModel.HEROINE_TOGGLE[hid])
 	for tk: String in _toggles:
 		(_toggles[tk] as CheckButton).set_pressed_no_signal(bool(look.get(tk, tk in ["show_helmet", "lisa"])))
 	for key: String in _swatch_rows:

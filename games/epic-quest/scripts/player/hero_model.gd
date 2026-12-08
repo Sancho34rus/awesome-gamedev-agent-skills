@@ -22,9 +22,19 @@ const LISA_DIR := "res://assets/models/heroes/lisa/"
 const LISA_ANIMS := LISA_DIR + "lisa_anims.glb"
 const LISA_ELEMENTS := ["fire", "nature", "frost", "arcane"]   ## by the "outfit" palette index
 const LISA_OUTFIT_NAMES := ["Огненный наряд", "Наряд друида", "Наряд инея", "Наряд арканы"]
-## Lisa rests in an A-pose: these are the global rest bases the slots must use
-## so props sit in her hands exactly like on the T-posed hero rig (measured:
-## constant offset, 0.0° spread over all clips).
+## Valkyrie, the knight heroine (tools/art/mage_ref/valk_rig.py, CC-BY 4.0
+## "Valkyrie Crimson Herald" by junaid41): white-and-gold armour, crimson cloak,
+## same 65-bone skeleton and retargeted clips. Female knights use her unless
+## appearance["lisa"] (the "ready-made heroine" toggle) is false.
+const VALK_DIR := "res://assets/models/heroes/valkyrie/"
+## class -> heroine id; the creator toggle label per heroine
+const HEROINE_CLASSES := {&"mage": "lisa", &"knight": "valk"}
+const HEROINE_TOGGLE := {"lisa": "Лиза — героиня-маг (готовый образ)", "valk": "Валькирия — героиня-рыцарь (готовый образ)"}
+const VALK_OUTFIT_NAMES := ["Багряный вестник"]
+## The heroines rest in an A-pose: these are the global rest bases the slots must use
+## so props sit in their hands exactly like on the T-posed hero rig (measured with
+## tools/rest_eq_probe.gd: constant offset, 0.0° spread over all clips; identical
+## for every heroine retargeted by seraphine_rig, i.e. Lisa and Valkyrie).
 const LISA_REST_EQ := {
 	"hand_r": Quaternion(-0.005612, -0.005611, 0.707085, 0.707084),
 	"hand_l": Quaternion(-0.005612, 0.005611, -0.707084, 0.707085),
@@ -159,6 +169,7 @@ var _gender := "female"
 var _model_key := ""
 var skirt: SkirtPhysics = null         ## Lisa's spring-bone overskirt (null for the modular hero)
 var _lisa := ""                       ## Lisa element ("fire", ...) or "" for the modular hero
+var _heroine := ""                    ## "lisa", "valk" or "" (modular hero)
 var _staff_el := ""                   ## element of the staff Lisa holds ("" = none)
 var _meshes: Dictionary = {}          ## part name -> MeshInstance3D from the model
 var _parts: Array[Node] = []          ## added nodes (weapons, helmets, accessories)
@@ -177,15 +188,22 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 	class_id = p_class
 	var gender := "male" if String(appearance.get("gender", "female")) == "male" else "female"
 	var lisa := lisa_element(appearance, class_id)
-	var key := "lisa_" + lisa if lisa != "" else gender
+	var heroine := heroine_of(appearance, class_id)
+	var key := "lisa_" + lisa if lisa != "" else (heroine if heroine != "" else gender)
 	if _rig_root == null or key != _model_key:
 		if _rig_root:
 			_rig_root.queue_free()
 			remove_child(_rig_root)
 		_gender = gender
 		_lisa = lisa
+		_heroine = heroine
 		_model_key = key
-		_rig_root = ModelLibrary.instance(LISA_DIR + "lisa_mage_%s.glb" % lisa if lisa != "" else MODEL[gender])
+		var path: String = MODEL[gender]
+		if lisa != "":
+			path = LISA_DIR + "lisa_mage_%s.glb" % lisa
+		elif heroine == "valk":
+			path = VALK_DIR + "valkyrie.glb"
+		_rig_root = ModelLibrary.instance(path)
 		if _rig_root == null:
 			return
 		_rig_root.name = "Rig"
@@ -202,15 +220,15 @@ func build(p_appearance: Dictionary, p_class: StringName, equipment: Dictionary)
 		anim = AnimationPlayer.new()
 		anim.name = "AnimationPlayer"
 		_rig_root.add_child(anim)
-		anim.add_animation_library(&"", rig_library("lisa" if lisa != "" else gender))
+		anim.add_animation_library(&"", rig_library(heroine if heroine != "" else gender))
 		body_mod = BodyShapeModifier.new()
 		body_mod.name = "BodyShape"
 		skeleton.add_child(body_mod)
-		skirt = SkirtPhysics.attach(skeleton) if lisa != "" else null
+		skirt = SkirtPhysics.attach(skeleton) if heroine != "" else null
 		_current_loop = &""
 	var h := float(HEIGHT_SCALE[clampi(int(appearance.get("height", 1)), 0, 2)])
 	_rig_root.scale = body_mod.configure_adult(String(appearance.get("body", "athletic"))) * MODEL_SCALE * h
-	if _lisa == "":
+	if _heroine == "":
 		_apply_appearance()
 	refresh_equipment(equipment)
 	play_loop(&"Idle")
@@ -221,7 +239,12 @@ static func rig_library(gender: String) -> AnimationLibrary:
 	if _libs.has(gender):
 		return _libs[gender]
 	var lib := AnimationLibrary.new()
-	var src := ModelLibrary.instance(LISA_ANIMS if gender == "lisa" else ANIMS[gender])
+	var src_path: String = ANIMS.get(gender, ANIMS["female"])
+	if gender == "lisa":
+		src_path = LISA_ANIMS
+	elif gender == "valk":
+		src_path = VALK_DIR + "valkyrie_anims.glb"
+	var src := ModelLibrary.instance(src_path)
 	if src:
 		var ap := ModelLibrary.find_anim_player(src)
 		if ap and ap.has_animation_library(&""):
@@ -245,6 +268,27 @@ static func lisa_element(look: Dictionary, cls: StringName) -> String:
 
 func is_lisa() -> bool:
 	return _lisa != ""
+
+
+## True for any ready-made heroine (Lisa, Valkyrie): fixed look, own rig.
+func is_heroine() -> bool:
+	return _heroine != ""
+
+
+func heroine_id() -> String:
+	return _heroine
+
+
+## Ready-made heroine for this look and class ("lisa", "valk") or "".
+static func heroine_of(look: Dictionary, cls: StringName) -> String:
+	if String(look.get("gender", "female")) == "male" or not bool(look.get("lisa", true)):
+		return ""
+	match String(HEROINE_CLASSES.get(cls, "")):
+		"lisa":
+			return "lisa" if lisa_element(look, cls) != "" else ""
+		"valk":
+			return "valk" if ResourceLoader.exists(VALK_DIR + "valkyrie.glb") else ""
+	return ""
 
 
 ## Element of Lisa's spells (1.10): her staff's element, else her outfit's.
@@ -385,7 +429,7 @@ func refresh_equipment(equipment: Dictionary) -> void:
 			p.queue_free()
 	_parts.clear()
 	_staff_el = ""
-	if _lisa != "":
+	if _heroine != "":
 		_helmet_on = false
 		_add_held_items(equipment)
 		return
@@ -653,7 +697,7 @@ func _hand_slot(right: bool, s: float, tilt := 0.0) -> Node3D:
 
 ## Global rest basis used to build slot frames (Lisa: T-pose equivalent).
 func _rest_basis(idx: int) -> Basis:
-	if _lisa != "":
+	if _heroine != "":
 		var bn := skeleton.get_bone_name(idx)
 		if LISA_REST_EQ.has(bn):
 			return Basis(LISA_REST_EQ[bn] as Quaternion)

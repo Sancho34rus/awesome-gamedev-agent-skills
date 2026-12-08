@@ -168,6 +168,15 @@ for view in VIEWS:
         frame = int(frame)
         aim((-2.4, -3.9, 1.1), (0, 0, 0.9), 50)
     set_pose(clip, frame)
+    # BEND="prefix:axis:deg" swings matching bones (checks spring-chain skinning)
+    if os.environ.get("BEND"):
+        import math
+        pre, ax, deg = os.environ["BEND"].split(":")
+        for pb in arm.pose.bones:
+            if pb.name.startswith(pre):
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler["XYZ".index(ax)] = math.radians(float(deg))
+        bpy.context.view_layer.update()
     scene.render.filepath = os.path.join(OUTDIR, view.replace("@", "_") + ".jpg")
     bpy.ops.render.render(write_still=True)
     print("RENDERED", scene.render.filepath)

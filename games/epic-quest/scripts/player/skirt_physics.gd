@@ -2,6 +2,9 @@ class_name SkirtPhysics
 extends SpringBoneSimulator3D
 ## Spring-bone overskirt: Lisa's two robe tails carry bone chains
 ## (skirt_<L|R><c>_0.._3, tools/art/mage_ref/lisa_mage.py SKIRT_BONES=1).
+## The Valkyrie's cloak uses the same chains hung from spine_02
+## (tools/art/mage_ref/valk_rig.py): a "cape" gets extra spheres on the back
+## and the seat so it drapes over them instead of sinking into the body.
 ## Each chain is simulated with inertia relative to the character root and
 ## pushed out of capsules on the thighs and shins, so the tails swing, trail
 ## and get kicked aside by the legs instead of being glued to the thighs.
@@ -16,6 +19,7 @@ const LEG_COLLIDERS := {
 const HIP_RADIUS := 0.12
 
 var chains: Array[String] = []
+var cape := false                     ## chains hang from the back (cloak), not from the hips
 
 
 ## Adds the simulator to a skeleton with skirt chains; returns null otherwise.
@@ -36,6 +40,9 @@ func _setup(skel: Skeleton3D) -> void:
 			chains.append("%s%s%d" % [CHAIN_PREFIX, side, c])
 			c += 1
 	setting_count = chains.size()
+	if not chains.is_empty():
+		var pr := skel.get_bone_parent(skel.find_bone(chains[0] + "_0"))
+		cape = pr >= 0 and skel.get_bone_name(pr) != "pelvis"
 	var down := Vector3.DOWN
 	# inertia relative to the skeleton node: running / turning the whole body
 	# does not whip the cloth, the animated hips and legs do
@@ -47,9 +54,9 @@ func _setup(skel: Skeleton3D) -> void:
 		set_center_from(i, SpringBoneSimulator3D.CENTER_FROM_NODE)
 		set_center_node(i, NodePath(".."))
 		set_radius(i, 0.03)
-		set_stiffness(i, 2.6)
-		set_drag(i, 0.7)
-		set_gravity(i, 0.6)
+		set_stiffness(i, 2.6 if not cape else 1.8)
+		set_drag(i, 0.7 if not cape else 0.6)
+		set_gravity(i, 0.6 if not cape else 0.9)
 		set_gravity_direction(i, down)
 		set_enable_all_child_collisions(i, true)
 		# the waist segment stays close to its rest, the hem swings freely
@@ -66,6 +73,23 @@ func _setup(skel: Skeleton3D) -> void:
 	add_child(hip)
 	hip.bone = skel.find_bone("pelvis")
 	hip.radius = HIP_RADIUS
+	if cape:
+		# seat and shoulder blades (offsets in model space: the hero faces +Z)
+		_add_sphere(skel, "pelvis", Vector3(0, -0.04, -0.07), 0.13, "Col_seat")
+		_add_sphere(skel, "spine_01", Vector3(0, 0.0, -0.05), 0.13, "Col_back_low")
+		_add_sphere(skel, "spine_03", Vector3(0, -0.02, -0.06), 0.14, "Col_back_high")
+
+
+func _add_sphere(skel: Skeleton3D, bn: String, model_offset: Vector3, radius: float, nm: String) -> void:
+	var b := skel.find_bone(bn)
+	if b < 0:
+		return
+	var sph := SpringBoneCollisionSphere3D.new()
+	sph.name = nm
+	add_child(sph)
+	sph.bone = b
+	sph.radius = radius
+	sph.position_offset = skel.get_bone_global_rest(b).basis.orthonormalized().inverse() * model_offset
 
 
 func _add_capsule(skel: Skeleton3D, bn: String, child: String, radius: float) -> void:

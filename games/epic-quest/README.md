@@ -53,6 +53,20 @@ tails: below the waist it is skinned to the same chains as the tail cloth over i
 with them and never pokes through.
 `tools/skirt_probe.tscn` reports leg clearance / swing per clip and dumps CPU-skinned OBJ frames.
 
+### Valkyrie, the knight heroine (1.11)
+
+Female knights use the Valkyrie ("Crimson Herald", CC-BY junaid41; `assets/models/heroes/valkyrie/valkyrie.glb`
++ `valkyrie_anims.glb`, 63 clips). `HeroModel.HEROINE_CLASSES` maps classes to heroines (`mage → lisa`,
+`knight → valk`); the same `appearance["lisa"]` toggle switches any heroine off, and `HeroModel.heroine_of()`
+decides per look / class. The source mesh is unrigged: `tools/art/mage_ref/valk_rig.py` fits the UAL
+skeleton to `valk_joints.json`, skins it with a heat-diffusion solve on a voxel proxy (Blender's bone heat
+fails on this mesh; face / eyes rigid on the head, small islands rigid, skirt share moved to the pelvis),
+retargets all hero clips and exports. Her cloak hangs on 6 spring chains (`skirt_{L,R}{0..2}_{0..3}`,
+parented to `spine_02`, `CAPE_BONES=1`); `SkirtPhysics` detects a cape (chains not parented to the pelvis),
+uses softer settings and adds seat / lower-back / shoulder-blade spheres. The rest bases are identical to
+Lisa's, so props reuse `LISA_REST_EQ` (`tools/rest_eq_probe.gd` measures them). `tools/cape_probe.gd`
+prints chain-tip swing and spine clearance for a clip while the hero runs forward.
+
 ### Spell visuals (1.10)
 
 `scripts/combat/spell_fx.gd` (`SpellFx`) builds element-specific spell effects on top of `Vfx`:

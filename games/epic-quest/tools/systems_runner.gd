@@ -3111,7 +3111,7 @@ func _heroes_round() -> void:
 				if (mi as MeshInstance3D).is_visible_in_tree() and (mi as MeshInstance3D).mesh:
 					for si in (mi as MeshInstance3D).mesh.get_surface_count():
 						tris += (mi as MeshInstance3D).mesh.surface_get_array_index_len(si) / 3
-			_check((parts.size() >= 6 or h.is_lisa()) and tris > 8000, "%s %s: smooth model (%d parts, %d tris)" % [cid, g, parts.size(), tris])
+			_check((parts.size() >= 6 or h.is_heroine()) and tris > 8000, "%s %s: smooth model (%d parts, %d tris)" % [cid, g, parts.size(), tris])
 			var in_hand := 0
 			for slot_node in h.find_children("kslot_*", "", true, false):
 				if String(slot_node.name) == "kslot_head":
@@ -3177,6 +3177,7 @@ func _heroes_round() -> void:
 	_no_errors("creator options")
 	# --- helmet toggle hides the helmet and shows the hair
 	var klook := GameState.default_appearance()
+	klook["lisa"] = false     # the modular knight (female knights default to the Valkyrie)
 	var keq: Dictionary = menu_script.call("_starter_equipment", &"knight")
 	var kh := _hero(klook, &"knight", keq)
 	var with_helmet := _parts(kh)
@@ -3188,6 +3189,7 @@ func _heroes_round() -> void:
 	kh.free()
 	# --- NPCs: varied people with the new models
 	_new_hero(&"knight", 5)
+	GameState.appearance["lisa"] = false
 	GameState.equipment = menu_script.call("_starter_equipment", &"knight")
 	GameState.compute_stats(false)
 	var world := await _load_world()

@@ -15,6 +15,10 @@
 - Quaternius Modular Character Outfits — Fantasy (CC0, выпуск до 28.08.2026; через Mesh2Motion/mesh2motion-assets). Тела героев, наряды «Следопыт» и «Крестьянин», головы, причёски, борода, уши, плащ.
 - Quaternius Universal Animation Library 1 и 2 — Standard (CC0). Основа 62 анимаций героев (перенесены на скелет героев с исправленной осанкой скриптом tools/art/build_heroes.py).
 
+## Героини (CC BY 4.0, creativecommons.org/licenses/by/4.0)
+- «Vampire Hunter Lisa» — UFRE Studio (sketchfab.com/ufrestudio). Модель Лизы, героини-мага; наряды стихий, риг и перенос анимаций выполнены для игры.
+- «Valkyrie: Crimson Herald - PBR Game Character» — 3d Models (sketchfab.com/junaid41). Модель Валькирии, героини-рыцаря; риг, веса, цепочки плаща и перенос анимаций выполнены для игры (tools/art/mage_ref/valk_rig.py).
+
 ## Портреты и арт классов
 
 `assets/portraits/*.jpg` и `assets/art/heroes/*.jpg` — рендеры самих игровых

@@ -551,6 +551,11 @@ func _equipment(world: Node) -> void:
 	_section("Equipment visuals")
 	var player: Node3D = world.get("player")
 	var model: Node3D = player.get("model")
+	# the female knight is the Valkyrie heroine (fixed look): test the modular hero
+	_check((model as HeroModel).is_heroine(), "the new female knight plays as the Valkyrie")
+	gs.appearance["lisa"] = false
+	(model as HeroModel).build(gs.appearance, gs.class_id, gs.equipment)
+	await _frames(2)
 	var before := _mesh_signature(model)
 	var cloak := LootGenerator.create(&"knight_cloak", 1, 2)
 	var chest := LootGenerator.create(&"plate_chest", 1, 2)
@@ -661,6 +666,32 @@ func _lisa_and_rift(world: Node) -> void:
 	off.build({"gender": "female", "lisa": false}, &"mage", eq)
 	_check(not off.is_lisa(), "Lisa can be switched off")
 	off.queue_free()
+	# 1.11: Valkyrie, the knight heroine
+	var keq: Dictionary = load("res://scripts/main/main_menu.gd")._starter_equipment(&"knight")
+	var vk := HeroModel.new()
+	world.add_child(vk)
+	vk.build({"gender": "female"}, &"knight", keq)
+	_check(vk.is_heroine() and vk.heroine_id() == "valk" and not vk.is_lisa() and vk.skeleton != null, "female knights are the Valkyrie heroine")
+	var vmiss: Array[String] = []
+	for a: StringName in [&"Idle", &"Running_A", &"1H_Melee_Attack_Chop", &"1H_Melee_Attack_Slice_Diagonal", &"Block_Attack", &"Hit_A", &"Death_A", &"Dodge_Forward", &"Cheer"]:
+		if not vk.has_anim(a):
+			vmiss.append(String(a))
+	_check(vmiss.is_empty(), "Valkyrie has the knight clips %s" % [vmiss])
+	_check(vk.get("_parts").size() >= 2, "Valkyrie holds sword and shield (%d)" % vk.get("_parts").size())
+	var vsp: SkirtPhysics = vk.skirt
+	_check(vsp != null and vsp.cape and vsp.chains.size() == 6 and vsp.find_child("Col_back_high", false, false) != null,
+		"Valkyrie cloak is simulated (6 spring chains from the back, back colliders)")
+	vk.queue_free()
+	var vm := HeroModel.new()
+	world.add_child(vm)
+	vm.build({"gender": "male"}, &"knight", keq)
+	_check(not vm.is_heroine(), "male knights keep the modular hero")
+	vm.queue_free()
+	var voff := HeroModel.new()
+	world.add_child(voff)
+	voff.build({"gender": "female", "lisa": false}, &"knight", keq)
+	_check(not voff.is_heroine(), "the Valkyrie can be switched off")
+	voff.queue_free()
 	var rift: RiftEvent = world.get("rift")
 	_check(rift != null, "rift event present in the meadows")
 	if rift == null:
